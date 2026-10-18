@@ -1,0 +1,69 @@
+# ============================================================
+# .gitignore para Unity - Guardianes del Huaytapallana
+# Colocar en la RAIZ del proyecto (junto a Assets/, Packages/, ProjectSettings/)
+# ============================================================
+
+# Carpetas que Unity regenera solo (NUNCA se suben)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Los .meta SI se suben (son obligatorios para que no se rompan referencias)
+!/[Aa]ssets/**/*.meta
+
+# Plugins de IDE generados automaticamente
+/[Aa]ssets/Plugins/Editor/JetBrains*
+
+# Archivos de Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+.gradle/
+ExportedObj/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Metadatos de archivos de depuracion
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# Reportes de crash de Unity
+sysinfo.txt
+mono_crash.*
+
+# Builds y paquetes exportados
+*.apk
+*.aab
+*.app
+*.unitypackage
+crashlytics-build.properties
+
+# Addressables (si se usan)
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
