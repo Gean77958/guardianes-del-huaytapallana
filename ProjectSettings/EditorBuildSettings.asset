@@ -6,8 +6,17 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/_Proyecto/Escenas/Menu_Inicio.unity
+    guid: 6767c62ee16458841abfa01751412165
+  - enabled: 1
+    path: Assets/_Proyecto/Escenas/Zona1_Puna.unity
+    guid: cd6f60cda88885d429fd50a7715fc15f
+  - enabled: 1
+    path: Assets/_Proyecto/Escenas/Zona2_Laderas.unity
+    guid: 8bdf6e58c2d3db740a754f9904f2fa05
+  - enabled: 1
+    path: Assets/_Proyecto/Escenas/Zona3_Glaciar.unity
+    guid: 1967271b8227b6c4b982a060026ad079
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
