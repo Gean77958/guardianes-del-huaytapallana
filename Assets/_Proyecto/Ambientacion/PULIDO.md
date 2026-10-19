@@ -32,7 +32,9 @@ El menú es repetible: borra y rearma `=== PULIDO (generado) ===` y reutiliza lo
 ### Sol (≈4 400 m: aire fino, mucha radiación)
 - Rotación `(50°, 18°, 0°)`: sol alto de mediodía andino, ilumina la misma cara del nevado que la Puna.
 - Color `(0.98, 0.99, 1.00)`: blanco casi puro de alta montaña.
-- Intensidad `3.0`: sol muy fuerte (la Puna usaba 1.35).
+- Intensidad `2.1`: sol fuerte sin quemar el suelo (con `3.0` el terreno se veía blanquecino, como un salar;
+  `2.1` es ≈ −0.5 EV de luz directa). Se bajó el sol y no el *post exposure* porque este también
+  oscurecería el cielo; el azul del skybox procedural no depende de la intensidad del sol.
 - Sombras `Soft`, fuerza `0.95`, calidad de sombra suave `Low`: el filtro pequeño da bordes nítidos sin dientes.
 - Modo `Realtime` (nada horneado).
 
@@ -65,11 +67,11 @@ El menú es repetible: borra y rearma `=== PULIDO (generado) ===` y reutiliza lo
 | Efecto | Valores | Para qué |
 |---|---|---|
 | Tonemapping | `ACES` | Contraste fílmico y buen manejo del HDR de la nieve. |
-| Bloom | umbral `1.5`, intensidad `0.25`, dispersión `0.55`, tinte `(0.92, 0.96, 1.00)` | Brillo suave solo en lo que pasa de blanco (nieve al sol). Umbral subido junto con el sol para que no crezca el halo. |
+| Bloom | umbral `1.3`, intensidad `0.25`, dispersión `0.55`, tinte `(0.92, 0.96, 1.00)` | Brillo suave solo en lo que pasa de blanco (nieve al sol). Umbral ajustado al sol de `2.1`. |
 | White Balance | temperatura `−8` | Ligeramente frío. |
-| Color Adjustments | contraste `+12`, saturación `+5`, filtro `(0.96, 0.98, 1.00)` | Cielo profundo y aire limpio de altura. |
-| Color Curves – Hue vs Sat | neutro `0.5`; amarillo-arena (tono `0.11`) → `0.33` (×0.66), `0.16` → `0.36` (×0.72); azul cobalto (`0.62`) → `0.56` (×1.12) | Quita el amarillo de desierto al suelo y al ichu, y aviva el cielo. |
-| Color Curves – Hue vs Hue | neutro `0.5`; tono `0.11` → `0.525` (+0.025), `0.17` → `0.52` (+0.02) | Gira los amarillos hacia **ocre-oliva** de puna. |
+| Color Adjustments | contraste `+20`, saturación `+5`, filtro `(0.96, 0.98, 1.00)` | Escena menos lavada, cielo profundo y aire limpio de altura. |
+| Color Curves – Hue vs Sat | neutro `0.5`; amarillo-arena (tono `0.11`) → `0.42` (×0.84), `0.16` → `0.45` (×0.90); azul cobalto (`0.62`) → `0.56` (×1.12) | Quita el amarillo de desierto sin dejar el suelo blanquecino, y aviva el cielo. |
+| Color Curves – Hue vs Hue | neutro `0.5`; tono `0.11` → `0.535` (+0.035), `0.17` → `0.53` (+0.03) | Gira los amarillos hacia **ocre-oliva** de puna, para que la saturación recuperada no vuelva a ser amarilla. |
 
 Las curvas de color actúan sobre la imagen final, no sobre las texturas: el terreno y los
 materiales de Jhovani no cambian. Tonos de referencia (0–1): rojo 0, naranja 0.05–0.08,

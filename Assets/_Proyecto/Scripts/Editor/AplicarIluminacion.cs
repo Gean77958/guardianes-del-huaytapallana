@@ -65,7 +65,7 @@ namespace Guardianes.EditorTools
 
             sol.transform.rotation = Quaternion.Euler(50f, 18f, 0f); // sol alto de mediodía andino, misma cara del nevado
             sol.color = new Color(0.98f, 0.99f, 1.00f);              // blanco casi puro de alta montaña
-            sol.intensity = 3.0f;                                     // muy fuerte: mucha radiación a 4 400 m
+            sol.intensity = 2.1f;                                     // fuerte sin quemar el suelo (≈ −0.5 EV respecto a 3.0)
             sol.shadows = LightShadows.Soft;
             sol.shadowStrength = 0.95f;                               // sombras profundas
             sol.lightmapBakeType = LightmapBakeType.Realtime;         // nada horneado
@@ -140,7 +140,7 @@ namespace Guardianes.EditorTools
             tono.mode.Override(TonemappingMode.ACES);
 
             var bloom = Efecto<Bloom>(perfil);
-            bloom.threshold.Override(1.5f);   // solo lo que pasa de blanco: nieve al sol (subido junto con el sol)
+            bloom.threshold.Override(1.3f);   // solo lo que pasa de blanco: nieve al sol
             bloom.intensity.Override(0.25f);
             bloom.scatter.Override(0.55f);
             bloom.tint.Override(new Color(0.92f, 0.96f, 1.00f));
@@ -149,7 +149,7 @@ namespace Guardianes.EditorTools
             balance.temperature.Override(-8f);  // ligeramente frío
 
             var color = Efecto<ColorAdjustments>(perfil);
-            color.contrast.Override(12f);
+            color.contrast.Override(20f);   // escena menos lavada
             color.saturation.Override(5f);
             color.colorFilter.Override(new Color(0.96f, 0.98f, 1.00f));
 
@@ -157,11 +157,11 @@ namespace Guardianes.EditorTools
             // Hue vs Sat: saturación × (valor × 2), 0.5 = sin cambio. Hue vs Hue: tono + (valor − 0.5).
             var curvas = Efecto<ColorCurves>(perfil);
             curvas.hueVsSat.Override(Curva(
-                new Keyframe(0.05f, 0.5f), new Keyframe(0.11f, 0.33f), new Keyframe(0.16f, 0.36f),
+                new Keyframe(0.05f, 0.5f), new Keyframe(0.11f, 0.42f), new Keyframe(0.16f, 0.45f),
                 new Keyframe(0.24f, 0.5f), new Keyframe(0.55f, 0.5f), new Keyframe(0.62f, 0.56f),
                 new Keyframe(0.70f, 0.5f)));
             curvas.hueVsHue.Override(Curva(
-                new Keyframe(0.03f, 0.5f), new Keyframe(0.11f, 0.525f), new Keyframe(0.17f, 0.52f),
+                new Keyframe(0.03f, 0.5f), new Keyframe(0.11f, 0.535f), new Keyframe(0.17f, 0.53f),
                 new Keyframe(0.25f, 0.5f)));
 
             var vineta = Efecto<Vignette>(perfil);
