@@ -293,12 +293,15 @@ namespace Guardianes.EditorTools
             h0Lago = AlturaNatural(LAGO.x, LAGO.y);
             nivelAgua = h0Lago - 0.9f;
 
-            var td = new TerrainData();
+            // Si el terreno ya existe se reutiliza (no se borra) para mantener su GUID
+            // y no desconectar las escenas que lo referencian.
+            string ruta = DIR + "/Terreno_Puna.asset";
+            var td = AssetDatabase.LoadAssetAtPath<TerrainData>(ruta);
+            bool nuevo = td == null;
+            if (nuevo) td = new TerrainData();
             td.heightmapResolution = RES;
             td.size = new Vector3(TAM, ALTO, TAM);
-            string ruta = DIR + "/Terreno_Puna.asset";
-            AssetDatabase.DeleteAsset(ruta);
-            AssetDatabase.CreateAsset(td, ruta);
+            if (nuevo) AssetDatabase.CreateAsset(td, ruta);
             var hs = new float[RES, RES];
             for (int zi = 0; zi < RES; zi++)
                 for (int xi = 0; xi < RES; xi++)
