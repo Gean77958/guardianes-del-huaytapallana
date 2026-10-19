@@ -39,11 +39,11 @@ namespace Guardianes.EditorTools
                 texto = "Al pie del nevado están lagunas como Lasuntay y Chuspicocha. De ellas nace el río Shullcas, que lleva agua a Huancayo.",
                 fuente = "RPP (2013)", color = new Color(0.35f, 0.75f, 1.00f) },
             new Dato { titulo = "Bofedal", cifra = "ESPONJA",
-                texto = "Humedal de altura: guarda el agua del deshielo y de las lluvias y la suelta poco a poco en la época seca.",
-                fuente = "MINAM – humedales altoandinos", color = new Color(0.45f, 0.85f, 0.45f) },
-            new Dato { titulo = "Queñual (Polylepis)", cifra = "QUEÑUAL",
-                texto = "Árbol nativo que crece a más altura que casi cualquier otro del mundo. Sus bosques protegen el suelo y el agua de la puna.",
-                fuente = "Ecología altoandina", color = new Color(0.85f, 0.45f, 0.30f) },
+                texto = "Humedal de altura que funciona como esponja: guarda el agua (también la del deshielo) y la suelta en los meses secos.",
+                fuente = "Actualidad Ambiental – SPDA (08/07/2020)", color = new Color(0.45f, 0.85f, 0.45f) },
+            new Dato { titulo = "Queñual, sembrador de agua", cifra = "0,07 %",
+                texto = "Los queñuales retienen y filtran el agua de lluvia. Por la tala y el sobrepastoreo hoy cubren solo el 0,07 % del Perú.",
+                fuente = "SERFOR, en Actualidad Ambiental – SPDA (09/07/2025)", color = new Color(0.85f, 0.45f, 0.30f) },
             new Dato { titulo = "Más calor en el valle", cifra = "+1,8 °C",
                 texto = "La temperatura mínima anual en Huancayo subió de 3,4 °C a 5,2 °C entre 1986 y 2016.",
                 fuente = "Tecnología y Ciencias del Agua 11(2), 2020", color = new Color(1.00f, 0.50f, 0.25f) },
@@ -154,7 +154,7 @@ namespace Guardianes.EditorTools
             for (int i = 0; i < DATOS.Length; i++)
             {
                 var dt = DATOS[i];
-                var h = new GameObject("Hito_" + (i + 1) + "_" + dt.titulo.Split(' ')[0]);
+                var h = new GameObject("Hito_" + (i + 1) + "_" + dt.titulo.Split(' ')[0].TrimEnd(','));
                 h.transform.SetParent(gP);
                 h.transform.position = Suelo(t, pos[i]);
                 var pi = h.AddComponent<PuntoInfo>();

@@ -26,8 +26,8 @@ WASD / flechas moverse · Shift correr · Espacio saltar · Mouse mirar · Rueda
 | 1 | El apu de los huancas | APU | Apu protector del pueblo huanca; huayta = flor, pallana = recolectora | RPP (25/05/2013) "Junín: Huaytapallana, el apu huanca" |
 | 2 | Apacheta | OFRENDA | Montículo de piedras que dejan los caminantes andinos como ofrenda | Tradición andina (dato cultural general) |
 | 3 | Laguna de origen glaciar | AGUA | Lagunas Lasuntay y Chuspicocha; de ellas nace el río Shullcas, que abastece a Huancayo | RPP (2013) |
-| 4 | Bofedal | ESPONJA | Humedal de altura que guarda agua y la suelta en época seca | MINAM – humedales altoandinos (**verificar cita exacta**) |
-| 5 | Queñual (Polylepis) | QUEÑUAL | Árbol nativo que crece a gran altitud y protege suelo y agua | Ecología altoandina (**agregar cita**) |
+| 4 | Bofedal | ESPONJA | Humedal de altura que funciona como esponja: guarda agua (también del deshielo) y la suelta en meses secos | *Actualidad Ambiental* – SPDA (08/07/2020), "Fuentes de agua amenazadas: bofedales son depredados ante vacíos legales" |
+| 5 | Queñual, sembrador de agua | 0,07 % | Retiene y filtra el agua de lluvia; por tala y sobrepastoreo cubre solo el 0,07 % del Perú | SERFOR, en *Actualidad Ambiental* – SPDA (09/07/2025), "Conoce a la queñua: el árbol sembrador de agua" |
 | 6 | Más calor en el valle | +1,8 °C | Temperatura mínima anual en Huancayo: 3,4 °C → 5,2 °C (1986–2016) | *Tecnología y Ciencias del Agua* 11(2), 2020, pp. 229– |
 | 7 | Mirador del Huaytapallana | −59 % | Glaciar: 35,6 km² (1976) → 14,5 km² (2006). Cierre del área en 2025 por riesgo de avalanchas sobre la laguna Lasuntay | Zubieta y Lagos (2010), citado en *Tecnología y Ciencias del Agua* (2020); Gestión (17/06/2025) |
 
@@ -35,6 +35,5 @@ Los textos están en `Scripts/Editor/ArmarRecorridoPuna.cs` (arreglo `DATOS`). P
 
 ## Pendiente / ideas
 
-- Agregar citas formales a los hitos 4 y 5 (INAIGEM / MINAM / SERFOR).
 - Reemplazar el Guardián de primitivas por un modelo con animación cuando lo tengamos.
 - Conectar el aviso final con la transición a la Zona 2 (sistema de Carlos).
