@@ -58,3 +58,7 @@
 
 # Datos de iluminacion horneada (binario aunque sea .asset)
 LightingData.asset filter=lfs diff=lfs merge=lfs -text
+
+# Terrenos (TerrainData): Unity los guarda en binario aunque sean .asset -> Git LFS
+Terreno_*.asset filter=lfs diff=lfs merge=lfs -text
+*TerrainData*.asset filter=lfs diff=lfs merge=lfs -text
