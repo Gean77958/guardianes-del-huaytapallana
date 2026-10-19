@@ -31,17 +31,31 @@ El menú es repetible: borra y rearma `=== PULIDO (generado) ===` y reutiliza lo
 
 ### Sol (≈4 400 m: aire fino, mucha radiación)
 - Rotación `(50°, 18°, 0°)`: sol alto de mediodía andino, ilumina la misma cara del nevado que la Puna.
-- Color `(0.94, 0.97, 1.00)`: blanco frío.
-- Intensidad `2.2`: sol fuerte (la Puna usaba 1.35).
+- Color `(0.98, 0.99, 1.00)`: blanco casi puro de alta montaña.
+- Intensidad `3.0`: sol muy fuerte (la Puna usaba 1.35).
 - Sombras `Soft`, fuerza `0.95`, calidad de sombra suave `Low`: el filtro pequeño da bordes nítidos sin dientes.
 - Modo `Realtime` (nada horneado).
 
 ### Cielo, ambiente y niebla
-- Skybox `Skybox/Procedural`: tinte `(0.22, 0.40, 0.80)`, grosor de atmósfera `0.45`
-  (atmósfera fina = azul más profundo), exposición `1.35`, sol `0.03`.
-- Luz ambiente y reflejos desde el skybox, intensidad `1.0`.
-- Niebla **lineal** de `500 m` a `9 000 m`, color `(0.74, 0.82, 0.92)`: casi nada cerca
-  (≈15 % en el nevado, a ~1,75 km) y un velo ligero en el horizonte.
+- Skybox `Skybox/Procedural`: tinte `(0.32, 0.48, 0.82)`, grosor de atmósfera `0.85`,
+  exposición `1.55`, sol `0.03`. Cenit azul cobalto saturado y luminoso (ya no azul marino)
+  y horizonte más claro.
+- Luz ambiente **Trilight** (tres colores) para controlar el tono de las sombras:
+  cielo `(0.48, 0.62, 0.92)` (sombras azuladas), horizonte `(0.62, 0.68, 0.76)`,
+  suelo `(0.32, 0.30, 0.26)`. Reflejos desde el skybox, intensidad `1.0`.
+- Perspectiva atmosférica con niebla **lineal** de `180 m` a `4 200 m`, color
+  `(0.71, 0.79, 0.89)` (= horizonte del cielo). Cantidad aproximada de niebla:
+
+  | Distancia | Niebla |
+  |---|---|
+  | < 180 m (jugador) | 0 % |
+  | 1 km | ≈ 20 % |
+  | 1,75 km (nevado) | ≈ 37 % |
+  | 4 km (borde del altiplano) | ≈ 95 % |
+
+  La cordillera lejana queda velada y con menos contraste que lo cercano, y el borde del
+  altiplano se funde con el horizonte. En URP el skybox no recibe niebla: si el color no
+  coincide con el horizonte en pantalla, se ajusta solo `fogColor`.
 
 ### Solo tiempo real
 - `Iluminacion_TiempoReal.lighting` con *Baked Global Illumination* y *Realtime GI* apagados,
@@ -51,9 +65,15 @@ El menú es repetible: borra y rearma `=== PULIDO (generado) ===` y reutiliza lo
 | Efecto | Valores | Para qué |
 |---|---|---|
 | Tonemapping | `ACES` | Contraste fílmico y buen manejo del HDR de la nieve. |
-| Bloom | umbral `1.2`, intensidad `0.25`, dispersión `0.55`, tinte `(0.92, 0.96, 1.00)` | Brillo suave solo en lo que pasa de blanco (nieve al sol). |
-| White Balance | temperatura `−12` | Tono general frío. |
+| Bloom | umbral `1.5`, intensidad `0.25`, dispersión `0.55`, tinte `(0.92, 0.96, 1.00)` | Brillo suave solo en lo que pasa de blanco (nieve al sol). Umbral subido junto con el sol para que no crezca el halo. |
+| White Balance | temperatura `−8` | Ligeramente frío. |
 | Color Adjustments | contraste `+12`, saturación `+5`, filtro `(0.96, 0.98, 1.00)` | Cielo profundo y aire limpio de altura. |
+| Color Curves – Hue vs Sat | neutro `0.5`; amarillo-arena (tono `0.11`) → `0.33` (×0.66), `0.16` → `0.36` (×0.72); azul cobalto (`0.62`) → `0.56` (×1.12) | Quita el amarillo de desierto al suelo y al ichu, y aviva el cielo. |
+| Color Curves – Hue vs Hue | neutro `0.5`; tono `0.11` → `0.525` (+0.025), `0.17` → `0.52` (+0.02) | Gira los amarillos hacia **ocre-oliva** de puna. |
+
+Las curvas de color actúan sobre la imagen final, no sobre las texturas: el terreno y los
+materiales de Jhovani no cambian. Tonos de referencia (0–1): rojo 0, naranja 0.05–0.08,
+amarillo-arena 0.10–0.13, oliva 0.15–0.20, verde 0.33, azul cielo 0.58–0.65.
 | Vignette | negro, intensidad `0.18`, suavidad `0.45` | Centra la mirada sin oscurecer los bordes. |
 
 Al re-ejecutar, cada efecto se reutiliza: se desactivan sus overrides y se vuelven a aplicar

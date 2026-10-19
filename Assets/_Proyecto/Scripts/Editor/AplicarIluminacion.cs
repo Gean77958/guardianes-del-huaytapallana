@@ -64,8 +64,8 @@ namespace Guardianes.EditorTools
             }
 
             sol.transform.rotation = Quaternion.Euler(50f, 18f, 0f); // sol alto de mediodía andino, misma cara del nevado
-            sol.color = new Color(0.94f, 0.97f, 1.00f);              // blanco frío (aire fino, poca dispersión)
-            sol.intensity = 2.2f;                                     // fuerte: mucha radiación a 4 400 m
+            sol.color = new Color(0.98f, 0.99f, 1.00f);              // blanco casi puro de alta montaña
+            sol.intensity = 3.0f;                                     // muy fuerte: mucha radiación a 4 400 m
             sol.shadows = LightShadows.Soft;
             sol.shadowStrength = 0.95f;                               // sombras profundas
             sol.lightmapBakeType = LightmapBakeType.Realtime;         // nada horneado
@@ -86,23 +86,26 @@ namespace Guardianes.EditorTools
                 var sky = new Material(sh) { name = "Cielo_Pulido" };
                 sky.SetFloat("_SunSize", 0.03f);
                 sky.SetFloat("_SunSizeConvergence", 6f);
-                sky.SetFloat("_AtmosphereThickness", 0.45f);              // atmósfera fina = azul más profundo
-                sky.SetColor("_SkyTint", new Color(0.22f, 0.40f, 0.80f));
+                sky.SetFloat("_AtmosphereThickness", 0.85f);              // cenit cobalto luminoso, horizonte más claro
+                sky.SetColor("_SkyTint", new Color(0.32f, 0.48f, 0.82f));
                 sky.SetColor("_GroundColor", new Color(0.55f, 0.50f, 0.40f));
-                sky.SetFloat("_Exposure", 1.35f);
+                sky.SetFloat("_Exposure", 1.55f);
                 RenderSettings.skybox = Reutilizar(sky, DIR + "/Cielo_Pulido.mat");
             }
-            RenderSettings.ambientMode = AmbientMode.Skybox;
-            RenderSettings.ambientIntensity = 1.0f;
+            // Ambiente de tres colores: cielo azul en las sombras, horizonte gris azulado, suelo terroso.
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.48f, 0.62f, 0.92f);
+            RenderSettings.ambientEquatorColor = new Color(0.62f, 0.68f, 0.76f);
+            RenderSettings.ambientGroundColor = new Color(0.32f, 0.30f, 0.26f);
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
             RenderSettings.reflectionIntensity = 1.0f;
 
-            // Niebla lineal: casi nada cerca, velo ligero solo hacia el horizonte.
+            // Perspectiva atmosférica: nada junto al jugador, la cordillera lejana velada.
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 500f;
-            RenderSettings.fogEndDistance = 9000f;
-            RenderSettings.fogColor = new Color(0.74f, 0.82f, 0.92f);
+            RenderSettings.fogStartDistance = 180f;
+            RenderSettings.fogEndDistance = 4200f;
+            RenderSettings.fogColor = new Color(0.71f, 0.79f, 0.89f);  // = horizonte del cielo
             DynamicGI.UpdateEnvironment();
         }
 
@@ -137,18 +140,29 @@ namespace Guardianes.EditorTools
             tono.mode.Override(TonemappingMode.ACES);
 
             var bloom = Efecto<Bloom>(perfil);
-            bloom.threshold.Override(1.2f);   // solo lo que pasa de blanco: nieve al sol
+            bloom.threshold.Override(1.5f);   // solo lo que pasa de blanco: nieve al sol (subido junto con el sol)
             bloom.intensity.Override(0.25f);
             bloom.scatter.Override(0.55f);
             bloom.tint.Override(new Color(0.92f, 0.96f, 1.00f));
 
             var balance = Efecto<WhiteBalance>(perfil);
-            balance.temperature.Override(-12f);
+            balance.temperature.Override(-8f);  // ligeramente frío
 
             var color = Efecto<ColorAdjustments>(perfil);
             color.contrast.Override(12f);
             color.saturation.Override(5f);
             color.colorFilter.Override(new Color(0.96f, 0.98f, 1.00f));
+
+            // Suelo de puna: amarillos menos saturados y girados hacia ocre-oliva; el azul del cielo, algo más vivo.
+            // Hue vs Sat: saturación × (valor × 2), 0.5 = sin cambio. Hue vs Hue: tono + (valor − 0.5).
+            var curvas = Efecto<ColorCurves>(perfil);
+            curvas.hueVsSat.Override(Curva(
+                new Keyframe(0.05f, 0.5f), new Keyframe(0.11f, 0.33f), new Keyframe(0.16f, 0.36f),
+                new Keyframe(0.24f, 0.5f), new Keyframe(0.55f, 0.5f), new Keyframe(0.62f, 0.56f),
+                new Keyframe(0.70f, 0.5f)));
+            curvas.hueVsHue.Override(Curva(
+                new Keyframe(0.03f, 0.5f), new Keyframe(0.11f, 0.525f), new Keyframe(0.17f, 0.52f),
+                new Keyframe(0.25f, 0.5f)));
 
             var vineta = Efecto<Vignette>(perfil);
             vineta.color.Override(Color.black);
@@ -181,6 +195,10 @@ namespace Guardianes.EditorTools
             EditorUtility.SetDirty(c);
             return c;
         }
+
+        // Curva de tono (0–1, cíclica) con 0.5 como valor neutro, igual que las de URP por defecto.
+        static TextureCurve Curva(params Keyframe[] claves) =>
+            new TextureCurve(claves, 0.5f, true, new Vector2(0f, 1f));
 
         static Camera CamaraGuardian()
         {
