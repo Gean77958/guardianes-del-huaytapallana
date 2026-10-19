@@ -14,7 +14,7 @@ Videojuego 3D en Unity sobre el retroceso glaciar del nevado Huaytapallana (Huan
 | Integrante | Rol principal |
 |---|---|
 | Gean Carlos Mandujano Coronel | Programación y sistemas (índice de salud, misiones, diálogos, efectos) |
-| [Nombre del compañero] | Level design, ambientación, diálogos con datos verificados, GDD |
+| Jhovani Jumpa Fierro| Level design, ambientación, diálogos con datos verificados, GDD |
 
 ## Enlaces del proyecto
 
