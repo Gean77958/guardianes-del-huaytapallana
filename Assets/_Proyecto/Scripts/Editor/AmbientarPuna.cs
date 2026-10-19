@@ -388,9 +388,7 @@ namespace Guardianes.EditorTools
             var cargada = AssetDatabase.LoadAssetAtPath<Texture2D>(ruta);
             var capa = new TerrainLayer { diffuseTexture = cargada, tileSize = new Vector2(7, 7), smoothness = 0.05f };
             string rc = DIR + "/" + nombre + ".terrainlayer";
-            AssetDatabase.DeleteAsset(rc);
-            AssetDatabase.CreateAsset(capa, rc);
-            return capa;
+            return Reutilizar(capa, rc);
         }
 
         static float Tile(float u, float v, float s)
@@ -604,19 +602,34 @@ namespace Guardianes.EditorTools
         static Material GuardarMat(Material m, string nombre)
         {
             string ruta = DIR + "/" + nombre + ".mat";
-            AssetDatabase.DeleteAsset(ruta);
-            AssetDatabase.CreateAsset(m, ruta);
-            return m;
+            return Reutilizar(m, ruta);
         }
 
         static Mesh Guardar(Mesh m, string nombre)
         {
             string ruta = DIR + "/Mallas/" + nombre + ".asset";
             Carpeta(DIR + "/Mallas");
-            AssetDatabase.DeleteAsset(ruta);
             m.name = nombre;
-            AssetDatabase.CreateAsset(m, ruta);
-            return m;
+            return Reutilizar(m, ruta);
+        }
+
+        // Si el asset ya existe se sobrescribe con los datos del recién generado
+        // (mismo GUID, las escenas y prefabs no se desconectan); si no, se crea.
+        static T Reutilizar<T>(T nuevo, string ruta) where T : Object
+        {
+            var existente = AssetDatabase.LoadAssetAtPath<T>(ruta);
+            if (existente == null)
+            {
+                AssetDatabase.DeleteAsset(ruta);
+                AssetDatabase.CreateAsset(nuevo, ruta);
+                return nuevo;
+            }
+            string nombre = existente.name;
+            EditorUtility.CopySerialized(nuevo, existente);
+            existente.name = nombre;
+            EditorUtility.SetDirty(existente);
+            Object.DestroyImmediate(nuevo);
+            return existente;
         }
 
         static void Carpeta(string ruta)
