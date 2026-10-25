@@ -222,7 +222,7 @@ namespace Guardianes.EditorTools
             Debug.Log("[Puna] Capturas guardadas en " + dir);
         }
 
-        static void Foto(string dir, string nombre, Vector3 pos, Vector3 mirar)
+        internal static void Foto(string dir, string nombre, Vector3 pos, Vector3 mirar)
         {
             var go = new GameObject("_camFoto"); go.hideFlags = HideFlags.HideAndDontSave;
             var c = go.AddComponent<Camera>();
@@ -239,7 +239,7 @@ namespace Guardianes.EditorTools
         }
 
         // ------------------------------------------------------------------ terreno
-        static float Fbm(float x, float z, int o)
+        internal static float Fbm(float x, float z, int o)
         {
             float s = 0, a = 1, f = 1, n = 0;
             for (int i = 0; i < o; i++) { s += a * (Mathf.PerlinNoise(x * f + 100 + i * 17, z * f + 50 + i * 31) * 2 - 1); n += a; a *= 0.5f; f *= 2; }
@@ -391,7 +391,7 @@ namespace Guardianes.EditorTools
             return Reutilizar(capa, rc);
         }
 
-        static float Tile(float u, float v, float s)
+        internal static float Tile(float u, float v, float s)
         {
             float N(float x, float y) => Mathf.PerlinNoise(x * s + 13.1f, y * s + 7.7f);
             return N(u, v) * (1 - u) * (1 - v) + N(u - 1, v) * u * (1 - v) + N(u, v - 1) * (1 - u) * v + N(u - 1, v - 1) * u * v;
@@ -434,7 +434,7 @@ namespace Guardianes.EditorTools
         }
 
         // ------------------------------------------------------------------ mallas
-        static Mesh Plana(List<Vector3> pos, List<int>[] sub)
+        internal static Mesh Plana(List<Vector3> pos, List<int>[] sub)
         {
             var v = new List<Vector3>(); var subs = new List<int>[sub.Length];
             for (int s = 0; s < sub.Length; s++)
@@ -449,7 +449,7 @@ namespace Guardianes.EditorTools
             return m;
         }
 
-        static void Icosaedro(List<Vector3> v, List<int> t, Vector3 c, Vector3 esc, System.Random r, float ruido)
+        internal static void Icosaedro(List<Vector3> v, List<int> t, Vector3 c, Vector3 esc, System.Random r, float ruido)
         {
             float g = (1f + Mathf.Sqrt(5f)) / 2f;
             Vector3[] b = { new Vector3(-1,g,0),new Vector3(1,g,0),new Vector3(-1,-g,0),new Vector3(1,-g,0),new Vector3(0,-1,g),new Vector3(0,1,g),
@@ -465,14 +465,14 @@ namespace Guardianes.EditorTools
             foreach (var i in f) t.Add(i0 + i);
         }
 
-        static Mesh MallaRoca(System.Random r)
+        internal static Mesh MallaRoca(System.Random r)
         {
             var v = new List<Vector3>(); var t = new List<int>();
             Icosaedro(v, t, new Vector3(0, 0.25f, 0), new Vector3(Rf(r, 0.9f, 1.3f), Rf(r, 0.5f, 0.75f), Rf(r, 0.8f, 1.1f)) * 0.5f, r, 0.25f);
             var m = Plana(v, new[] { t }); m.name = "Roca"; return m;
         }
 
-        static void Prisma(List<Vector3> v, List<int> t, Vector3 a, Vector3 b, float ra, float rb)
+        internal static void Prisma(List<Vector3> v, List<int> t, Vector3 a, Vector3 b, float ra, float rb)
         {
             var eje = (b - a).normalized;
             var u = Vector3.Cross(eje, Mathf.Abs(eje.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
@@ -515,7 +515,7 @@ namespace Guardianes.EditorTools
             var m = Plana(v, new[] { tt, th }); m.name = "Quenua"; return m;
         }
 
-        static Mesh MallaNevado(System.Random r, float H, float R)
+        internal static Mesh MallaNevado(System.Random r, float H, float R)
         {
             int an = 36, rings = 12;
             float sem = (float)r.NextDouble() * 100f;
@@ -552,7 +552,7 @@ namespace Guardianes.EditorTools
             return m;
         }
 
-        static Mesh Disco(float radio, int seg)
+        internal static Mesh Disco(float radio, int seg)
         {
             var v = new List<Vector3> { Vector3.zero }; var t = new List<int>();
             for (int i = 0; i <= seg; i++) { float a = i / (float)seg * Mathf.PI * 2; v.Add(new Vector3(Mathf.Cos(a) * radio, 0, Mathf.Sin(a) * radio)); }
@@ -562,7 +562,7 @@ namespace Guardianes.EditorTools
         }
 
         // ------------------------------------------------------------------ utilidades
-        static float Rf(System.Random r, float a, float b) => a + (float)r.NextDouble() * (b - a);
+        internal static float Rf(System.Random r, float a, float b) => a + (float)r.NextDouble() * (b - a);
 
         static Vector3 Suelo(Terrain t, Vector2 p)
         {

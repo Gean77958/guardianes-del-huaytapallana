@@ -6,7 +6,7 @@ using Guardianes.Jugador;
 namespace Guardianes.Recorrido
 {
     /// <summary>
-    /// HUD de la Zona 1 – Puna, armado por código (no necesita prefabs):
+    /// HUD de los recorridos (Zona 1 – Puna, Zona 2 – Laderas…), armado por código (no necesita prefabs):
     /// nombre de la zona, contador de lugares descubiertos, barra de aliento,
     /// tarjeta de dato al descubrir un hito y aviso final.
     /// </summary>
@@ -18,6 +18,7 @@ namespace Guardianes.Recorrido
         public string zona = "ZONA 1 · PUNA";
         public string altitud = "≈ 4 400 m s. n. m.";
         public float duracionTarjeta = 9f;
+        [TextArea] public string mensajeFinal = "";
 
         GuardianJugador guardian;
         PuntoInfo[] puntos;
@@ -88,12 +89,18 @@ namespace Guardianes.Recorrido
             if (!completo && puntos.Length > 0 && vistos >= puntos.Length && Time.time > finTarjeta)
             {
                 completo = true;
-                Aviso("¡RECORRIDO COMPLETO!  Ya sabes por qué hay que cuidar el Huaytapallana.", 10f);
+                Aviso(string.IsNullOrEmpty(mensajeFinal) ? "¡RECORRIDO COMPLETO!  Ya sabes por qué hay que cuidar el Huaytapallana." : mensajeFinal, 10f);
             }
             Fundir(gAviso, Time.time < finAviso);
         }
 
         void Aviso(string texto, float seg) { tAviso.text = texto; finAviso = Time.time + seg; }
+
+        /// <summary>Muestra un aviso arriba al centro (lo usan otros sistemas, p. ej. SalidaZona).</summary>
+        public void MostrarAviso(string texto, float seg = 5f) { if (tAviso != null) Aviso(texto, seg); }
+
+        public int Vistos => vistos;
+        public int Total => puntos != null ? puntos.Length : 0;
 
         static void Fundir(CanvasGroup g, bool visible)
         {
