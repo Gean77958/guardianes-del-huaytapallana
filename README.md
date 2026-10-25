@@ -18,7 +18,7 @@ Videojuego 3D en Unity sobre el retroceso glaciar del nevado Huaytapallana (Huan
 
 ## Enlaces del proyecto
 
-- **GDD (Word):** [`GDD/GDD_Guardianes_del_Huaytapallana.docx`](GDD/GDD_Guardianes_del_Huaytapallana.docx)
+- **GDD (Figma):** https://www.figma.com/board/lKB2WIJBXjNRSHtjMzERI4/GDD---Guardianes-del-Huaytapallana
 - **Tablero Trello:** [pegar enlace]
 - **Build jugable:** [pegar enlace al final]
 
@@ -28,7 +28,7 @@ Videojuego 3D en Unity sobre el retroceso glaciar del nevado Huaytapallana (Huan
 |---|---|---|---|
 | Zona 1 – Puna | Lista: ambientación, fauna, recorrido con 7 hitos | Guardianes → Ambientación → ★ Armar Puna, luego Recorrido → ★ Armar recorrido jugable | `Assets/_Proyecto/Ambientacion/Puna/*.md` |
 | Zona 2 – Laderas | Lista: valle glaciar, laguna con dique, aluvión, falla, líneas del hielo 1976/2006, 7 hitos, salida a Zona 3 | Guardianes → ★ Armar Zona 2 completa | `Assets/_Proyecto/Ambientacion/Laderas/LADERAS_ZONA2.md` |
-| Zona 3 – Glaciar | Pendiente (propuesta en el GDD § 6.3) | — | GDD |
+| Zona 3 – Glaciar | Pendiente (propuesta en el GDD de Figma) | — | GDD |
 
 ## Requisitos técnicos
 
