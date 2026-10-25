@@ -19,6 +19,8 @@ namespace Guardianes.Ambiente
         public float lagoRadio = 55f;
         public Vector2[] sendero;
         public float pendienteMax = 32f;
+        [Tooltip("No pone ichu más allá de esta coordenada Z (útil en zonas más altas).")]
+        public float zMax = 99999f;
         public Material[] tonos = new Material[3];
 
         const int CEL = 8;
@@ -91,6 +93,7 @@ namespace Guardianes.Ambiente
                 if (dl < lagoRadio * 1.15f) continue;
                 if (dl < lagoRadio * 2.0f && r.NextDouble() < 0.75) continue; // bofedal: pasto corto
                 if (DistSendero(p2) < 2.6f) continue;
+                if (z > zMax + Mathf.PerlinNoise(x * 0.02f, 3f) * 60f - 30f) continue;
                 float nx = (x - tp.x) / td.size.x, nz = (z - tp.z) / td.size.z;
                 if (nx < 0 || nx > 1 || nz < 0 || nz > 1) continue;
                 if (td.GetSteepness(nx, nz) > pendienteMax) continue;
