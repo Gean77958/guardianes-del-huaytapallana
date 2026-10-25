@@ -15,4 +15,6 @@ MonoBehaviour:
   nombre: Botella PET
   categoria: 0
   prefab: {fileID: 8542894936448417155, guid: ca87824ec6189d94fa86791bec7ec2e6, type: 3}
-  datoEducativo: 'La Ley 30884 (2018) exige que las botellas de plástico fabricadas en el Perú incluyan 15 % de material reciclado. Separarlas bien hace posible ese reciclaje. Fuente: Ley N.° 30884, SINIA – MINAM.'
+  datoEducativo: "La Ley 30884 (2018) exige que las botellas de pl\xE1stico fabricadas
+    en el Per\xFA incluyan 15 % de material reciclado. Separarlas bien hace posible
+    ese reciclaje. Fuente: Ley N.\xB0 30884, SINIA \u2013 MINAM."
