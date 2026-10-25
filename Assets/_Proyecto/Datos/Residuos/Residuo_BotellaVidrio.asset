@@ -15,4 +15,4 @@ MonoBehaviour:
   nombre: Botella de vidrio
   categoria: 1
   prefab: {fileID: 829708516116480617, guid: a4892c04f26664f45b11eacc729ca117, type: 3}
-  datoEducativo: '[COMPLETAR CON DATO Y FUENTE DEL GDD]'
+  datoEducativo: 'El vidrio es 100 % reciclable. Usarlo para hacer botellas nuevas reduce la energía en 30 % y las emisiones de CO2 hasta en 50 %. Fuente: El Comercio (07/04/2022).'

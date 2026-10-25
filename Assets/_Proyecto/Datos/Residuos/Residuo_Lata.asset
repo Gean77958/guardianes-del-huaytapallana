@@ -15,4 +15,4 @@ MonoBehaviour:
   nombre: Lata
   categoria: 2
   prefab: {fileID: 2547967099578290555, guid: fea4284996f45e942ae6a19c5257bec2, type: 3}
-  datoEducativo: '[COMPLETAR CON DATO Y FUENTE DEL GDD]'
+  datoEducativo: 'Reciclar aluminio ahorra el 95 % de la energía que se necesita para producirlo desde el mineral. Fuente: International Aluminium Institute (IAI, 2024).'
