@@ -15,4 +15,6 @@ MonoBehaviour:
   nombre: Restos de comida
   categoria: 3
   prefab: {fileID: 8382411885851142836, guid: e3752b20f4d7029499c0c8738d36e302, type: 3}
-  datoEducativo: 'El Perú genera unas 20 000 toneladas de residuos municipales al día y más de la mitad son orgánicos, como estos restos de comida. Fuente: Defensoría del Pueblo, Informe Defensorial 181 (2019).'
+  datoEducativo: "El Per\xFA genera unas 20 000 toneladas de residuos municipales
+    al d\xEDa y m\xE1s de la mitad son org\xE1nicos, como estos restos de comida.
+    Fuente: Defensor\xEDa del Pueblo, Informe Defensorial 181 (2019)."

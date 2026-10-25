@@ -15,4 +15,6 @@ MonoBehaviour:
   nombre: "C\xE1scaras"
   categoria: 3
   prefab: {fileID: 5909777060034031695, guid: 56ea18813609d434387b30a501adcb1f, type: 3}
-  datoEducativo: 'Más del 50 % de la basura municipal del Perú es orgánica, como estas cáscaras. Separadas, pueden volverse compost en vez de llenar botaderos. Fuente: Defensoría del Pueblo, Informe Defensorial 181 (2019).'
+  datoEducativo: "M\xE1s del 50 % de la basura municipal del Per\xFA es org\xE1nica,
+    como estas c\xE1scaras. Separadas, pueden volverse compost en vez de llenar botaderos.
+    Fuente: Defensor\xEDa del Pueblo, Informe Defensorial 181 (2019)."
