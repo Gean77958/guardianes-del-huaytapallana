@@ -48,8 +48,9 @@ namespace Guardianes.Recorrido
             var hud = RecorridoHUD.Instancia;
             if (PuedePasar(out int faltan))
             {
-                if (hud != null) hud.MostrarAviso(mensajeAlPasar, 3f);
-                cargarEn = Time.time + 2.5f;
+                if (hud != null) { hud.MostrarAviso(mensajeAlPasar, 3f); hud.FundirANegro(); }
+                ContinuidadPartida.ZonasCompletas++;
+                cargarEn = Time.time + 2.2f;
             }
             else if (Time.time > proximoAviso)
             {

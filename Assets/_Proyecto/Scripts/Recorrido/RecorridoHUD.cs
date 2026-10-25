@@ -1,7 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Guardianes.Jugador;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 namespace Guardianes.Recorrido
 {
@@ -34,6 +39,9 @@ namespace Guardianes.Recorrido
         float finTarjeta, finAviso, finControles;
         bool avisoAire, completo;
         readonly Queue<PuntoInfo> cola = new Queue<PuntoInfo>();
+        // título de zona, fundido, brújula y pausa
+        Text tTituloZona, tSubZona, tBrujula; RectTransform flecha; CanvasGroup gTitulo, gBrujula; Image negro;
+        float finTitulo, alfaNegro = 1f, metaNegro; GameObject panelPausa; bool pausado;
 
         void Awake() { Instancia = this; UltimoPunto = null; }
 
@@ -45,7 +53,10 @@ namespace Guardianes.Recorrido
             System.Array.Sort(puntos, (a, b) => string.CompareOrdinal(a.name, b.name));
             fuente = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Construir();
+            ConstruirExtras();
             finControles = Time.time + 12f;
+            finTitulo = Time.time + 4.5f;
+            if (GetComponent<ContinuidadPartida>() == null) gameObject.AddComponent<ContinuidadPartida>();
         }
 
         // ------------------------------------------------------------------ lógica
@@ -72,6 +83,7 @@ namespace Guardianes.Recorrido
 
         void Update()
         {
+            if (pausado) { ActualizarExtras(); return; }
             if (cola.Count > 0 && Time.time > finTarjeta - 0.5f) SiguienteTarjeta();
 
             Fundir(gTarjeta, Time.time < finTarjeta);
@@ -95,6 +107,7 @@ namespace Guardianes.Recorrido
                 Aviso(string.IsNullOrEmpty(mensajeFinal) ? "¡RECORRIDO COMPLETO!  Ya sabes por qué hay que cuidar el Huaytapallana." : mensajeFinal, 10f);
             }
             Fundir(gAviso, Time.time < finAviso);
+            ActualizarExtras();
         }
 
         void Aviso(string texto, float seg) { tAviso.text = texto; finAviso = Time.time + seg; }
@@ -121,6 +134,115 @@ namespace Guardianes.Recorrido
                 puntitos[i].color = p.descubierto ? p.color : new Color(1f, 1f, 1f, 0.25f);
                 i++;
             }
+        }
+
+
+        // ------------------------------------------------------------------ título, fundido, brújula y pausa
+        /// <summary>Oscurece la pantalla (lo usa SalidaZona antes de cambiar de escena).</summary>
+        public void FundirANegro() { metaNegro = 1f; }
+
+        void ActualizarExtras()
+        {
+            float dt = Time.unscaledDeltaTime;
+            alfaNegro = Mathf.MoveTowards(alfaNegro, metaNegro, dt * 1.2f);
+            if (negro != null) { negro.color = new Color(0, 0, 0, alfaNegro); negro.raycastTarget = alfaNegro > 0.9f; }
+            if (gTitulo != null) gTitulo.alpha = Mathf.MoveTowards(gTitulo.alpha, Time.time < finTitulo && Time.time > 0.6f ? 1f : 0f, dt * 1.5f);
+
+            // brújula al lugar más cercano sin descubrir
+            PuntoInfo mejor = null; float dm = float.MaxValue;
+            if (Jugador != null && puntos != null)
+                foreach (var p in puntos)
+                {
+                    if (p == null || p.descubierto) continue;
+                    float d = (p.transform.position - Jugador.position).sqrMagnitude;
+                    if (d < dm) { dm = d; mejor = p; }
+                }
+            if (gBrujula != null) gBrujula.alpha = Mathf.MoveTowards(gBrujula.alpha, mejor != null ? 1f : 0f, dt * 2f);
+            if (mejor != null && flecha != null)
+            {
+                var cam = Camera.main;
+                var dir = mejor.transform.position - Jugador.position; dir.y = 0;
+                float ang = 0f;
+                if (cam != null) { var f = cam.transform.forward; f.y = 0; ang = Vector3.SignedAngle(f, dir, Vector3.up); }
+                flecha.localRotation = Quaternion.Euler(0, 0, -ang);
+                tBrujula.text = "PRÓXIMO LUGAR  ·  " + Mathf.RoundToInt(Mathf.Sqrt(dm)) + " m";
+            }
+
+            // pausa con Esc
+            bool esc = false;
+#if ENABLE_INPUT_SYSTEM
+            var k = Keyboard.current; esc = k != null && k.escapeKey.wasPressedThisFrame;
+#else
+            esc = Input.GetKeyDown(KeyCode.Escape);
+#endif
+            if (esc && FindFirstObjectByType<Canvas>() != null) Pausar(!pausado);
+        }
+
+        void Pausar(bool p)
+        {
+            if (panelPausa == null) return;
+            pausado = p; panelPausa.SetActive(p); Time.timeScale = p ? 0f : 1f;
+            if (p) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+        }
+
+        void OnDestroy() { if (pausado) Time.timeScale = 1f; }
+
+        void ConstruirExtras()
+        {
+            if (FindFirstObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem", typeof(EventSystem));
+#if ENABLE_INPUT_SYSTEM
+                es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+#else
+                es.AddComponent<StandaloneInputModule>();
+#endif
+            }
+            var cv = new GameObject("Canvas_Extras", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            cv.transform.SetParent(transform, false);
+            var canvas = cv.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 40;
+            var esc = cv.GetComponent<CanvasScaler>(); esc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; esc.referenceResolution = new Vector2(1920, 1080); esc.matchWidthOrHeight = 0.5f;
+            var raiz = cv.transform;
+
+            // brújula (debajo del nombre de la zona)
+            var b = Panel(raiz, "Brujula", new Vector2(0, 1), new Vector2(40, -140), new Vector2(430, 58), new Color(0, 0, 0, 0.45f));
+            gBrujula = b.gameObject.AddComponent<CanvasGroup>(); gBrujula.alpha = 0;
+            var fl = Texto(b, "▲", 34, FontStyle.Bold, new Color(0.95f, 0.75f, 0.2f), TextAnchor.MiddleCenter, new Vector2(8, -6), new Vector2(46, 46));
+            fl.alignment = TextAnchor.MiddleCenter; flecha = (RectTransform)fl.transform; flecha.pivot = new Vector2(0.5f, 0.5f);
+            flecha.anchorMin = flecha.anchorMax = new Vector2(0, 1); flecha.anchoredPosition = new Vector2(31, -29);
+            tBrujula = Texto(b, "", 21, FontStyle.Bold, Color.white, TextAnchor.UpperLeft, new Vector2(62, -16), new Vector2(360, 30));
+
+            // título de la zona
+            var tz = new GameObject("TituloZona", typeof(RectTransform)); var rtz = (RectTransform)tz.transform; rtz.SetParent(raiz, false);
+            rtz.anchorMin = rtz.anchorMax = rtz.pivot = new Vector2(0.5f, 0.5f); rtz.anchoredPosition = new Vector2(0, 160); rtz.sizeDelta = new Vector2(1400, 220);
+            gTitulo = tz.AddComponent<CanvasGroup>(); gTitulo.alpha = 0; gTitulo.blocksRaycasts = false;
+            tTituloZona = Texto(rtz, zona, 96, FontStyle.Bold, Color.white, TextAnchor.UpperCenter, new Vector2(0, 0), new Vector2(1400, 120));
+            tSubZona = Texto(rtz, altitud, 34, FontStyle.Italic, new Color(1, 1, 1, 0.85f), TextAnchor.UpperCenter, new Vector2(0, -120), new Vector2(1400, 50));
+
+            // pantalla negra para los fundidos
+            var n = new GameObject("Fundido", typeof(RectTransform), typeof(Image)); var rn = (RectTransform)n.transform; rn.SetParent(raiz, false);
+            rn.anchorMin = Vector2.zero; rn.anchorMax = Vector2.one; rn.offsetMin = rn.offsetMax = Vector2.zero;
+            negro = n.GetComponent<Image>(); negro.color = Color.black;
+
+            // pausa
+            var pp = Panel(raiz, "Pausa", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640, 520), new Color(0.04f, 0.05f, 0.08f, 0.94f));
+            panelPausa = pp.gameObject;
+            Texto(pp, "PAUSA", 60, FontStyle.Bold, new Color(0.95f, 0.75f, 0.2f), TextAnchor.UpperCenter, new Vector2(0, -36), new Vector2(640, 80));
+            Boton(pp, "CONTINUAR", new Vector2(140, -150), new Color(0.95f, 0.75f, 0.2f), () => Pausar(false));
+            Boton(pp, "MENÚ PRINCIPAL", new Vector2(140, -250), new Color(0.75f, 0.88f, 1f), () => { Time.timeScale = 1f; SceneManager.LoadScene(0); });
+            Boton(pp, "SALIR", new Vector2(140, -350), new Color(0.8f, 0.8f, 0.82f), () => Application.Quit());
+            Texto(pp, "Esc también continúa", 18, FontStyle.Italic, new Color(1, 1, 1, 0.5f), TextAnchor.UpperCenter, new Vector2(0, -460), new Vector2(640, 30));
+            panelPausa.SetActive(false);
+        }
+
+        void Boton(Transform padre, string s, Vector2 pos, Color c, UnityEngine.Events.UnityAction accion)
+        {
+            var go = new GameObject("Boton_" + s, typeof(RectTransform), typeof(Image), typeof(Button));
+            var rt = (RectTransform)go.transform; rt.SetParent(padre, false);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1); rt.anchoredPosition = pos; rt.sizeDelta = new Vector2(360, 72);
+            go.GetComponent<Image>().color = c; go.GetComponent<Button>().onClick.AddListener(accion);
+            var t = Texto(rt, s, 28, FontStyle.Bold, new Color(0.06f, 0.07f, 0.1f), TextAnchor.MiddleCenter, new Vector2(0, 0), new Vector2(360, 72));
+            var sh = t.GetComponent<Shadow>(); if (sh != null) sh.enabled = false;
         }
 
         // ------------------------------------------------------------------ construcción de la UI
