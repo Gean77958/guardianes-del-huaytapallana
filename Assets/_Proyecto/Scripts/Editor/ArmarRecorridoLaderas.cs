@@ -147,6 +147,8 @@ namespace Guardianes.EditorTools
             EditorSceneManager.OpenScene(ESCENA, OpenSceneMode.Single);
             L.Armar();
             Armar();
+            ArmarGuias.Poner(ArmarGuias.ROSA);
+            var esc = EditorSceneManager.GetActiveScene(); EditorSceneManager.MarkSceneDirty(esc); EditorSceneManager.SaveScene(esc);
         }
 
         internal static SalidaZona CrearSalida(Transform padre, Vector3 pos, string escena, string mensaje)
