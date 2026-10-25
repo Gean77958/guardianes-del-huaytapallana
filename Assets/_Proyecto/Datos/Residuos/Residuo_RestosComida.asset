@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6db1b631b6efd964591f40b2f72dd0e9, type: 3}
+  m_Name: Residuo_RestosComida
+  m_EditorClassIdentifier: Assembly-CSharp::Guardianes.Mecanicas.TipoResiduo
+  nombre: Restos de comida
+  categoria: 3
+  prefab: {fileID: 8382411885851142836, guid: e3752b20f4d7029499c0c8738d36e302, type: 3}
+  datoEducativo: '[COMPLETAR CON DATO Y FUENTE DEL GDD]'
