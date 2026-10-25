@@ -14,6 +14,8 @@ namespace Guardianes.Recorrido
     {
         public static RecorridoHUD Instancia { get; private set; }
         public static Transform Jugador { get; private set; }
+        /// <summary>Último hito descubierto (lo usan las grietas para devolver al Guardián).</summary>
+        public static Transform UltimoPunto { get; private set; }
 
         public string zona = "ZONA 1 · PUNA";
         public string altitud = "≈ 4 400 m s. n. m.";
@@ -33,7 +35,7 @@ namespace Guardianes.Recorrido
         bool avisoAire, completo;
         readonly Queue<PuntoInfo> cola = new Queue<PuntoInfo>();
 
-        void Awake() { Instancia = this; }
+        void Awake() { Instancia = this; UltimoPunto = null; }
 
         void Start()
         {
@@ -49,6 +51,7 @@ namespace Guardianes.Recorrido
         // ------------------------------------------------------------------ lógica
         public void Descubrir(PuntoInfo p)
         {
+            UltimoPunto = p.transform;
             vistos++;
             ActualizarContador();
             cola.Enqueue(p);
