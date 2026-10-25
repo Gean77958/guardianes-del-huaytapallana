@@ -122,7 +122,7 @@ namespace Guardianes.EditorTools
                 EditorUtility.DisplayProgressBar("Laderas", "Rocas y canchales…", 0.58f);
                 var gRocas = Grupo(raiz.transform, "Rocas_Canchal");
                 int puestas = 0;
-                for (int tries = 0; tries < 5000 && puestas < 420; tries++)
+                for (int tries = 0; tries < 9000 && puestas < 900; tries++)
                 {
                     var p = new Vector2(P.Rf(r, -420, 420), P.Rf(r, -440, FRENTE_Z - 10));
                     if (DistLago(p.x, p.y) < LAGO_R * 1.12f || DistPoli(p, SENDERO) < 4f) continue;
@@ -130,7 +130,7 @@ namespace Guardianes.EditorTools
                     float morr = Mathf.Max(Cresta(p, MORRENA_O, 30f), Cresta(p, MORRENA_E, 30f));
                     float prob = 0.25f + Mathf.InverseLerp(10f, 30f, pend) * 0.5f + morr * 0.4f + Mathf.InverseLerp(-200f, 300f, p.y) * 0.2f;
                     if (r.NextDouble() > prob) continue;
-                    float s = Mathf.Pow((float)r.NextDouble(), 2.4f) * 2.8f + 0.3f;
+                    float s = Mathf.Pow((float)r.NextDouble(), 2.2f) * (3.2f + morr * 3f) + 0.35f;
                     var mat = r.NextDouble() < 0.2 ? mLiquen : (r.NextDouble() < 0.3 ? mRocaClara : mRoca);
                     var go = Pieza(gRocas, "Roca", mallasRoca[r.Next(6)], mat);
                     go.transform.position = Suelo(t, p) - Vector3.up * 0.18f * s;
@@ -178,12 +178,14 @@ namespace Guardianes.EditorTools
                 var gHielo = Grupo(raiz.transform, "Glaciar_Frente");
                 var mallasHielo = new Mesh[4];
                 for (int i = 0; i < 4; i++) mallasHielo[i] = Guardar(Bloque(r), "Malla_Hielo_" + i);
-                for (float x = -230f; x <= 220f; x += 7f)
+                for (int fila = 0; fila < 3; fila++)
+                for (float x = -240f; x <= 230f; x += P.Rf(r, 5f, 12f))
                 {
-                    float z = FrenteZ(x) + P.Rf(r, -3f, 6f);
+                    if (fila > 0 && r.NextDouble() < 0.35) continue;
+                    float z = FrenteZ(x) + fila * P.Rf(r, 9f, 16f) + P.Rf(r, -3f, 5f);
                     var p = new Vector2(x + P.Rf(r, -2f, 2f), z);
                     if (DistPoli(p, SENDERO) < 10f) continue;   // deja libre la entrada al glaciar
-                    float s = P.Rf(r, 3f, 7f);
+                    float s = P.Rf(r, 2.5f, 7f) * (1f + fila * 0.35f);
                     var go = Pieza(gHielo, "Serac", mallasHielo[r.Next(4)], r.NextDouble() < 0.35 ? mHieloAzul : mHielo);
                     go.transform.position = Suelo(t, p) - Vector3.up * s * 0.25f;
                     go.transform.rotation = Quaternion.Euler(P.Rf(r, -12, 12), P.Rf(r, 0, 360), P.Rf(r, -12, 12));
@@ -288,11 +290,12 @@ namespace Guardianes.EditorTools
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "../Temp/Capturas"));
             Directory.CreateDirectory(dir);
             Vector3 S(Vector2 p, float alto) => new Vector3(p.x, t.SampleHeight(new Vector3(p.x, 0, p.y)) + t.transform.position.y + alto, p.y);
-            P.Foto(dir, "L01_inicio", S(SENDERO[0], 1.7f), S(new Vector2(0, 400), 40f));
-            P.Foto(dir, "L02_aerea", new Vector3(380, 320, -520), S(new Vector2(0, 150), 0f));
-            P.Foto(dir, "L03_laguna", S(new Vector2(70, 120), 5f), S(LAGO + new Vector2(0, 90), 10f));
+            P.Foto(dir, "L01_inicio", S(SENDERO[0] + new Vector2(-4f, -10f), 3.2f), S(new Vector2(40, 300), 30f));
+            P.Foto(dir, "L02_aerea", new Vector3(260, 330, -560), S(new Vector2(0, 120), 0f));
+            P.Foto(dir, "L03_laguna", S(new Vector2(60, 120), 22f), S(LAGO + new Vector2(0, 40), 0f));
             P.Foto(dir, "L04_cauce", S(new Vector2(-40, -120), 6f), S(new Vector2(-120, -260), 0f));
             P.Foto(dir, "L05_frente", S(new Vector2(60, 330), 2f), S(new Vector2(0, FRENTE_Z + 20), 10f));
+            P.Foto(dir, "L06_mapa", new Vector3(10f, 1050f, -1f), new Vector3(10f, 0f, 0f));   // vista cenital para el GDD
             Debug.Log("[Laderas] Capturas guardadas en " + dir);
         }
 
@@ -348,17 +351,19 @@ namespace Guardianes.EditorTools
 
         static float AlturaNatural(float x, float z)
         {
-            float h = 28f + (z + 500f) / 1000f * 140f;                                     // sube hacia el glaciar
-            h += P.Fbm(x * 0.005f + 30f, z * 0.005f, 4) * 9f;
+            float h = 28f + (z + 500f) / 1000f * 120f;                                     // sube hacia el glaciar
+            h += P.Fbm(x * 0.005f + 30f, z * 0.005f, 4) * 10f;
+            h += P.Fbm(x * 0.03f + 7f, z * 0.03f + 3f, 3) * 1.6f;                          // lomitas y ondulaciones
             float ax = Mathf.Abs(x - 10f) / 500f;
-            h += Mathf.Pow(ax, 1.7f) * 120f;                                                 // valle en U
+            h += Mathf.Pow(ax, 2f) * 75f;                                                    // valle en U
             var p = new Vector2(x, z);
-            h += Cresta(p, MORRENA_O, 22f) * 15f * Mathf.InverseLerp(-140f, -60f, z);       // morrena lateral oeste
-            h += Cresta(p, MORRENA_E, 22f) * 15f * Mathf.InverseLerp(-160f, -80f, z);       // morrena lateral este
-            h += Mathf.SmoothStep(0, 1, Mathf.InverseLerp(FrenteZ(x) - 40f, 520f, z)) * 70f;   // lengua del glaciar
+            h += Cresta(p, MORRENA_O, 20f) * 18f * Mathf.InverseLerp(-140f, -60f, z);       // morrena lateral oeste
+            h += Cresta(p, MORRENA_E, 20f) * 18f * Mathf.InverseLerp(-160f, -80f, z);       // morrena lateral este
+            float lengua = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(FrenteZ(x) - 30f, 520f, z));
+            h += lengua * 55f * (0.6f + 0.4f * Mathf.Exp(-x * x / (260f * 260f)));            // lengua del glaciar
             h += 3.5f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-6f, 6f, LadoFalla(x, z)));   // escarpa de la falla
             float bx = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z));
-            h += Mathf.SmoothStep(0, 1, Mathf.InverseLerp(380f, 500f, bx)) * (50f + P.Fbm(x * 0.01f, z * 0.01f, 3) * 25f);
+            h += Mathf.SmoothStep(0, 1, Mathf.InverseLerp(400f, 500f, bx)) * (28f + P.Fbm(x * 0.01f, z * 0.01f, 3) * 18f);
             return h;
         }
 
@@ -404,9 +409,9 @@ namespace Guardianes.EditorTools
             td.SetHeights(0, 0, hs);
 
             var capas = new[] {
-                Capa("Laderas_Grava",  new Color(0.44f, 0.40f, 0.35f), new Color(0.58f, 0.54f, 0.48f)),
-                Capa("Laderas_Pasto",  new Color(0.55f, 0.50f, 0.32f), new Color(0.68f, 0.60f, 0.40f)),
-                Capa("Laderas_Roca",   new Color(0.30f, 0.30f, 0.31f), new Color(0.46f, 0.45f, 0.44f)),
+                Capa("Laderas_Grava",  new Color(0.40f, 0.35f, 0.29f), new Color(0.60f, 0.54f, 0.45f)),
+                Capa("Laderas_Pasto",  new Color(0.58f, 0.50f, 0.28f), new Color(0.74f, 0.64f, 0.38f)),
+                Capa("Laderas_Roca",   new Color(0.26f, 0.25f, 0.26f), new Color(0.44f, 0.42f, 0.41f)),
                 Capa("Laderas_Hielo",  new Color(0.80f, 0.88f, 0.95f), new Color(0.96f, 0.98f, 1.00f)) };
             td.terrainLayers = capas;
             td.alphamapResolution = SPLAT;
@@ -417,11 +422,14 @@ namespace Guardianes.EditorTools
                     float u = xi / (float)(SPLAT - 1), v = zi / (float)(SPLAT - 1);
                     float x = u * TAM - TAM / 2, z = v * TAM - TAM / 2;
                     float pend = td.GetSteepness(u, v);
-                    float hielo = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(FrenteZ(x) - 4f, FrenteZ(x) + 10f, z + (Mathf.PerlinNoise(x * 0.05f, z * 0.05f) - 0.5f) * 10f));
-                    float nieveAlta = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(185f, 215f, td.GetInterpolatedHeight(u, v) + (Mathf.PerlinNoise(x * 0.02f, z * 0.02f) - 0.5f) * 20f));
-                    hielo = Mathf.Max(hielo, nieveAlta);
-                    float roca = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(22f, 36f, pend));
-                    float pasto = (1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-320f, -60f, z))) * Mathf.Clamp01(Mathf.PerlinNoise(x * 0.02f + 3, z * 0.02f + 6) * 1.6f - 0.2f);
+                    float ruidoH = (Mathf.PerlinNoise(x * 0.05f, z * 0.05f) - 0.5f) * 10f;
+                    float hielo = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(FrenteZ(x) - 4f, FrenteZ(x) + 10f, z + ruidoH));
+                    hielo *= 1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(250f, 330f, Mathf.Abs(x)));   // solo la lengua
+                    float alt = td.GetInterpolatedHeight(u, v) + (Mathf.PerlinNoise(x * 0.02f, z * 0.02f) - 0.5f) * 20f;
+                    hielo = Mathf.Max(hielo, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(235f, 255f, alt)));   // solo las crestas más altas
+                    float roca = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(14f, 26f, pend));
+                    roca = Mathf.Max(roca, Mathf.Clamp01((Mathf.PerlinNoise(x * 0.025f + 40, z * 0.025f + 9) - 0.68f) * 3f) * Mathf.InverseLerp(-250f, 200f, z));
+                    float pasto = (1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-200f, 80f, z))) * Mathf.Clamp01(Mathf.PerlinNoise(x * 0.018f + 3, z * 0.018f + 6) * 1.8f - 0.25f);
                     if (DistPoli(new Vector2(x, z), SENDERO) < 3f) pasto = 0f;
                     float w3 = hielo;
                     float w2 = roca * (1 - hielo);
