@@ -102,6 +102,7 @@ namespace Guardianes.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             EditorSceneManager.OpenScene("Assets/_Proyecto/Escenas/Zona3_Glaciar.unity", OpenSceneMode.Single);
             G.Armar(); Armar();
+            ArmarResiduosZona.Armar(G.SENDERO, G.LAGO, G.LAGO_R, 43);
         }
 
         [MenuItem("Guardianes/★ Armar Zona 1 completa (abre Zona1_Puna)", priority = 0)]

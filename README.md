@@ -33,7 +33,9 @@ Flujo jugable: **Menu_Inicio → Zona1_Puna → Zona2_Laderas → Zona3_Glaciar 
 | Zona 2 – Laderas | Lista: valle glaciar, laguna, aluvión, falla, líneas del hielo, 7 hitos, guía Rosa | Guardianes → ★ Armar Zona 2 completa |
 | Zona 3 – Glaciar | Lista: hielo, grietas, desprendimientos, nieve, 7 hitos, guía Ana, mirador y final | Guardianes → ★ Armar Zona 3 completa |
 
-Diálogos: cada zona tiene un guía que habla al acercarse (Enter / clic avanza, **T** vuelve a hablar). Ver `Assets/_Proyecto/Ambientacion/Laderas/LADERAS_ZONA2.md` y el GDD de Figma.
+Diálogos: cada zona tiene un guía que habla al acercarse (Enter / clic avanza, **T** vuelve a hablar).
+Residuos y contenedores en las 3 zonas; el índice de salud y los KPIs pasan de una zona a otra (`ContinuidadPartida`).
+Esc = pausa. Brújula al próximo lugar. Para probar rápido en Play: **Guardianes → Pruebas (en Play)**. Ver `Assets/_Proyecto/Ambientacion/Laderas/LADERAS_ZONA2.md` y el GDD de Figma.
 
 ## Requisitos técnicos
 

@@ -39,7 +39,7 @@ namespace Guardianes.UI
             var caja = Caja(cv.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(980, 640), new Color(0.04f, 0.06f, 0.1f, 0.62f));
             Txt(caja, "GUARDIANES DEL\nHUAYTAPALLANA", 76, FontStyle.Bold, Color.white, new Vector2(0, -40), new Vector2(940, 200));
             Txt(caja, "Sube al apu de los huancas, descubre por qué se va su hielo y ayúdalo a respirar.", 26, FontStyle.Italic, new Color(1, 1, 1, 0.85f), new Vector2(0, -250), new Vector2(860, 70));
-            Boton(caja, "JUGAR", new Vector2(0, -350), new Color(0.95f, 0.75f, 0.2f), () => SceneManager.LoadScene(primeraEscena));
+            Boton(caja, "JUGAR", new Vector2(0, -350), new Color(0.95f, 0.75f, 0.2f), () => { Guardianes.Recorrido.ContinuidadPartida.Reiniciar(); SceneManager.LoadScene(primeraEscena); });
             Boton(caja, "CÓMO JUGAR", new Vector2(0, -440), new Color(0.75f, 0.88f, 1f), () => panelAyuda.SetActive(!panelAyuda.activeSelf));
             Boton(caja, "SALIR", new Vector2(0, -530), new Color(0.8f, 0.8f, 0.82f), () => Application.Quit());
 

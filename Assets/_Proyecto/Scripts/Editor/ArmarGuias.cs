@@ -88,7 +88,7 @@ namespace Guardianes.EditorTools
             Transform refT = ini != null ? ini.transform : g.transform;
             var fw = refT.forward; fw.y = 0; fw.Normalize();
             var der = Vector3.Cross(Vector3.up, fw);
-            var p = refT.position + fw * 9f - der * 3.2f;
+            var p = refT.position + fw * 8f + der * 3.6f;   // a la derecha; los contenedores van a la izquierda
             if (t != null) p.y = t.SampleHeight(p) + t.transform.position.y;
 
             var npc = Construir(raiz.transform, d, out var cabeza);

@@ -148,6 +148,7 @@ namespace Guardianes.EditorTools
             L.Armar();
             Armar();
             ArmarGuias.Poner(ArmarGuias.ROSA);
+            ArmarResiduosZona.Armar(L.SENDERO, L.LAGO, L.LAGO_R, 41);
             var esc = EditorSceneManager.GetActiveScene(); EditorSceneManager.MarkSceneDirty(esc); EditorSceneManager.SaveScene(esc);
         }
 

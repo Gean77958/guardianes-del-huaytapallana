@@ -62,12 +62,11 @@ namespace Guardianes.Recorrido
             else if (indice >= 40f) { titulo = "El apu resiste"; estado = "El índice de salud terminó en " + indice.ToString("0") + " / 100. Aún quedó basura en el camino."; col = new Color(1f, 0.82f, 0.35f); }
             else { titulo = "El apu está en peligro"; estado = "El índice de salud terminó en " + indice.ToString("0") + " / 100. La basura y los errores lo dañaron."; col = new Color(1f, 0.45f, 0.35f); }
 
-            string resumen = "";
-            if (KPIsPartida.Instancia != null)
-            {
-                var k = KPIsPartida.Instancia;
-                resumen = "Residuos recogidos: " + k.Recogidos + "   ·   bien clasificados: " + k.Bien + "   ·   acierto: " + k.PorcentajeAcierto.ToString("0") + " %   ·   tiempo: " + KPIsPartida.FormatoTiempo(k.Tiempo);
-            }
+            ContinuidadPartida.Totales(out int rec, out int bien, out int mal);
+            float seg = Time.time - (ContinuidadPartida.InicioPartida >= 0f ? ContinuidadPartida.InicioPartida : 0f);
+            int dep = bien + mal;
+            string resumen = "Residuos recogidos: " + rec + "   ·   bien clasificados: " + bien + (dep > 0 ? "   ·   acierto: " + (100f * bien / dep).ToString("0") + " %" : "") +
+                             "   ·   tiempo total: " + KPIsPartida.FormatoTiempo(seg);
 
             var cv = new GameObject("UI_Final", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var c = cv.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 50;
