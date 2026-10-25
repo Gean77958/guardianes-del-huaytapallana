@@ -22,13 +22,18 @@ Videojuego 3D en Unity sobre el retroceso glaciar del nevado Huaytapallana (Huan
 - **Tablero Trello:** [pegar enlace]
 - **Build jugable:** [pegar enlace al final]
 
-## Estado de las zonas
+## Estado del juego
 
-| Zona | Estado | Cómo armarla | Documento |
-|---|---|---|---|
-| Zona 1 – Puna | Lista: ambientación, fauna, recorrido con 7 hitos | Guardianes → Ambientación → ★ Armar Puna, luego Recorrido → ★ Armar recorrido jugable | `Assets/_Proyecto/Ambientacion/Puna/*.md` |
-| Zona 2 – Laderas | Lista: valle glaciar, laguna con dique, aluvión, falla, líneas del hielo 1976/2006, 7 hitos, salida a Zona 3 | Guardianes → ★ Armar Zona 2 completa | `Assets/_Proyecto/Ambientacion/Laderas/LADERAS_ZONA2.md` |
-| Zona 3 – Glaciar | Pendiente (propuesta en el GDD de Figma) | — | GDD |
+Flujo jugable: **Menu_Inicio → Zona1_Puna → Zona2_Laderas → Zona3_Glaciar → pantalla final**.
+
+| Parte | Estado | Cómo armarla |
+|---|---|---|
+| Menú de inicio | Listo: Jugar / Cómo jugar / Salir | Guardianes → ★ Armar menú de inicio |
+| Zona 1 – Puna | Lista: ambientación, fauna, 7 hitos, guía Don Mateo, residuos, salida | Guardianes → ★ Armar Zona 1 completa (luego Mecánicas y Personaje de Carlos) |
+| Zona 2 – Laderas | Lista: valle glaciar, laguna, aluvión, falla, líneas del hielo, 7 hitos, guía Rosa | Guardianes → ★ Armar Zona 2 completa |
+| Zona 3 – Glaciar | Lista: hielo, grietas, desprendimientos, nieve, 7 hitos, guía Ana, mirador y final | Guardianes → ★ Armar Zona 3 completa |
+
+Diálogos: cada zona tiene un guía que habla al acercarse (Enter / clic avanza, **T** vuelve a hablar). Ver `Assets/_Proyecto/Ambientacion/Laderas/LADERAS_ZONA2.md` y el GDD de Figma.
 
 ## Requisitos técnicos
 
