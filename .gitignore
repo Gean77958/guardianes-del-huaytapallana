@@ -67,3 +67,7 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Paquete de terceros (Asset Store): no se versiona. Ver Assets/_Proyecto/Ambientacion/PruebaArte/DEPENDENCIAS.md
+/[Aa]ssets/Holotna/
+/[Aa]ssets/Holotna.meta
