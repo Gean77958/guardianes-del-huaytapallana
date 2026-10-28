@@ -7,121 +7,161 @@ using UnityEngine;
 namespace Guardianes.EditorTools
 {
     /// <summary>
-    /// Corrige "Altiplano_Lejano" (disco de 4 km a 38 m de altura que tapaba el terreno y al Guardián cuando la
-    /// cámara supera esa altura). Le asigna una malla propia en forma de corona: borde exterior circular (mismo
-    /// radio que el disco original) y hueco central con la forma exacta del terreno, para que solo cubra el vacío
-    /// fuera del terreno. No toca la malla original ni AmbientarPuna.cs. Repetible y reversible.
+    /// Corrige los fondos lejanos planos ("Altiplano_Lejano" de la Puna y "Valle_Lejano" de Laderas y Glaciar):
+    /// discos de 4 km que tapaban el terreno y al Guardián cuando la cámara quedaba por encima de su altura.
+    /// A cada uno le asigna una malla propia en forma de corona: borde exterior circular (mismo radio que el disco
+    /// original) y hueco central con la forma exacta del terreno, para que solo cubra el vacío fuera del terreno.
+    /// No toca las mallas originales ni los scripts que las generan. Actúa sobre la escena activa; repetible y reversible.
     /// </summary>
     public static class CorregirAltiplanoLejano
     {
-        const string OBJETO = "Altiplano_Lejano";
-        const string PUNA = "=== PUNA (generado) ===";
-        const string ESCENA = "Carlos_Sandbox";
-        const string MALLA_ORIGINAL = "Assets/_Proyecto/Ambientacion/Puna/Mallas/Malla_Altiplano.asset";
         const string DIR = "Assets/_Proyecto/Ambientacion/AltiplanoCorregido";
-        const string MALLA_CORONA = DIR + "/Malla_Altiplano_Corona.asset";
-        const int SEGMENTOS = 128;   // del borde exterior (el disco original tenía 48)
-        const string U = "Corregir Altiplano lejano";
+        const int SEGMENTOS = 128;   // del borde exterior (los discos originales tienen 48)
+        const string U = "Corregir fondo lejano";
+        static readonly string[] ESCENAS = { "Carlos_Sandbox", "Zona1_Puna", "Zona2_Laderas", "Zona3_Glaciar" };
 
-        [MenuItem("Guardianes/Ambientación/★ Corregir Altiplano lejano", priority = 9)]
+        /// <summary>Objeto de escena + malla original que lo identifica + malla corregida propia.</summary>
+        class Objetivo
+        {
+            public readonly string objeto, original, corona;
+            public Objetivo(string objeto, string original, string corona) { this.objeto = objeto; this.original = original; this.corona = corona; }
+            public string NombreCorona => Path.GetFileNameWithoutExtension(corona);
+        }
+
+        static readonly Objetivo[] OBJETIVOS =
+        {
+            new Objetivo("Altiplano_Lejano", "Assets/_Proyecto/Ambientacion/Puna/Mallas/Malla_Altiplano.asset", DIR + "/Malla_Altiplano_Corona.asset"),
+            new Objetivo("Valle_Lejano", "Assets/_Proyecto/Ambientacion/Laderas/Mallas/Malla_Valle.asset", DIR + "/Malla_Valle_Laderas_Corona.asset"),
+            new Objetivo("Valle_Lejano", "Assets/_Proyecto/Ambientacion/Glaciar/Mallas/Malla_Valle.asset", DIR + "/Malla_Valle_Glaciar_Corona.asset"),
+        };
+
+        [MenuItem("Guardianes/Ambientación/★ Corregir fondo lejano (Altiplano y Valle)", priority = 9)]
         public static void Corregir()
         {
             if (!EscenaAdecuada("Corregir")) return;
             var escena = EditorSceneManager.GetActiveScene();
-            var obj = Buscar(escena);
-            if (obj == null) return;
+            var hallados = Buscar(escena);
+            if (hallados.Count == 0) return;
+            if (!RectanguloTerreno(escena, out Rect terrenoMundo)) return;
 
-            var mf = obj.GetComponent<MeshFilter>();
-            if (mf == null) { Debug.LogError("[Altiplano] " + OBJETO + " no tiene MeshFilter."); return; }
-
-            // 1. Inspección de la malla actual y de la original
-            var actual = mf.sharedMesh;
-            var original = AssetDatabase.LoadAssetAtPath<Mesh>(MALLA_ORIGINAL);
-            Debug.Log("[Altiplano] Antes: malla '" + (actual != null ? actual.name : "ninguna") + "' (" +
-                      (actual != null ? actual.vertexCount + " vértices, límites " + actual.bounds : "-") +
-                      "), posición " + obj.transform.position + ", rotación " + obj.transform.eulerAngles +
-                      ", escala " + obj.transform.lossyScale + ".");
-
-            // el disco de referencia: la original si existe; si no, la malla actual (si no es ya la corona)
-            Mesh referencia = original != null ? original
-                            : (actual != null && AssetDatabase.GetAssetPath(actual) != MALLA_CORONA ? actual : null);
-            if (referencia == null) { Debug.LogError("[Altiplano] No se encontró la malla original (" + MALLA_ORIGINAL + ")."); return; }
-            var b = referencia.bounds;
-            float radio = Mathf.Max(b.extents.x, b.extents.z);
-            var centro = new Vector2(b.center.x, b.center.z);
-            if (radio < 1f) { Debug.LogError("[Altiplano] La malla de referencia no tiene tamaño válido."); return; }
-
-            // 2. Terreno jugable en coordenadas locales del altiplano
-            if (!RectanguloTerreno(escena, obj.transform, out Rect hueco)) return;
-            if (Mathf.Abs(obj.transform.eulerAngles.x) > 0.01f || Mathf.Abs(obj.transform.eulerAngles.z) > 0.01f)
-                Debug.LogWarning("[Altiplano] El objeto está inclinado; el hueco se calcula en su plano local.");
-            if (!DentroDelCirculo(hueco, centro, radio))
+            int cambiados = 0;
+            var hechas = new Dictionary<Objetivo, Rect>();   // corona ya generada en esta pasada → hueco usado
+            foreach (var (mf, obj) in hallados)
             {
-                Debug.LogError("[Altiplano] El terreno (" + hueco + ") no cabe dentro del disco de radio " + radio + " m. No se cambia nada.");
-                return;
+                var t = mf.transform;
+                var actual = mf.sharedMesh;
+                Debug.Log("[FondoLejano] " + Ruta(t) + ": malla '" + (actual != null ? actual.name : "ninguna") + "' (" +
+                          (actual != null ? actual.vertexCount + " vértices, límites " + actual.bounds : "-") +
+                          "), posición " + t.position + ", rotación " + t.eulerAngles + ", escala " + t.lossyScale + ".");
+
+                // dimensiones del disco original de ESTE objeto (no se asume que todos sean iguales)
+                var original = AssetDatabase.LoadAssetAtPath<Mesh>(obj.original);
+                if (original == null) { Debug.LogError("[FondoLejano] Falta la malla original " + obj.original + "; no se toca " + Ruta(t) + "."); continue; }
+                var b = original.bounds;
+                float radio = Mathf.Max(b.extents.x, b.extents.z);
+                var centro = new Vector2(b.center.x, b.center.z);
+                if (radio < 1f) { Debug.LogError("[FondoLejano] " + obj.original + " no tiene tamaño válido."); continue; }
+                if (Mathf.Abs(Mathf.DeltaAngle(t.eulerAngles.x, 0f)) > 0.01f || Mathf.Abs(Mathf.DeltaAngle(t.eulerAngles.z, 0f)) > 0.01f)
+                    Debug.LogWarning("[FondoLejano] " + Ruta(t) + " está inclinado; el hueco se calcula en su plano local.");
+
+                var hueco = ALocal(terrenoMundo, t);
+                if (!DentroDelCirculo(hueco, centro, radio))
+                {
+                    Debug.LogError("[FondoLejano] El terreno (" + hueco + ") no cabe dentro del disco de radio " + radio + " m de " + Ruta(t) + ". No se cambia.");
+                    continue;
+                }
+                if (hechas.TryGetValue(obj, out Rect previo) && previo != hueco)
+                {
+                    Debug.LogError("[FondoLejano] Hay otro " + obj.objeto + " con la misma malla original pero otra posición; " + Ruta(t) + " no se cambia.");
+                    continue;
+                }
+
+                // malla propia (se reutiliza el asset para conservar su GUID)
+                Mesh corona;
+                if (hechas.ContainsKey(obj)) corona = AssetDatabase.LoadAssetAtPath<Mesh>(obj.corona);
+                else
+                {
+                    Carpeta(DIR);
+                    corona = Reutilizar(Corona(centro, radio, hueco, obj.NombreCorona), obj.corona);
+                    hechas[obj] = hueco;
+                }
+
+                if (mf.sharedMesh != corona)
+                {
+                    Undo.RecordObject(mf, U);
+                    mf.sharedMesh = corona;
+                    EditorUtility.SetDirty(mf);
+                }
+                cambiados++;
+                Debug.Log("[FondoLejano] Listo " + Ruta(t) + ": corona '" + corona.name + "' de radio " + radio + " m con hueco del terreno " +
+                          "(x " + hueco.xMin + "…" + hueco.xMax + ", z " + hueco.yMin + "…" + hueco.yMax + ", locales), " + corona.vertexCount + " vértices.");
             }
 
-            // 3. Malla propia (se reutiliza el asset para conservar su GUID)
-            Carpeta(DIR);
-            var corona = Reutilizar(Corona(centro, radio, hueco), MALLA_CORONA);
-
-            Undo.RecordObject(mf, U);
-            mf.sharedMesh = corona;
-            EditorUtility.SetDirty(mf);
-            EditorSceneManager.MarkSceneDirty(escena);
-            EditorSceneManager.SaveScene(escena);
             AssetDatabase.SaveAssets();
-            Selection.activeGameObject = obj;
-            Debug.Log("[Altiplano] Listo: corona de radio exterior " + radio + " m con hueco del terreno " +
-                      "(x " + hueco.xMin + "…" + hueco.xMax + ", z " + hueco.yMin + "…" + hueco.yMax + ", locales). " +
-                      corona.vertexCount + " vértices. Malla original intacta; para volver: 'Restaurar Altiplano lejano original'.");
+            if (cambiados > 0)
+            {
+                EditorSceneManager.MarkSceneDirty(escena);
+                EditorSceneManager.SaveScene(escena);
+            }
+            Debug.Log("[FondoLejano] " + cambiados + " objeto(s) corregido(s) en " + escena.name +
+                      ". Mallas originales intactas; para volver: 'Restaurar fondo lejano original'.");
         }
 
-        [MenuItem("Guardianes/Ambientación/Restaurar Altiplano lejano original", priority = 10)]
+        [MenuItem("Guardianes/Ambientación/Restaurar fondo lejano original", priority = 10)]
         public static void Restaurar()
         {
             if (!EscenaAdecuada("Restaurar")) return;
             var escena = EditorSceneManager.GetActiveScene();
-            var obj = Buscar(escena);
-            if (obj == null) return;
-            var mf = obj.GetComponent<MeshFilter>();
-            var original = AssetDatabase.LoadAssetAtPath<Mesh>(MALLA_ORIGINAL);
-            if (mf == null || original == null) { Debug.LogError("[Altiplano] Falta el MeshFilter o la malla original."); return; }
-            Undo.RecordObject(mf, "Restaurar Altiplano lejano");
-            mf.sharedMesh = original;
-            EditorUtility.SetDirty(mf);
-            EditorSceneManager.MarkSceneDirty(escena);
-            EditorSceneManager.SaveScene(escena);
-            Debug.Log("[Altiplano] Restaurado el disco original (" + MALLA_ORIGINAL + ").");
+            int n = 0;
+            foreach (var (mf, obj) in Buscar(escena))
+            {
+                var original = AssetDatabase.LoadAssetAtPath<Mesh>(obj.original);
+                if (original == null) { Debug.LogError("[FondoLejano] Falta la malla original " + obj.original + "."); continue; }
+                if (mf.sharedMesh == original) continue;
+                Undo.RecordObject(mf, "Restaurar fondo lejano");
+                mf.sharedMesh = original;
+                EditorUtility.SetDirty(mf);
+                n++;
+            }
+            if (n > 0) { EditorSceneManager.MarkSceneDirty(escena); EditorSceneManager.SaveScene(escena); }
+            Debug.Log("[FondoLejano] " + n + " objeto(s) restaurado(s) al disco original en " + escena.name + ".");
         }
 
         // ------------------------------------------------------------------ búsqueda
         static bool EscenaAdecuada(string accion)
         {
             var escena = EditorSceneManager.GetActiveScene();
-            return escena.name == ESCENA || EditorUtility.DisplayDialog("Altiplano",
-                "La escena activa es '" + escena.name + "'. Esta herramienta está pensada para " + ESCENA + ". ¿" + accion + " igual?",
+            return System.Array.IndexOf(ESCENAS, escena.name) >= 0 || EditorUtility.DisplayDialog("Fondo lejano",
+                "La escena activa es '" + escena.name + "'. Esta herramienta está pensada para " + string.Join(", ", ESCENAS) + ". ¿" + accion + " igual?",
                 "Sí", "Cancelar");
         }
 
-        /// <summary>Encuentra el Altiplano_Lejano existente (también inactivo); prefiere el que cuelga de la Puna.</summary>
-        static GameObject Buscar(UnityEngine.SceneManagement.Scene escena)
+        /// <summary>
+        /// Objetos de la escena (también inactivos) con nombre conocido cuya malla es la original o la corona de un
+        /// objetivo. Los que tienen otra malla no se tocan.
+        /// </summary>
+        static List<(MeshFilter, Objetivo)> Buscar(UnityEngine.SceneManagement.Scene escena)
         {
-            var hallados = new List<Transform>();
+            var res = new List<(MeshFilter, Objetivo)>();
+            var nombres = new HashSet<string>();
+            foreach (var o in OBJETIVOS) nombres.Add(o.objeto);
             foreach (var raiz in escena.GetRootGameObjects())
-                foreach (var t in raiz.GetComponentsInChildren<Transform>(true))
-                    if (t.name == OBJETO) hallados.Add(t);
-            if (hallados.Count == 0) { Debug.LogError("[Altiplano] No hay '" + OBJETO + "' en la escena " + escena.name + "."); return null; }
-            var elegido = hallados[0];
-            foreach (var t in hallados) if (t.parent != null && t.parent.name == PUNA) { elegido = t; break; }
-            if (hallados.Count > 1)
-                Debug.LogWarning("[Altiplano] Hay " + hallados.Count + " objetos '" + OBJETO + "'; se corrige el de " +
-                                 (elegido.parent != null ? elegido.parent.name : "la raíz") + ".");
-            return elegido.gameObject;
+                foreach (var mf in raiz.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (!nombres.Contains(mf.name)) continue;
+                    string ruta = mf.sharedMesh != null ? AssetDatabase.GetAssetPath(mf.sharedMesh) : "";
+                    Objetivo elegido = null;
+                    foreach (var o in OBJETIVOS)
+                        if (o.objeto == mf.name && (ruta == o.original || ruta == o.corona)) { elegido = o; break; }
+                    if (elegido != null) res.Add((mf, elegido));
+                    else Debug.LogWarning("[FondoLejano] " + Ruta(mf.transform) + " usa una malla desconocida ('" + ruta + "'); no se toca.");
+                }
+            if (res.Count == 0) Debug.LogError("[FondoLejano] No hay Altiplano_Lejano ni Valle_Lejano reconocibles en " + escena.name + ".");
+            return res;
         }
 
-        /// <summary>Rectángulo (en el plano XZ local del altiplano) que ocupan todos los terrenos de la escena.</summary>
-        static bool RectanguloTerreno(UnityEngine.SceneManagement.Scene escena, Transform altiplano, out Rect r)
+        /// <summary>Rectángulo en el plano XZ del mundo que ocupan todos los terrenos de la escena.</summary>
+        static bool RectanguloTerreno(UnityEngine.SceneManagement.Scene escena, out Rect r)
         {
             r = default;
             float x0 = float.MaxValue, z0 = float.MaxValue, x1 = float.MinValue, z1 = float.MinValue;
@@ -131,17 +171,26 @@ namespace Guardianes.EditorTools
                 {
                     if (t.terrainData == null) continue;
                     var p = t.transform.position; var s = t.terrainData.size;
-                    Debug.Log("[Altiplano] Terreno '" + t.name + "': origen " + p + ", tamaño " + s + ".");
-                    foreach (var w in new[] { p, p + new Vector3(s.x, 0, 0), p + new Vector3(0, 0, s.z), p + new Vector3(s.x, 0, s.z) })
-                    {
-                        var l = altiplano.InverseTransformPoint(w);
-                        x0 = Mathf.Min(x0, l.x); x1 = Mathf.Max(x1, l.x); z0 = Mathf.Min(z0, l.z); z1 = Mathf.Max(z1, l.z);
-                    }
+                    Debug.Log("[FondoLejano] Terreno '" + t.name + "': origen " + p + ", tamaño " + s + ".");
+                    x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x + s.x); z0 = Mathf.Min(z0, p.z); z1 = Mathf.Max(z1, p.z + s.z);
                     n++;
                 }
-            if (n == 0) { Debug.LogError("[Altiplano] No se encontró ningún Terrain en la escena; no se cambia nada."); return false; }
+            if (n == 0) { Debug.LogError("[FondoLejano] No se encontró ningún Terrain en la escena; no se cambia nada."); return false; }
             r = Rect.MinMaxRect(x0, z0, x1, z1);
             return true;
+        }
+
+        /// <summary>El rectángulo del terreno en el plano XZ local del objeto (tiene en cuenta posición, giro y escala).</summary>
+        static Rect ALocal(Rect mundo, Transform t)
+        {
+            float x0 = float.MaxValue, z0 = float.MaxValue, x1 = float.MinValue, z1 = float.MinValue;
+            foreach (var w in new[] { new Vector3(mundo.xMin, 0, mundo.yMin), new Vector3(mundo.xMax, 0, mundo.yMin),
+                                      new Vector3(mundo.xMin, 0, mundo.yMax), new Vector3(mundo.xMax, 0, mundo.yMax) })
+            {
+                var l = t.InverseTransformPoint(new Vector3(w.x, t.position.y, w.z));
+                x0 = Mathf.Min(x0, l.x); x1 = Mathf.Max(x1, l.x); z0 = Mathf.Min(z0, l.z); z1 = Mathf.Max(z1, l.z);
+            }
+            return Rect.MinMaxRect(x0, z0, x1, z1);
         }
 
         static bool DentroDelCirculo(Rect r, Vector2 c, float radio)
@@ -151,12 +200,14 @@ namespace Guardianes.EditorTools
             return true;
         }
 
+        static string Ruta(Transform t) => t.parent != null ? t.parent.name + "/" + t.name : t.name;
+
         // ------------------------------------------------------------------ malla
         /// <summary>
         /// Corona plana (y = 0 local): por cada dirección desde el centro del hueco, un vértice en el borde del
         /// rectángulo y otro en el círculo exterior. Las esquinas del rectángulo se incluyen exactamente.
         /// </summary>
-        static Mesh Corona(Vector2 centro, float radio, Rect hueco)
+        static Mesh Corona(Vector2 centro, float radio, Rect hueco, string nombre)
         {
             var o = hueco.center;
             var angulos = new List<float>();
@@ -187,13 +238,13 @@ namespace Guardianes.EditorTools
                 Tri(v, t, ai, bi, bj);
                 Tri(v, t, ai, bj, aj);
             }
-            var m = new Mesh { name = "Malla_Altiplano_Corona" };
+            var m = new Mesh { name = nombre };
             m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
             m.RecalculateNormals(); m.RecalculateBounds();
             return m;
         }
 
-        // cara siempre hacia arriba, como el disco original
+        // cara siempre hacia arriba, como los discos originales
         static void Tri(List<Vector3> v, List<int> t, int a, int b, int c)
         {
             if (Vector3.Cross(v[b] - v[a], v[c] - v[a]).y < 0f) { int s = b; b = c; c = s; }
@@ -219,8 +270,9 @@ namespace Guardianes.EditorTools
         {
             var existente = AssetDatabase.LoadAssetAtPath<Mesh>(ruta);
             if (existente == null) { AssetDatabase.CreateAsset(nueva, ruta); return nueva; }
+            string nombre = nueva.name;
             EditorUtility.CopySerialized(nueva, existente);
-            existente.name = "Malla_Altiplano_Corona";
+            existente.name = nombre;
             EditorUtility.SetDirty(existente);
             Object.DestroyImmediate(nueva);
             return existente;
