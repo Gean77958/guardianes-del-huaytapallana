@@ -56651,7 +56651,7 @@ Terrain:
   m_GameObject: {fileID: 1431132008}
   m_Enabled: 1
   serializedVersion: 6
-  m_TerrainData: {fileID: 15600000, guid: 4df747bc6b19a4e4095f6d5c7a2adede, type: 2}
+  m_TerrainData: {fileID: 15600000, guid: 94bc5d59aec70e14e9129e1283e87b57, type: 2}
   m_TreeDistance: 5000
   m_TreeBillboardDistance: 50
   m_TreeCrossFadeLength: 5
@@ -56659,7 +56659,7 @@ Terrain:
   m_DetailObjectDistance: 80
   m_DetailObjectDensity: 1
   m_HeightmapPixelError: 4
-  m_SplatMapDistance: 400
+  m_SplatMapDistance: 600
   m_HeightmapMinimumLODSimplification: 0
   m_HeightmapMaximumLOD: 0
   m_ShadowCastingMode: 2
@@ -56669,7 +56669,7 @@ Terrain:
   m_StaticShadowCaster: 0
   m_IgnoreQualitySettings: 0
   m_ReflectionProbeUsage: 1
-  m_MaterialTemplate: {fileID: 2100000, guid: 1544f0529bdf2294c89323ff6d41d12f, type: 2}
+  m_MaterialTemplate: {fileID: 2100000, guid: dfd94194055670a419061863f96c9fc0, type: 2}
   m_BakeLightProbesForTrees: 1
   m_PreserveTreePrototypeLayers: 0
   m_DeringLightProbesForTrees: 1
@@ -56701,7 +56701,7 @@ TerrainCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_TerrainData: {fileID: 15600000, guid: 4df747bc6b19a4e4095f6d5c7a2adede, type: 2}
+  m_TerrainData: {fileID: 15600000, guid: 94bc5d59aec70e14e9129e1283e87b57, type: 2}
   m_EnableTreeColliders: 1
 --- !u!4 &1431132011
 Transform:
