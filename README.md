@@ -49,6 +49,8 @@ Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escena
 
 - **Pantalla de carga** entre zonas con un dato verificado del apu, **menú** con paisaje pintado, acercamiento lento y nieve, y **estrellas (1 a 3)** en la pantalla final.
 
+- **Minimapa (M)**, **bitácora de datos por zona (J)**, puntos flotantes del índice, **dificultad Normal / Experto** (Ajustes) y **récord** en el menú.
+
 Detalle técnico: `Assets/_Proyecto/Audio/AUDIO.md`. Generadores de audio: `Herramientas/audio/`.
 
 ## Requisitos técnicos
