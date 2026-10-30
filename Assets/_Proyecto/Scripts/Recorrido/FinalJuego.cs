@@ -34,6 +34,13 @@ namespace Guardianes.Recorrido
                 }
                 return;
             }
+            // Reto ODS del glaciar antes de la pantalla final
+            string z = Guardianes.UI.RetoODS.ZonaActual();
+            if (!Guardianes.UI.RetoODS.Completado(z))
+            {
+                if (!Guardianes.UI.RetoODS.Activo) Guardianes.UI.RetoODS.Iniciar(z);
+                return;
+            }
             Mostrar();
         }
 
@@ -66,7 +73,8 @@ namespace Guardianes.Recorrido
             float seg = Time.time - (ContinuidadPartida.InicioPartida >= 0f ? ContinuidadPartida.InicioPartida : 0f);
             int dep = bien + mal;
             string resumen = "Residuos recogidos: " + rec + "   ·   bien clasificados: " + bien + (dep > 0 ? "   ·   acierto: " + (100f * bien / dep).ToString("0") + " %" : "") +
-                             "   ·   tiempo total: " + KPIsPartida.FormatoTiempo(seg);
+                             "   ·   tiempo total: " + KPIsPartida.FormatoTiempo(seg) +
+                             (Guardianes.UI.RetoODS.Respondidas > 0 ? "   ·   Reto ODS: " + Guardianes.UI.RetoODS.Aciertos + "/" + Guardianes.UI.RetoODS.Respondidas : "");
 
             var cv = new GameObject("UI_Final", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var c = cv.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 50;
