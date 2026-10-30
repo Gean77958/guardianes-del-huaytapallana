@@ -91,6 +91,10 @@ namespace Guardianes.Recorrido
             string est = oro + new string('★', estrellas) + "</color>" + gris + new string('★', 3 - estrellas) + "</color>";
             var tEst = Txt(p, est, 46, FontStyle.Normal, Color.white, new Vector2(0, -572), new Vector2(400, 56), TextAnchor.MiddleCenter);
             tEst.supportRichText = true;
+            // récord guardado para el menú
+            if (estrellas > PlayerPrefs.GetInt("record_estrellas", 0)) PlayerPrefs.SetInt("record_estrellas", estrellas);
+            if (indice > PlayerPrefs.GetFloat("record_indice", -1f)) PlayerPrefs.SetFloat("record_indice", indice);
+            PlayerPrefs.Save();
             Boton(p, "Volver al inicio", new Vector2(-180, -640), col, () => { Time.timeScale = 1f; SceneManager.LoadScene(0); });
             Boton(p, "Salir", new Vector2(180, -640), new Color(0.75f, 0.75f, 0.78f), () => { Application.Quit(); });
         }
