@@ -27,7 +27,7 @@ namespace Guardianes.UI
             abierto = cv;
 
             var velo = Caja(cv.transform, "Velo", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000, 4000), new Color(0, 0, 0, 0.55f));
-            var p = Caja(cv.transform, "Panel", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 720), Fondo);
+            var p = Caja(cv.transform, "Panel", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 800), Fondo);
             Caja(p, "Franja", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(760, 10), Oro);
             Texto(p, "AJUSTES", 54, true, Oro, new Vector2(0, -40), new Vector2(700, 70), TextAnchor.MiddleCenter);
 
@@ -50,8 +50,16 @@ namespace Guardianes.UI
                 PlayerPrefs.SetInt("calidad", QualitySettings.GetQualityLevel());
                 tCalidad.text = Calidad();
             });
-            Boton(p, "VOLVER", new Vector2(0, -630), new Vector2(360, 72), Oro, () => Cerrar(alCerrar));
-            Texto(p, "Los cambios se guardan solos", 18, false, new Color(1, 1, 1, 0.45f), new Vector2(0, -690), new Vector2(700, 26), TextAnchor.MiddleCenter);
+            Text tDif = null;
+            tDif = Boton(p, "DIFICULTAD: " + Dificultad.Nombre, new Vector2(0, y - 80), new Vector2(710, 64), new Color(0.75f, 0.88f, 1f), () =>
+            {
+                Dificultad.Experto = !Dificultad.Experto;
+                tDif.text = "DIFICULTAD: " + Dificultad.Nombre;
+            });
+            Texto(p, "Experto: el aliento dura menos, los errores restan el doble, cargas menos residuos\ny hay que acercarse más a cada lugar. Se aplica al entrar a la siguiente zona.",
+                  16, false, new Color(1, 1, 1, 0.5f), new Vector2(0, y - 150), new Vector2(700, 44), TextAnchor.MiddleCenter);
+            Boton(p, "VOLVER", new Vector2(0, -704), new Vector2(360, 62), Oro, () => Cerrar(alCerrar));
+            Texto(p, "Los cambios se guardan solos", 18, false, new Color(1, 1, 1, 0.45f), new Vector2(0, -772), new Vector2(700, 24), TextAnchor.MiddleCenter);
 
             var anim = p.gameObject.AddComponent<AparecerUI>();
             anim.desde = new Vector2(0, -40);
