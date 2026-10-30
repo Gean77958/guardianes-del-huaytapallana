@@ -23,7 +23,9 @@ namespace Guardianes.UI
         void Awake()
         {
             img = GetComponent<RawImage>();
-            img.texture = Pintar(ancho, alto);
+            // imagen pre-renderizada (1920x1080); si falta, se pinta en baja resolución para no congelar el menú
+            var pre = Resources.Load<Texture2D>("Fondos/FondoMenu");
+            img.texture = pre != null ? pre : Pintar(480, 270);
             area = (RectTransform)transform;
             var tex = new Texture2D(8, 8, TextureFormat.RGBA32, false);
             var px = new Color[64];

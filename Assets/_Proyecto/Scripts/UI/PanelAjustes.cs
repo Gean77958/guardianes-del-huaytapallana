@@ -32,7 +32,7 @@ namespace Guardianes.UI
             Texto(p, "AJUSTES", 54, true, Oro, new Vector2(0, -40), new Vector2(700, 70), TextAnchor.MiddleCenter);
 
             float y = -140;
-            Deslizador(p, "Volumen general", y, GestorAudio.VolGeneral, v => GestorAudio.VolGeneral = v); y -= 86;
+            Deslizador(p, "General", y, GestorAudio.VolGeneral, v => GestorAudio.VolGeneral = v); y -= 86;
             Deslizador(p, "Música", y, GestorAudio.VolMusica, v => GestorAudio.VolMusica = v); y -= 86;
             Deslizador(p, "Ambiente", y, GestorAudio.VolAmbiente, v => GestorAudio.VolAmbiente = v); y -= 86;
             Deslizador(p, "Efectos", y, GestorAudio.VolEfectos, v => { GestorAudio.VolEfectos = v; GestorAudio.Sfx("ui_hover", 0.8f, 0f); }); y -= 100;
