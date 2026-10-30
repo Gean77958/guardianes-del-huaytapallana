@@ -85,6 +85,12 @@ namespace Guardianes.Recorrido
             for (int i = 0; i < acciones.Length; i++)
                 Txt(p, acciones[i], 23, FontStyle.Normal, new Color(1, 1, 1, 0.92f), new Vector2(0, -340 - i * 62), new Vector2(1080, 60), TextAnchor.MiddleLeft);
             Txt(p, "Fuentes: Diario Correo (01/10/2024); Inacal – NTP 900.058:2019; RPP (2013).", 16, FontStyle.Italic, new Color(1, 1, 1, 0.5f), new Vector2(0, -540), new Vector2(1080, 30), TextAnchor.MiddleCenter);
+            // estrellas: 1 por llegar al mirador, +1 con índice ≥ 70, +1 con 80 % de acierto al clasificar
+            int estrellas = 1 + (indice >= 70f ? 1 : 0) + (dep > 0 && bien >= 0.8f * dep ? 1 : 0);
+            string oro = "<color=#F2C033>", gris = "<color=#FFFFFF33>";
+            string est = oro + new string('★', estrellas) + "</color>" + gris + new string('★', 3 - estrellas) + "</color>";
+            var tEst = Txt(p, est, 46, FontStyle.Normal, Color.white, new Vector2(0, -572), new Vector2(400, 56), TextAnchor.MiddleCenter);
+            tEst.supportRichText = true;
             Boton(p, "Volver al inicio", new Vector2(-180, -640), col, () => { Time.timeScale = 1f; SceneManager.LoadScene(0); });
             Boton(p, "Salir", new Vector2(180, -640), new Color(0.75f, 0.75f, 0.78f), () => { Application.Quit(); });
         }
