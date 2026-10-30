@@ -63,11 +63,11 @@ namespace Guardianes.Recorrido
         {
             if (!string.IsNullOrEmpty(siguienteEscena) && Application.CanStreamedLevelBeLoaded(siguienteEscena))
             {
-                SceneManager.LoadScene(siguienteEscena);
+                Guardianes.UI.PantallaCarga.Cargar(siguienteEscena);
                 return;
             }
             int sig = SceneManager.GetActiveScene().buildIndex + 1;
-            if (sig > 0 && sig < SceneManager.sceneCountInBuildSettings) SceneManager.LoadScene(sig);
+            if (sig > 0 && sig < SceneManager.sceneCountInBuildSettings) Guardianes.UI.PantallaCarga.Cargar(sig);
             else Debug.Log("[SalidaZona] No hay siguiente escena en Build Settings.");
         }
 
