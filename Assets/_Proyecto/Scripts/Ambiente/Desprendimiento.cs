@@ -30,6 +30,7 @@ namespace Guardianes.Ambiente
             var rb = b.AddComponent<Rigidbody>(); rb.mass = 200f * s;
             rb.linearVelocity = transform.TransformDirection(empuje); rb.angularVelocity = Random.insideUnitSphere * 2f;
             Destroy(b, 12f);
+            Guardianes.Audio.GestorAudio.SfxEn("hielo_desprendimiento", b.transform.position, 1f, 900f);
         }
     }
 }

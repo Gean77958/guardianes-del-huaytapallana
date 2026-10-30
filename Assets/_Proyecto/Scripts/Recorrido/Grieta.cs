@@ -18,6 +18,7 @@ namespace Guardianes.Recorrido
             var l = transform.InverseTransformPoint(j.position);
             if (Mathf.Abs(l.x) > medioTamano.x || Mathf.Abs(l.z) > medioTamano.z || Mathf.Abs(l.y) > medioTamano.y) return;
             espera = Time.time + 1.5f;
+            Guardianes.Audio.GestorAudio.Sfx("grieta_caida", 0.9f, 0f);
             Vector3 destino;
             if (RecorridoHUD.UltimoPunto != null) destino = RecorridoHUD.UltimoPunto.position + RecorridoHUD.UltimoPunto.forward * -2.5f + Vector3.right * 1.5f;
             else { var ini = GameObject.Find("Inicio_Jugador"); destino = ini != null ? ini.transform.position : j.position - j.forward * 6f; }
