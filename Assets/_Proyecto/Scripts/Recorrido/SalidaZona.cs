@@ -48,6 +48,13 @@ namespace Guardianes.Recorrido
             var hud = RecorridoHUD.Instancia;
             if (PuedePasar(out int faltan))
             {
+                // antes de subir: Reto ODS de la zona (una sola vez por partida)
+                string z = Guardianes.UI.RetoODS.ZonaActual();
+                if (!Guardianes.UI.RetoODS.Completado(z))
+                {
+                    if (!Guardianes.UI.RetoODS.Activo) Guardianes.UI.RetoODS.Iniciar(z);
+                    return;
+                }
                 if (hud != null) { hud.MostrarAviso(mensajeAlPasar, 3f); hud.FundirANegro(); }
                 ContinuidadPartida.ZonasCompletas++;
                 cargarEn = Time.time + 2.2f;

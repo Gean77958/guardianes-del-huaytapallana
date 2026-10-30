@@ -23,7 +23,7 @@ namespace Guardianes.UI
 
         static void AlCargar(Scene escena, LoadSceneMode modo)
         {
-            if (escena.name.StartsWith("Menu")) Bitacora.Reiniciar();
+            if (escena.name.StartsWith("Menu")) { Bitacora.Reiniciar(); RetoODS.Reiniciar(); }
             if (Object.FindFirstObjectByType<RecorridoHUD>() == null) return;
             if (GameObject.Find("=== EXTRAS (runtime) ===") != null) return;
             var go = new GameObject("=== EXTRAS (runtime) ===");
