@@ -37,6 +37,18 @@ Diálogos: cada zona tiene un guía que habla al acercarse (Enter / clic avanza,
 Residuos y contenedores en las 3 zonas; el índice de salud y los KPIs pasan de una zona a otra (`ContinuidadPartida`).
 Esc = pausa. Brújula al próximo lugar. Para probar rápido en Play: **Guardianes → Pruebas (en Play)**. Ver `Assets/_Proyecto/Ambientacion/Laderas/LADERAS_ZONA2.md` y el GDD de Figma.
 
+### Pulido profesional (audio, animación e interfaz)
+
+Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escenas**.
+
+- **Música original por zona** (quena, charango, bombo; síntesis propia sin licencias de terceros): menú, Puna, Laderas (huayno), Glaciar y dos finales según el índice de salud. Cambia con fundido cruzado y baja en la pausa.
+- **Ambientes en bucle**: aves e ichu (Puna), arroyo de deshielo (Laderas), viento, hielo que cruje y goteo (Glaciar).
+- **Efectos**: pasos según el suelo (pasto, grava, nieve), salto, recoger, depositar bien/mal, hito descubierto, portal, desprendimiento de hielo, grieta, cóndor, botones y "voz" de los guías letra por letra.
+- **Guías animados**: respiran, parpadean, siguen al Guardián con la cabeza, mueven la boca y los brazos al hablar; modelo con nariz, orejas, cejas, cabello, manos y zapatos.
+- **Interfaz**: tipografía Inter (SIL OFL), paneles que entran animados, botones con sonido y hover, y nueva ventana **AJUSTES** (menú y pausa) con volumen general, música, ambiente, efectos, pantalla completa y calidad.
+
+Detalle técnico: `Assets/_Proyecto/Audio/AUDIO.md`. Generadores de audio: `Herramientas/audio/`.
+
 ## Requisitos técnicos
 
 - **Unity:** `6000.3.23f1` (Unity 6.3 LTS) — ambos integrantes DEBEN usar esta misma versión

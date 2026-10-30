@@ -22,10 +22,17 @@ namespace Guardianes.Recorrido
         public float radio = 6f;
         public Transform cabeza;
         public float letrasPorSegundo = 45f;
+        [Tooltip("Tono del sonido de las letras (0 = automático según el guía).")]
+        public float tonoVoz = 0f;
+
+        /// <summary>El guía está en plena conversación (lo usa AnimacionGuia).</summary>
+        public bool Hablando => hablando;
+        /// <summary>Todavía están apareciendo letras de la línea actual (mueve la boca).</summary>
+        public bool Escribiendo { get; private set; }
 
         static DialogoGuia activo;
         bool yaHablo, hablando;
-        int idx; float t0;
+        int idx, letrasPrevias; float t0;
         GuardianJugador jugador;
         Camera camRetrato; RenderTexture rt;
         GameObject ui; Text tNombre, tRol, tTexto, tAyuda, tPista; CanvasGroup gPista;
@@ -52,7 +59,7 @@ namespace Guardianes.Recorrido
                     if (!yaHablo || PresionoHablar()) Empezar();
                 }
                 if (gPista != null) gPista.alpha = Mathf.MoveTowards(gPista.alpha, cerca && yaHablo && activo == null ? 1f : 0f, Time.deltaTime * 3f);
-                Respirar();
+                Escribiendo = false;
                 return;
             }
 
@@ -63,12 +70,17 @@ namespace Guardianes.Recorrido
             string linea = lineas[idx];
             int n = Mathf.Min(linea.Length, Mathf.FloorToInt((Time.time - t0) * letrasPorSegundo));
             tTexto.text = linea.Substring(0, n);
-            tAyuda.text = n < linea.Length ? "" : (idx < lineas.Length - 1 ? "Enter / clic ▸" : "Enter / clic: terminar");
+            tAyuda.text = n < linea.Length ? "" : (idx < lineas.Length - 1 ? "Enter / clic  →" : "Enter / clic: terminar");
+            Escribiendo = n < linea.Length;
+            // "voz": un sonido corto cada dos letras, con el tono propio del guía
+            if (n > letrasPrevias && n % 2 == 0 && n <= linea.Length && !char.IsWhiteSpace(linea[n - 1]))
+                Guardianes.Audio.GestorAudio.SfxTono("dialogo_letra", 0.45f, Tono() * Random.Range(0.94f, 1.06f));
+            letrasPrevias = n;
 
             if (PresionoAvanzar() && Time.time - t0 > 0.15f)
             {
                 if (n < linea.Length) t0 = -999f;          // mostrar la línea completa
-                else if (idx < lineas.Length - 1) { idx++; t0 = Time.time; }
+                else if (idx < lineas.Length - 1) { idx++; t0 = Time.time; letrasPrevias = 0; Guardianes.Audio.GestorAudio.Sfx("dialogo_avanzar", 0.6f); }
                 else Terminar();
             }
             if (!cerca && d2 > radio * radio * 4f) Terminar();
@@ -77,23 +89,30 @@ namespace Guardianes.Recorrido
         void Empezar()
         {
             if (lineas == null || lineas.Length == 0) return;
-            activo = this; hablando = true; yaHablo = true; idx = 0; t0 = Time.time;
+            activo = this; hablando = true; yaHablo = true; idx = 0; t0 = Time.time; letrasPrevias = 0;
             jugador.puedeMoverse = false;
             ui.SetActive(true);
+            Guardianes.Audio.GestorAudio.Sfx("dialogo_abrir", 0.7f, 0f);
             if (camRetrato != null) camRetrato.enabled = true;
         }
 
         void Terminar()
         {
-            hablando = false; if (activo == this) activo = null;
+            if (hablando) Guardianes.Audio.GestorAudio.Sfx("dialogo_cerrar", 0.6f, 0f);
+            hablando = false; Escribiendo = false; if (activo == this) activo = null;
             if (jugador != null) jugador.puedeMoverse = true;
             ui.SetActive(false);
             if (camRetrato != null) camRetrato.enabled = false;
         }
 
-        void Respirar()
+        /// <summary>Tono de voz: Don Mateo más grave; Rosa y Ana más agudas.</summary>
+        float Tono()
         {
-            if (cabeza != null) cabeza.localPosition = new Vector3(cabeza.localPosition.x, cabeza.localPosition.y + Mathf.Sin(Time.time * 1.6f) * 0.0006f, cabeza.localPosition.z);
+            if (tonoVoz > 0f) return tonoVoz;
+            if (nombre.Contains("Mateo")) return 0.78f;
+            if (nombre.Contains("Rosa")) return 1.08f;
+            if (nombre.Contains("Ana")) return 1.2f;
+            return 1f;
         }
 
         static bool PresionoAvanzar()
@@ -126,6 +145,7 @@ namespace Guardianes.Recorrido
 
             var panel = Rect(ui.transform, "Panel", new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(1240, 250));
             panel.gameObject.AddComponent<Image>().color = new Color(0.06f, 0.07f, 0.09f, 0.92f);
+            panel.gameObject.AddComponent<Guardianes.UI.AparecerUI>().desde = new Vector2(0, -90);   // entra deslizándose
             var franja = Rect(panel, "Franja", new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(12, 250));
             franja.gameObject.AddComponent<Image>().color = color;
 

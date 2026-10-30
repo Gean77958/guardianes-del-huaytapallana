@@ -175,12 +175,14 @@ namespace Guardianes.Recorrido
 #else
             esc = Input.GetKeyDown(KeyCode.Escape);
 #endif
+            if (esc && Guardianes.UI.PanelAjustes.EstaAbierto) { Guardianes.UI.PanelAjustes.Cerrar(); return; }
             if (esc && FindFirstObjectByType<Canvas>() != null) Pausar(!pausado);
         }
 
         void Pausar(bool p)
         {
             if (panelPausa == null) return;
+            if (!p && Guardianes.UI.PanelAjustes.EstaAbierto) Guardianes.UI.PanelAjustes.Cerrar();
             pausado = p; panelPausa.SetActive(p); Time.timeScale = p ? 0f : 1f;
             if (p) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
         }
@@ -225,13 +227,15 @@ namespace Guardianes.Recorrido
             negro = n.GetComponent<Image>(); negro.color = Color.black;
 
             // pausa
-            var pp = Panel(raiz, "Pausa", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640, 520), new Color(0.04f, 0.05f, 0.08f, 0.94f));
+            var pp = Panel(raiz, "Pausa", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640, 610), new Color(0.04f, 0.05f, 0.08f, 0.94f));
+            pp.gameObject.AddComponent<Guardianes.UI.AparecerUI>().desde = new Vector2(0, -40);
             panelPausa = pp.gameObject;
             Texto(pp, "PAUSA", 60, FontStyle.Bold, new Color(0.95f, 0.75f, 0.2f), TextAnchor.UpperCenter, new Vector2(0, -36), new Vector2(640, 80));
             Boton(pp, "CONTINUAR", new Vector2(140, -150), new Color(0.95f, 0.75f, 0.2f), () => Pausar(false));
             Boton(pp, "MENÚ PRINCIPAL", new Vector2(140, -250), new Color(0.75f, 0.88f, 1f), () => { Time.timeScale = 1f; SceneManager.LoadScene(0); });
-            Boton(pp, "SALIR", new Vector2(140, -350), new Color(0.8f, 0.8f, 0.82f), () => Application.Quit());
-            Texto(pp, "Esc también continúa", 18, FontStyle.Italic, new Color(1, 1, 1, 0.5f), TextAnchor.UpperCenter, new Vector2(0, -460), new Vector2(640, 30));
+            Boton(pp, "AJUSTES", new Vector2(140, -350), new Color(0.75f, 0.88f, 1f), () => Guardianes.UI.PanelAjustes.Abrir());
+            Boton(pp, "SALIR", new Vector2(140, -450), new Color(0.8f, 0.8f, 0.82f), () => Application.Quit());
+            Texto(pp, "Esc también continúa", 18, FontStyle.Italic, new Color(1, 1, 1, 0.5f), TextAnchor.UpperCenter, new Vector2(0, -555), new Vector2(640, 30));
             panelPausa.SetActive(false);
         }
 
