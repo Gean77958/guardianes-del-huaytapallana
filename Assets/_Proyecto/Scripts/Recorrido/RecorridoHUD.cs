@@ -110,7 +110,11 @@ namespace Guardianes.Recorrido
             ActualizarExtras();
         }
 
-        void Aviso(string texto, float seg) { tAviso.text = texto; finAviso = Time.time + seg; }
+        void Aviso(string texto, float seg)
+        {
+            if (tAviso.text != texto || Time.time > finAviso) Guardianes.Audio.GestorAudio.Sfx("aviso", 0.45f, 0f);
+            tAviso.text = texto; finAviso = Time.time + seg;
+        }
 
         /// <summary>Muestra un aviso arriba al centro (lo usan otros sistemas, p. ej. SalidaZona).</summary>
         public void MostrarAviso(string texto, float seg = 5f) { if (tAviso != null) Aviso(texto, seg); }
