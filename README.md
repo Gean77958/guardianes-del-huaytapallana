@@ -53,6 +53,8 @@ Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escena
 
 - **Soporte de mando** (Xbox / PlayStation): stick izq. moverse, stick der. mirar, L3/LT correr, A saltar y avanzar diálogos, Y recoger/depositar, X hablar, cruceta ←/→ cambiar residuo, ↑ minimapa, ↓ KPIs, LB/RB zoom, Start pausa, Select bitácora. Los menús se navegan con cruceta y A. La ayuda de controles cambia sola al conectar un mando.
 
+- **Fauna en Laderas y Glaciar**: vicuñas en la parte baja de la Zona 2, **vizcachas** (*Lagidium peruanum*) sobre las rocas del canchal y la morrena (se paran alertas al acercarte y saltan a esconderse entre las piedras) y cóndores planeando en las zonas 2 y 3. Menú: Guardianes → Ambientación → ★ Fauna de Laderas y Glaciar.
+
 - **Flora andina integrada** (arte de Carlos en las zonas reales): queñuales (*Polylepis*) con el modelo nuevo en la Puna y bosquecillos en las laderas bajas de la Zona 2; matas de ichu (*Jarava ichu*) detalladas junto al sendero en ambas zonas. Menú: Guardianes → Ambientación → ★ Flora andina de Carlos en la escena actual.
 
 - **Reto ODS** al final de cada zona: preguntas sobre los datos verificados del recorrido, vinculadas a las metas 6.6, 12.5, 13.1, 13.3 y 15.4 de la Agenda 2030, con explicación y fuente.
