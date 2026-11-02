@@ -92,12 +92,12 @@ namespace Guardianes.Ambiente
             bloom.tint.Override(new Color(0.94f, 0.97f, 1f));
 
             var wb = p.Add<WhiteBalance>(true);
-            wb.temperature.Override(zona == Zona.Puna ? 1f : zona == Zona.Laderas ? -2f : -14f);
+            wb.temperature.Override(zona == Zona.Puna ? 1f : zona == Zona.Laderas ? -2f : -6f);
             wb.tint.Override(zona == Zona.Glaciar ? 3f : 0f);
 
             var col = p.Add<ColorAdjustments>(true);
-            col.postExposure.Override(zona == Zona.Glaciar ? -0.25f : zona == Zona.Laderas ? 0.5f : 0.3f);   // ACES oscurece algo: se compensa
-            col.contrast.Override(zona == Zona.Laderas ? 4f : zona == Zona.Glaciar ? 18f : 12f);
+            col.postExposure.Override(zona == Zona.Glaciar ? 0.35f : zona == Zona.Laderas ? 0.5f : 0.3f);   // ACES oscurece algo: se compensa
+            col.contrast.Override(zona == Zona.Laderas ? 4f : zona == Zona.Glaciar ? 8f : 12f);
 
             // levanta un poco los negros: ACES aplasta las sombras del valle
             var lgg = p.Add<LiftGammaGain>(true);

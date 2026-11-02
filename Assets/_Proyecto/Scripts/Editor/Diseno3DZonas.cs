@@ -149,8 +149,9 @@ namespace Guardianes.EditorTools
             {
                 EditorUtility.DisplayProgressBar("Glaciar", "Cielo y hielo…", 0.05f);
                 Cielo("Cielo_Glaciar_Alto", new Color(0.28f, 0.44f, 0.86f), 0.7f, 1.2f, new Color(0.62f, 0.66f, 0.72f));
-                Ambiente(new Color(0.46f, 0.6f, 0.92f), new Color(0.7f, 0.76f, 0.86f), new Color(0.5f, 0.52f, 0.56f), new Color(0.78f, 0.85f, 0.95f));
-                SolEn(esc, Quaternion.Euler(52f, 24f, 0f), new Color(0.98f, 0.99f, 1f), 1.7f);
+                Ambiente(new Color(0.34f, 0.44f, 0.68f), new Color(0.5f, 0.55f, 0.63f), new Color(0.38f, 0.4f, 0.45f), new Color(0.72f, 0.79f, 0.9f));
+                SolEn(esc, Quaternion.Euler(38f, 40f, 0f), new Color(1f, 0.97f, 0.92f), 1.1f);   // sol más bajo: relieve y sombras que se leen
+                Capa("Assets/_Proyecto/Ambientacion/Glaciar/Glaciar_Nieve.terrainlayer", GuardarTex(TexNieveViento(), DIR + "/Glaciar_Nieve_Contraste.png", false), 18f, 0.18f);
                 CapaBrillo("Assets/_Proyecto/Ambientacion/Glaciar/Glaciar_Hielo.terrainlayer", 0.55f);
                 CapaBrillo("Assets/_Proyecto/Ambientacion/Glaciar/Glaciar_Nieve.terrainlayer", 0.22f);
 
@@ -161,18 +162,18 @@ namespace Guardianes.EditorTools
                 var mallasS = new Mesh[6]; for (int i = 0; i < 6; i++) mallasS[i] = Guardar(MallaSerac(r), "Malla_Serac_" + i);
                 var gS = Grupo(raiz, "Seracs");
                 int nS = 0, grupos = 0;
-                for (int k = 0; k < 600 && grupos < 9; k++)
+                for (int k = 0; k < 1200 && grupos < 16; k++)
                 {
                     var c = new Vector2(Rf(r, -380, 380), Rf(r, -300, 380));
                     float ds = L.DistPoli(c, G.SENDERO);
-                    if (ds < 22f || ds > 95f || Vector2.Distance(c, G.LAGO) < G.LAGO_R * 1.3f || Vector2.Distance(c, G.MIRADOR) < 30f) continue;
+                    if (ds < 14f || ds > 80f || Vector2.Distance(c, G.LAGO) < G.LAGO_R * 1.3f || Vector2.Distance(c, G.MIRADOR) < 30f) continue;
                     grupos++;
                     int cuantos = 4 + r.Next(5);
                     for (int i = 0; i < cuantos; i++)
                     {
                         var p = c + new Vector2(Rf(r, -9, 9), Rf(r, -9, 9));
-                        if (L.DistPoli(p, G.SENDERO) < 16f) continue;
-                        float s = Rf(r, 2.2f, 5f);
+                        if (L.DistPoli(p, G.SENDERO) < 11f) continue;
+                        float s = Rf(r, 3f, 6.5f);
                         var go = Objeto(gS, "Serac", mallasS[r.Next(6)], r.NextDouble() < 0.3 ? mHondo : mHielo, true);
                         go.transform.position = G.Suelo(t, p) - Vector3.up * 0.6f;
                         go.transform.rotation = Quaternion.Euler(Rf(r, -9, 9), Rf(r, 0, 360), Rf(r, -9, 9));
@@ -182,6 +183,60 @@ namespace Guardianes.EditorTools
                     }
                 }
                 log.Add(nS + " seracs de hielo cristalino en " + grupos + " grupos");
+
+                // ---------- huella del sendero (nieve pisada con pisadas)
+                EditorUtility.DisplayProgressBar("Glaciar", "Huella del sendero…", 0.45f);
+                var mHuella = MatLit("Huella_Sendero", new Color(0.78f, 0.8f, 0.86f, 1f), 0.25f, GuardarTex(TexHuella(), DIR + "/Huella_Sendero.png", false), null, true, 1f);
+                mHuella.renderQueue = 2995; EditorUtility.SetDirty(mHuella);
+                var pts = new List<Vector2>();
+                for (int i = 0; i < G.SENDERO.Length - 1; i++)
+                {
+                    float largo = Vector2.Distance(G.SENDERO[i], G.SENDERO[i + 1]);
+                    for (float d = 0; d < largo; d += 2f) pts.Add(Vector2.Lerp(G.SENDERO[i], G.SENDERO[i + 1], d / largo));
+                }
+                pts.Add(G.SENDERO[G.SENDERO.Length - 1]);
+                for (int k = 0; k < 2; k++) pts = Chaikin(pts);
+                Objeto(raiz, "Huella_Sendero", Guardar(MallaCinta(t, pts, 3.4f, 0.06f), "Malla_Huella_Sendero"), mHuella, false);
+                log.Add("Huella del sendero marcada en la nieve");
+
+                // ---------- afloramientos de roca (nunataks) con nieve encima, a los lados del camino
+                EditorUtility.DisplayProgressBar("Glaciar", "Rocas con nieve…", 0.5f);
+                var mRocaO = MatLit("Nunatak_Roca", new Color(0.55f, 0.52f, 0.5f), 0.12f, AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Proyecto/Ambientacion/Laderas/Roca_Pintada.png"), null, false, 2f);
+                var mNieveC = MatLit("Nunatak_Nieve", new Color(0.93f, 0.95f, 1f), 0.3f, null, null, false, 1f);
+                var mallasR = new Mesh[5]; for (int i = 0; i < 5; i++) mallasR[i] = Guardar(MallaBloque(r), "Malla_Nunatak_" + i);
+                var gR = Grupo(raiz, "Nunataks");
+                int nR = 0;
+                float tot = L.Largo(G.SENDERO);
+                for (float sd = 10f; sd < tot - 20f; sd += Rf(r, 28f, 45f))
+                {
+                    var c = L.EnPoli(G.SENDERO, sd, out var dir);
+                    for (int lado = -1; lado <= 1; lado += 2)
+                    {
+                        if (r.NextDouble() < 0.35) continue;
+                        var p = c + new Vector2(dir.y, -dir.x) * lado * Rf(r, 13f, 34f);
+                        if (L.DistPoli(p, G.SENDERO) < 10f || Vector2.Distance(p, G.LAGO) < G.LAGO_R * 1.2f) continue;
+                        int piezas = 1 + r.Next(3);
+                        for (int q = 0; q < piezas; q++)
+                        {
+                            var pq = p + new Vector2(Rf(r, -4, 4), Rf(r, -4, 4));
+                            float s = Rf(r, 2.5f, 6f);
+                            var roca = Objeto(gR, "Nunatak", mallasR[r.Next(5)], mRocaO, true);
+                            roca.transform.position = G.Suelo(t, pq) - Vector3.up * s * 0.2f;
+                            roca.transform.rotation = Quaternion.Euler(Rf(r, -10, 10), Rf(r, 0, 360), Rf(r, -10, 10));
+                            roca.transform.localScale = new Vector3(s * Rf(r, 1f, 1.5f), s * Rf(r, 0.8f, 1.3f), s);
+                            roca.AddComponent<MeshCollider>().sharedMesh = roca.GetComponent<MeshFilter>().sharedMesh;
+                            // gorro de nieve
+                            var gorro = Objeto(roca.transform, "Nieve", mallasR[r.Next(5)], mNieveC, false);
+                            gorro.transform.localPosition = new Vector3(0f, 0.32f, 0f);
+                            gorro.transform.localScale = new Vector3(0.92f, 0.32f, 0.92f);
+                            nR++;
+                        }
+                    }
+                }
+                log.Add(nR + " rocas oscuras con nieve encima junto al camino");
+
+                // ---------- letrero legible
+                Letrero("Cartel_Cerrado", "ÁREA CERRADA DESDE 2025", "Solo investigación · Ordenanza Regional 418-2025", raiz, t);
 
                 // ---------- nieve soplada en las crestas
                 EditorUtility.DisplayProgressBar("Glaciar", "Nieve soplada…", 0.6f);
@@ -387,6 +442,44 @@ namespace Guardianes.EditorTools
                 float k = Tile(u, v, 14f, 6f);
                 var c = Color.Lerp(new Color(0.22f, 0.21f, 0.2f), new Color(0.42f, 0.4f, 0.37f), k);
                 c.a = Mathf.Clamp01(Mathf.Min(u, 1f - u) * 4f) * (0.75f + k * 0.25f);
+                t.SetPixel(x, y, c);
+            }
+            t.Apply(); return t;
+        }
+
+        // nieve con más contraste: ondulaciones de viento marcadas y sombras azuladas (no se quema al sol)
+        static Texture2D TexNieveViento()
+        {
+            int n = 512; var t = Nueva(n); var r = new System.Random(77);
+            var claro = new Color(0.84f, 0.87f, 0.92f); var hueco = new Color(0.56f, 0.64f, 0.8f);
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float u = x / (float)n, v = y / (float)n;
+                float dist = Tile(u, v, 3f, 11f) * 1.8f;
+                float onda = Mathf.Pow(Mathf.Sin((v * 7f + dist) * Mathf.PI * 2f) * 0.5f + 0.5f, 1.6f);
+                float k = Mathf.Lerp(onda, Tile(u, v, 10f, 3f), 0.3f);
+                var c = Color.Lerp(hueco, claro, Mathf.SmoothStep(0.1f, 0.9f, k));
+                if (r.NextDouble() < 0.002) c = Color.white;
+                c.a = 1f; t.SetPixel(x, y, c);
+            }
+            t.Apply(); return t;
+        }
+
+        // huella: nieve pisada gris azulada con pisadas alternadas y bordes que se funden con la nieve
+        static Texture2D TexHuella()
+        {
+            int n = 256; var t = Nueva(n);
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float u = x / (float)n, v = y / (float)n;
+                var c = Color.Lerp(new Color(0.52f, 0.56f, 0.64f), new Color(0.68f, 0.71f, 0.78f), Tile(u, v, 6f, 2f));
+                // pisadas: óvalos alternados izquierda/derecha cada 1/4 de baldosa
+                float fila = v * 4f; int i = Mathf.FloorToInt(fila); float fv = fila - i;
+                float cx = (i % 2 == 0) ? 0.4f : 0.6f;
+                float dx = (u - cx) / 0.07f, dy = (fv - 0.5f) / 0.28f;
+                if (dx * dx + dy * dy < 1f) c *= 0.78f;
+                float borde = Mathf.Min(u, 1f - u);
+                c.a = Mathf.Clamp01(borde * 5f);
                 t.SetPixel(x, y, c);
             }
             t.Apply(); return t;
@@ -658,6 +751,49 @@ namespace Guardianes.EditorTools
                 }
             for (int i = 0; i < lados; i++) Tri(anillos[2][i], cima, anillos[2][(i + 1) % lados]);
             var m = new Mesh { name = "Serac" }; m.SetVertices(v); m.SetTriangles(tr, 0); m.RecalculateNormals(); m.RecalculateBounds(); return m;
+        }
+
+        // ================================================================== letrero
+        /// Rehace un cartel existente con tabla oscura, franja roja y letras claras con sombra (legible a 10 m).
+        static void Letrero(string nombre, string titulo, string sub, Transform raiz, Terrain t)
+        {
+            GameObject viejo = null;   // también si quedó desactivado de una ejecución anterior
+            foreach (var go in raiz.gameObject.scene.GetRootGameObjects())
+                foreach (var tr in go.GetComponentsInChildren<Transform>(true))
+                    if (tr.name == nombre) { viejo = tr.gameObject; break; }
+            if (viejo == null) return;
+            var pos = viejo.transform.position; var rot = viejo.transform.rotation;
+            viejo.SetActive(false);
+            var c = new GameObject(nombre + "_Legible"); c.transform.SetParent(raiz, false);
+            c.transform.SetPositionAndRotation(pos, rot);
+            var madera = MatLit("Letrero_Madera", new Color(0.24f, 0.16f, 0.1f), 0.15f, null, null, false, 1f);
+            var rojo = MatLit("Letrero_Rojo", new Color(0.75f, 0.12f, 0.08f), 0.2f, null, null, false, 1f);
+            Prim(c.transform, PrimitiveType.Cylinder, "Poste_I", new Vector3(-1.7f, 1.2f, 0), Vector3.zero, new Vector3(0.16f, 1.2f, 0.16f), madera);
+            Prim(c.transform, PrimitiveType.Cylinder, "Poste_D", new Vector3(1.7f, 1.2f, 0), Vector3.zero, new Vector3(0.16f, 1.2f, 0.16f), madera);
+            Prim(c.transform, PrimitiveType.Cube, "Tabla", new Vector3(0, 2.25f, 0), Vector3.zero, new Vector3(3.9f, 1.5f, 0.12f), madera);
+            Prim(c.transform, PrimitiveType.Cube, "Franja", new Vector3(0, 2.78f, 0), Vector3.zero, new Vector3(3.94f, 0.42f, 0.14f), rojo);
+            var fuente = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            foreach (int lado in new[] { -1, 1 })
+            {
+                float z = 0.075f * lado; var giro = lado < 0 ? Quaternion.identity : Quaternion.Euler(0, 180, 0);
+                Texto(c.transform, fuente, "ZONA PROTEGIDA", new Vector3(0, 2.78f, z), giro, 0.022f, Color.white);
+                Texto(c.transform, fuente, titulo, new Vector3(0, 2.36f, z), giro, 0.026f, new Color(1f, 0.92f, 0.62f));
+                Texto(c.transform, fuente, sub, new Vector3(0, 1.92f, z), giro, 0.0125f, new Color(0.92f, 0.92f, 0.9f));
+            }
+        }
+
+        static void Texto(Transform padre, Font f, string s, Vector3 pos, Quaternion rot, float tam, Color c)
+        {
+            for (int k = 0; k < 2; k++)   // k = 0 sombra, k = 1 letra
+            {
+                var tx = new GameObject(k == 0 ? "Sombra" : "Texto"); tx.transform.SetParent(padre, false);
+                tx.transform.localRotation = rot;
+                tx.transform.localPosition = pos + rot * new Vector3(k == 0 ? 0.015f : 0f, k == 0 ? -0.015f : 0f, k == 0 ? -0.002f : -0.006f);
+                var tm = tx.AddComponent<TextMesh>(); tm.text = s; tm.font = f; tm.fontSize = 80; tm.characterSize = tam;
+                tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.fontStyle = FontStyle.Bold;
+                tm.color = k == 0 ? new Color(0, 0, 0, 0.8f) : c;
+                if (f != null) tx.GetComponent<MeshRenderer>().sharedMaterial = f.material;
+            }
         }
 
         // ================================================================== piezas vivas
