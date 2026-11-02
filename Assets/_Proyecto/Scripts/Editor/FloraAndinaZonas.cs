@@ -272,7 +272,7 @@ namespace Guardianes.EditorTools
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterials = mats;
             mr.shadowCastingMode = sombra ? ShadowCastingMode.On : ShadowCastingMode.Off;
-            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+            // sin "static": el viento (AmbienteZona) las mece en Play
             return go;
         }
     }

@@ -53,6 +53,10 @@ Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escena
 
 - **Soporte de mando** (Xbox / PlayStation): stick izq. moverse, stick der. mirar, L3/LT correr, A saltar y avanzar diálogos, Y recoger/depositar, X hablar, cruceta ←/→ cambiar residuo, ↑ minimapa, ↓ KPIs, LB/RB zoom, Start pausa, Select bitácora. Los menús se navegan con cruceta y A. La ayuda de controles cambia sola al conectar un mando.
 
+- **Ambiente vivo en las 3 zonas** (automático al dar Play, `AmbienteZona`): post-procesado URP por zona (tono fílmico ACES, bloom en la nieve, color, sombras y viñeta; Puna cálida, Laderas neutra, Glaciar fría) con antialiasing SMAA, **sombras de nubes** que recorren el terreno, **viento** que mece el ichu y los queñuales con ráfagas, y motas de polvo flotando al sol.
+
+- **Área jugable compacta** (`LimiteRecorrido`): el Guardián se mueve en un corredor de 40 m a cada lado del recorrido (inicio → lugares → salida), con ramales hacia residuos o contenedores alejados. Más allá es paisaje de fondo y aparece el aviso "zona protegida".
+
 - **Fauna en Laderas y Glaciar**: vicuñas en la parte baja de la Zona 2, **vizcachas** (*Lagidium peruanum*) sobre las rocas del canchal y la morrena (se paran alertas al acercarte y saltan a esconderse entre las piedras) y cóndores planeando en las zonas 2 y 3. Menú: Guardianes → Ambientación → ★ Fauna de Laderas y Glaciar.
 
 - **Flora andina integrada** (arte de Carlos en las zonas reales): queñuales (*Polylepis*) con el modelo nuevo en la Puna y bosquecillos en las laderas bajas de la Zona 2; matas de ichu (*Jarava ichu*) detalladas junto al sendero en ambas zonas. Menú: Guardianes → Ambientación → ★ Flora andina de Carlos en la escena actual.
