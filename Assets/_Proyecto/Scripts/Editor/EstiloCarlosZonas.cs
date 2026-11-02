@@ -22,7 +22,7 @@ namespace Guardianes.EditorTools
         const string ARTE = "Assets/_Proyecto/Ambientacion/PruebaArte/Terreno/";
         const string GLACIAR = "Assets/_Proyecto/Ambientacion/Glaciar/";
 
-        [MenuItem("Guardianes/Arte/★ Estilo de Carlos en Zona 2 y Zona 3", priority = 21)]
+        // Menú retirado: las zonas 2 y 3 tienen diseño propio (Diseno3DZonas). Se conserva por referencia.
         public static void Aplicar()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
