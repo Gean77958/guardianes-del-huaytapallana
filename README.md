@@ -53,6 +53,8 @@ Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escena
 
 - **Soporte de mando** (Xbox / PlayStation): stick izq. moverse, stick der. mirar, L3/LT correr, A saltar y avanzar diálogos, Y recoger/depositar, X hablar, cruceta ←/→ cambiar residuo, ↑ minimapa, ↓ KPIs, LB/RB zoom, Start pausa, Select bitácora. Los menús se navegan con cruceta y A. La ayuda de controles cambia sola al conectar un mando.
 
+- **Paneles interpretativos** (Guardianes → Arte → ★ Paneles interpretativos grandes): 6 paneles de 4,4 × 2,6 m con techito de madera, franja del color de la zona, título grande, explicación y fuente, en tipografía Inter y legibles de lejos. Uno de bienvenida al inicio de cada zona (qué es el lugar y qué hay que hacer) y los de los datos: dónde llegaba el hielo en 1976 y 2006 (INGEMMET), el frente del glaciar hoy (INAIGEM) y el área cerrada desde 2025 (Ordenanza Regional 418-2025-GRJ/CR).
+
 - **Zona 1 con el arte de Carlos**: terreno estilizado de su prueba (paja, puna verde, tierra ocre, sendero), macizo glaciar low-poly del Huaytapallana, cordillera mejorada, su sol, cielo y post-procesado (Guardianes → Arte → ★ Llevar arte de Carlos a Zona 1).
 
 - **Zona 2 – Laderas, diseño 3D propio** (★ Diseño 3D propio – Zona 2 Laderas): laguna glaciar turquesa con oleaje animado y espuma en la orilla real del terreno; arroyos de deshielo que bajan del frente del glaciar a la laguna y el desagüe por el cauce del aluvión (el agua corre); bloques erráticos que dejó el hielo; gaviotas andinas volando sobre la laguna; pajonal y grava pintados; roca con vetas y liquen; cielo de la tarde.

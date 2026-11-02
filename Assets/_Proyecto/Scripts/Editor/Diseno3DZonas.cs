@@ -235,8 +235,7 @@ namespace Guardianes.EditorTools
                 }
                 log.Add(nR + " rocas oscuras con nieve encima junto al camino");
 
-                // ---------- letrero legible
-                Letrero("Cartel_Cerrado", "ÁREA CERRADA DESDE 2025", "Solo investigación · Ordenanza Regional 418-2025", raiz, t);
+                // (letreros: ahora son paneles interpretativos, ver PanelesInterpretativos)
 
                 // ---------- nieve soplada en las crestas
                 EditorUtility.DisplayProgressBar("Glaciar", "Nieve soplada…", 0.6f);
