@@ -41,8 +41,16 @@ namespace Guardianes.Recorrido
                 if (!Guardianes.UI.RetoODS.Activo) Guardianes.UI.RetoODS.Iniciar(z);
                 return;
             }
+            // Mirador del tiempo: 1976 → 2006 sobre el nevado, luego la pantalla final
+            if (!tiempoVisto)
+            {
+                tiempoVisto = true; mostrado = true;
+                MiradorTiempo.Iniciar(transform.position, () => { mostrado = false; Mostrar(); });
+                return;
+            }
             Mostrar();
         }
+        bool tiempoVisto;
 
         void Mostrar()
         {

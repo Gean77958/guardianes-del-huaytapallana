@@ -53,6 +53,10 @@ Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escena
 
 - **Soporte de mando** (Xbox / PlayStation): stick izq. moverse, stick der. mirar, L3/LT correr, A saltar y avanzar diálogos, Y recoger/depositar, X hablar, cruceta ←/→ cambiar residuo, ↑ minimapa, ↓ KPIs, LB/RB zoom, Start pausa, Select bitácora. Los menús se navegan con cruceta y A. La ayuda de controles cambia sola al conectar un mando.
 
+- **Mirador del tiempo** (Zona 3, antes de la pantalla final): la cámara se eleva hacia el nevado y un velo de hielo cubre hasta donde llegaba el glaciar en 1976; se retira año a año hasta 2006 mientras el contador baja de 40,2 km² a 17,1 km² (−57 %, INGEMMET boletín CPG15-086). Prueba: Guardianes → Pruebas (en Play) → Ver Mirador del tiempo.
+
+- **Guía de especies**: la primera vez que te acercas a una vicuña, vizcacha, cóndor, queñual o ichu aparece la tarjeta "Nueva especie registrada" con un dato verificado y su fuente; contador ESPECIES n/5 durante toda la partida.
+
 - **Ambiente vivo en las 3 zonas** (automático al dar Play, `AmbienteZona`): post-procesado URP por zona (tono fílmico ACES, bloom en la nieve, color, sombras y viñeta; Puna cálida, Laderas neutra, Glaciar fría) con antialiasing SMAA, **sombras de nubes** que recorren el terreno, **viento** que mece el ichu y los queñuales con ráfagas, y motas de polvo flotando al sol.
 
 - **Área jugable compacta** (`LimiteRecorrido`): el Guardián se mueve en un corredor de 40 m a cada lado del recorrido (inicio → lugares → salida), con ramales hacia residuos o contenedores alejados. Más allá es paisaje de fondo y aparece el aviso "zona protegida". El borde se marca con **apachetas** (montículos de piedra de los caminos andinos).
