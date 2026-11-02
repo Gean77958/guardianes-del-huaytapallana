@@ -7,10 +7,10 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Glaciar_Hielo
-  m_DiffuseTexture: {fileID: 2800000, guid: 8df09e75afadca54f9206633e73fe680, type: 3}
+  m_DiffuseTexture: {fileID: 2800000, guid: 58bd7e54349281342bc984d763e0e08e, type: 3}
   m_NormalMapTexture: {fileID: 0}
   m_MaskMapTexture: {fileID: 0}
-  m_TileSize: {x: 6, y: 6}
+  m_TileSize: {x: 16, y: 16}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0

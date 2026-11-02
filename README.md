@@ -53,6 +53,8 @@ Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escena
 
 - **Soporte de mando** (Xbox / PlayStation): stick izq. moverse, stick der. mirar, L3/LT correr, A saltar y avanzar diálogos, Y recoger/depositar, X hablar, cruceta ←/→ cambiar residuo, ↑ minimapa, ↓ KPIs, LB/RB zoom, Start pausa, Select bitácora. Los menús se navegan con cruceta y A. La ayuda de controles cambia sola al conectar un mando.
 
+- **Arte de Carlos en las 3 zonas**: la Zona 1 usa el terreno estilizado de su prueba (paja, puna verde, tierra ocre, sendero), el macizo glaciar low-poly del Huaytapallana, la cordillera mejorada, su sol, cielo y post-procesado (Guardianes → Arte → ★ Llevar arte de Carlos a Zona 1). Las zonas 2 y 3 toman su cielo, luz y post-procesado, sus texturas pintadas en Laderas y texturas nuevas en el mismo estilo: roca con vetas y liquen, nieve con ondulaciones de viento y hielo azul con grietas (★ Estilo de Carlos en Zona 2 y Zona 3).
+
 - **Mirador del tiempo** (Zona 3, antes de la pantalla final): la cámara se eleva hacia el nevado y un velo de hielo cubre hasta donde llegaba el glaciar en 1976; se retira año a año hasta 2006 mientras el contador baja de 40,2 km² a 17,1 km² (−57 %, INGEMMET boletín CPG15-086). Prueba: Guardianes → Pruebas (en Play) → Ver Mirador del tiempo.
 
 - **Guía de especies**: la primera vez que te acercas a una vicuña, vizcacha, cóndor, queñual o ichu aparece la tarjeta "Nueva especie registrada" con un dato verificado y su fuente; contador ESPECIES n/5 durante toda la partida.
