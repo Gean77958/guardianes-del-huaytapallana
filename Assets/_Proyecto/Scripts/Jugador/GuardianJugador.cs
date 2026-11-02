@@ -49,6 +49,13 @@ namespace Guardianes.Jugador
                 saltar = k.spaceKey.wasPressedThisFrame;
             }
 #endif
+            if (puedeMoverse)
+            {
+                var st = Mando.Mover;
+                if (st.sqrMagnitude > entrada.sqrMagnitude) entrada = st;
+                correr |= Mando.Correr;
+                saltar |= Mando.Saltar;
+            }
             entrada = Vector2.ClampMagnitude(entrada, 1f);
             float yaw = camara != null ? camara.yaw : transform.eulerAngles.y;
             Vector3 dir = Quaternion.Euler(0, yaw, 0) * new Vector3(entrada.x, 0, entrada.y);

@@ -15,4 +15,6 @@ MonoBehaviour:
   nombre: "Bolsa pl\xE1stica"
   categoria: 0
   prefab: {fileID: 7447781232557915801, guid: 35bae18feedb3ab4a8ea2d128c09589c, type: 3}
-  datoEducativo: '[COMPLETAR CON DATO Y FUENTE DEL GDD]'
+  datoEducativo: "El Per\xFA usa cerca de 3 000 millones de bolsas de pl\xE1stico
+    al a\xF1o: casi 6 000 por minuto. Pueden tardar cientos de a\xF1os en degradarse.
+    Fuente: MINAM, en Actualidad Ambiental \u2013 SPDA (03/07/2024)."

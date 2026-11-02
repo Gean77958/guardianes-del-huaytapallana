@@ -18,9 +18,56 @@ Videojuego 3D en Unity sobre el retroceso glaciar del nevado Huaytapallana (Huan
 
 ## Enlaces del proyecto
 
-- **GDD (Figma):** [pegar enlace]
+- **GDD (Figma):** https://www.figma.com/board/lKB2WIJBXjNRSHtjMzERI4/GDD---Guardianes-del-Huaytapallana
 - **Tablero Trello:** [pegar enlace]
 - **Build jugable:** [pegar enlace al final]
+
+## Estado del juego
+
+Flujo jugable: **Menu_Inicio → Zona1_Puna → Zona2_Laderas → Zona3_Glaciar → pantalla final**.
+
+| Parte | Estado | Cómo armarla |
+|---|---|---|
+| Menú de inicio | Listo: Jugar / Cómo jugar / Salir | Guardianes → ★ Armar menú de inicio |
+| Zona 1 – Puna | Lista: ambientación, fauna, 7 hitos, guía Don Mateo, residuos, salida | Guardianes → ★ Armar Zona 1 completa (luego Mecánicas y Personaje de Carlos) |
+| Zona 2 – Laderas | Lista: valle glaciar, laguna, aluvión, falla, líneas del hielo, 7 hitos, guía Rosa | Guardianes → ★ Armar Zona 2 completa |
+| Zona 3 – Glaciar | Lista: hielo, grietas, desprendimientos, nieve, 7 hitos, guía Ana, mirador y final | Guardianes → ★ Armar Zona 3 completa |
+
+Diálogos: cada zona tiene un guía que habla al acercarse (Enter / clic avanza, **T** vuelve a hablar).
+Residuos y contenedores en las 3 zonas; el índice de salud y los KPIs pasan de una zona a otra (`ContinuidadPartida`).
+Esc = pausa. Brújula al próximo lugar. Para probar rápido en Play: **Guardianes → Pruebas (en Play)**. Ver `Assets/_Proyecto/Ambientacion/Laderas/LADERAS_ZONA2.md` y el GDD de Figma.
+
+### Pulido profesional (audio, animación e interfaz)
+
+Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escenas**.
+
+- **Música original por zona** (quena, charango, bombo; síntesis propia sin licencias de terceros): menú, Puna, Laderas (huayno), Glaciar y dos finales según el índice de salud. Cambia con fundido cruzado y baja en la pausa.
+- **Ambientes en bucle**: aves e ichu (Puna), arroyo de deshielo (Laderas), viento, hielo que cruje y goteo (Glaciar).
+- **Efectos**: pasos según el suelo (pasto, grava, nieve), salto, recoger, depositar bien/mal, hito descubierto, portal, desprendimiento de hielo, grieta, cóndor, botones y "voz" de los guías letra por letra.
+- **Guías animados**: respiran, parpadean, siguen al Guardián con la cabeza, mueven la boca y los brazos al hablar; modelo con nariz, orejas, cejas, cabello, manos y zapatos.
+- **Interfaz**: tipografía Inter (SIL OFL), paneles que entran animados, botones con sonido y hover, y nueva ventana **AJUSTES** (menú y pausa) con volumen general, música, ambiente, efectos, pantalla completa y calidad.
+
+- **Pantalla de carga** entre zonas con un dato verificado del apu, **menú** con paisaje pintado, acercamiento lento y nieve, y **estrellas (1 a 3)** en la pantalla final.
+
+- **Minimapa (M)**, **bitácora de datos por zona (J)**, puntos flotantes del índice, **dificultad Normal / Experto** (Ajustes) y **récord** en el menú.
+
+- **Soporte de mando** (Xbox / PlayStation): stick izq. moverse, stick der. mirar, L3/LT correr, A saltar y avanzar diálogos, Y recoger/depositar, X hablar, cruceta ←/→ cambiar residuo, ↑ minimapa, ↓ KPIs, LB/RB zoom, Start pausa, Select bitácora. Los menús se navegan con cruceta y A. La ayuda de controles cambia sola al conectar un mando.
+
+- **Mirador del tiempo** (Zona 3, antes de la pantalla final): la cámara se eleva hacia el nevado y un velo de hielo cubre hasta donde llegaba el glaciar en 1976; se retira año a año hasta 2006 mientras el contador baja de 40,2 km² a 17,1 km² (−57 %, INGEMMET boletín CPG15-086). Prueba: Guardianes → Pruebas (en Play) → Ver Mirador del tiempo.
+
+- **Guía de especies**: la primera vez que te acercas a una vicuña, vizcacha, cóndor, queñual o ichu aparece la tarjeta "Nueva especie registrada" con un dato verificado y su fuente; contador ESPECIES n/5 durante toda la partida.
+
+- **Ambiente vivo en las 3 zonas** (automático al dar Play, `AmbienteZona`): post-procesado URP por zona (tono fílmico ACES, bloom en la nieve, color, sombras y viñeta; Puna cálida, Laderas neutra, Glaciar fría) con antialiasing SMAA, **sombras de nubes** que recorren el terreno, **viento** que mece el ichu y los queñuales con ráfagas, y motas de polvo flotando al sol.
+
+- **Área jugable compacta** (`LimiteRecorrido`): el Guardián se mueve en un corredor de 40 m a cada lado del recorrido (inicio → lugares → salida), con ramales hacia residuos o contenedores alejados. Más allá es paisaje de fondo y aparece el aviso "zona protegida". El borde se marca con **apachetas** (montículos de piedra de los caminos andinos).
+
+- **Fauna en Laderas y Glaciar**: vicuñas en la parte baja de la Zona 2, **vizcachas** (*Lagidium peruanum*) sobre las rocas del canchal y la morrena (se paran alertas y **silban** al acercarte, y saltan a esconderse entre las piedras) y cóndores planeando en las zonas 2 y 3. Menú: Guardianes → Ambientación → ★ Fauna de Laderas y Glaciar.
+
+- **Flora andina integrada** (arte de Carlos en las zonas reales): queñuales (*Polylepis*) con el modelo nuevo en la Puna y bosquecillos en las laderas bajas de la Zona 2; matas de ichu (*Jarava ichu*) detalladas junto al sendero en ambas zonas. Menú: Guardianes → Ambientación → ★ Flora andina de Carlos en la escena actual.
+
+- **Reto ODS** al final de cada zona: preguntas sobre los datos verificados del recorrido, vinculadas a las metas 6.6, 12.5, 13.1, 13.3 y 15.4 de la Agenda 2030, con explicación y fuente.
+
+Detalle técnico: `Assets/_Proyecto/Audio/AUDIO.md`. Generadores de audio: `Herramientas/audio/`.
 
 ## Requisitos técnicos
 
