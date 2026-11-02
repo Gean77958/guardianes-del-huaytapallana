@@ -51,6 +51,8 @@ Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escena
 
 - **Minimapa (M)**, **bitácora de datos por zona (J)**, puntos flotantes del índice, **dificultad Normal / Experto** (Ajustes) y **récord** en el menú.
 
+- **Flora andina integrada** (arte de Carlos en las zonas reales): queñuales (*Polylepis*) con el modelo nuevo en la Puna y bosquecillos en las laderas bajas de la Zona 2; matas de ichu (*Jarava ichu*) detalladas junto al sendero en ambas zonas. Menú: Guardianes → Ambientación → ★ Flora andina de Carlos en la escena actual.
+
 - **Reto ODS** al final de cada zona: preguntas sobre los datos verificados del recorrido, vinculadas a las metas 6.6, 12.5, 13.1, 13.3 y 15.4 de la Agenda 2030, con explicación y fuente.
 
 Detalle técnico: `Assets/_Proyecto/Audio/AUDIO.md`. Generadores de audio: `Herramientas/audio/`.
