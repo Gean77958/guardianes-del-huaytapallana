@@ -130,7 +130,7 @@ namespace Guardianes.UI
         {
 #if ENABLE_INPUT_SYSTEM
             var k = Keyboard.current;
-            if (k != null && k.mKey.wasPressedThisFrame && !PanelAjustes.EstaAbierto)
+            if (((k != null && k.mKey.wasPressedThisFrame) || Guardianes.Jugador.Mando.Mapa) && !PanelAjustes.EstaAbierto)
             {
                 bool ver = grupo.alpha < 0.5f;
                 PlayerPrefs.SetInt(PREF, ver ? 1 : 0);

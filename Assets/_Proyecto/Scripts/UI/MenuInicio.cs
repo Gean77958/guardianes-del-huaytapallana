@@ -59,12 +59,13 @@ namespace Guardianes.UI
             var ay = Caja(cv.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(1000, 640), new Color(0.04f, 0.06f, 0.1f, 0.95f));
             panelAyuda = ay.gameObject;
             Txt(ay, "CÓMO JUGAR", 48, FontStyle.Bold, new Color(0.95f, 0.75f, 0.2f), new Vector2(0, -40), new Vector2(940, 70));
-            Txt(ay, "W A S D  moverse   ·   Shift  correr   ·   Espacio  saltar\nMouse  mirar   ·   E  recoger / depositar residuos   ·   T  hablar   ·   Tab  KPIs\nM  minimapa   ·   J  bitácora de datos   ·   Esc  pausa y ajustes\n\n" +
+            Txt(ay, "W A S D  moverse   ·   Shift  correr   ·   Espacio  saltar\nMouse  mirar   ·   E  recoger / depositar residuos   ·   T  hablar   ·   Tab  KPIs\nM  minimapa   ·   J  bitácora de datos   ·   Esc  pausa y ajustes\n" +
+                    "<color=#F2C033>Mando:</color> stick izq. moverse · A saltar · Y recoger · X hablar · Start pausa · Select bitácora\n\n" +
                     "• Habla con el guía de cada zona y descubre los 7 lugares: cada uno trae un dato real.\n" +
                     "• Recoge la basura y llévala al contenedor de su color: el índice de salud del apu sube.\n" +
                     "• Cuida tu aliento: a más de 4 000 m correr cansa.\n" +
                     "• Con los 7 lugares, el portal de piedra te deja subir: Puna → Laderas → Glaciar.",
-                24, FontStyle.Normal, Color.white, new Vector2(0, -130), new Vector2(900, 380));
+                22, FontStyle.Normal, Color.white, new Vector2(0, -120), new Vector2(940, 400)).supportRichText = true;
             Boton(ay, "VOLVER", new Vector2(0, -540), new Color(0.95f, 0.75f, 0.2f), () => panelAyuda.SetActive(false));
             panelAyuda.SetActive(false);
         }

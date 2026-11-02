@@ -41,7 +41,7 @@ namespace Guardianes.Recorrido
         readonly Queue<PuntoInfo> cola = new Queue<PuntoInfo>();
         // título de zona, fundido, brújula y pausa
         Text tTituloZona, tSubZona, tBrujula; RectTransform flecha; CanvasGroup gTitulo, gBrujula; Image negro;
-        float finTitulo, alfaNegro = 1f, metaNegro; GameObject panelPausa; bool pausado;
+        float finTitulo, alfaNegro = 1f, metaNegro; GameObject panelPausa; bool pausado, ayudaMando;
 
         void Awake() { Instancia = this; UltimoPunto = null; }
 
@@ -88,6 +88,13 @@ namespace Guardianes.Recorrido
 
             Fundir(gTarjeta, Time.time < finTarjeta);
             Fundir(gControles, Time.time < finControles);
+            if (tControles != null && Mando.Conectado != ayudaMando)
+            {
+                ayudaMando = Mando.Conectado;
+                tControles.text = ayudaMando
+                    ? "Stick izq. moverse  ·  L3/LT correr  ·  A saltar  ·  Stick der. mirar  ·  Y recoger  ·  X hablar  ·  Start pausa"
+                    : "WASD moverse  ·  Shift correr  ·  Espacio saltar  ·  Mouse mirar  ·  Rueda acercar  ·  Esc soltar cursor";
+            }
 
             if (guardian != null)
             {
@@ -175,7 +182,7 @@ namespace Guardianes.Recorrido
             // pausa con Esc
             bool esc = false;
 #if ENABLE_INPUT_SYSTEM
-            var k = Keyboard.current; esc = k != null && k.escapeKey.wasPressedThisFrame;
+            var k = Keyboard.current; esc = (k != null && k.escapeKey.wasPressedThisFrame) || Mando.Pausa;
 #else
             esc = Input.GetKeyDown(KeyCode.Escape);
 #endif
@@ -189,6 +196,11 @@ namespace Guardianes.Recorrido
             if (!p && Guardianes.UI.PanelAjustes.EstaAbierto) Guardianes.UI.PanelAjustes.Cerrar();
             pausado = p; panelPausa.SetActive(p); Time.timeScale = p ? 0f : 1f;
             if (p) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+            if (p && Mando.Conectado && EventSystem.current != null)
+            {
+                var b = panelPausa.GetComponentInChildren<Button>();
+                if (b != null) EventSystem.current.SetSelectedGameObject(b.gameObject);
+            }
         }
 
         void OnDestroy() { if (pausado) Time.timeScale = 1f; }

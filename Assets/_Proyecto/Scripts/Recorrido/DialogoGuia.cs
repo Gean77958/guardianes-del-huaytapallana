@@ -120,7 +120,7 @@ namespace Guardianes.Recorrido
 #if ENABLE_INPUT_SYSTEM
             var k = Keyboard.current; var m = Mouse.current;
             return (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame))
-                || (m != null && m.leftButton.wasPressedThisFrame);
+                || (m != null && m.leftButton.wasPressedThisFrame) || Guardianes.Jugador.Mando.Avanzar;
 #else
             return Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space);
 #endif
@@ -129,7 +129,7 @@ namespace Guardianes.Recorrido
         static bool PresionoHablar()
         {
 #if ENABLE_INPUT_SYSTEM
-            var k = Keyboard.current; return k != null && k.tKey.wasPressedThisFrame;
+            var k = Keyboard.current; return (k != null && k.tKey.wasPressedThisFrame) || Guardianes.Jugador.Mando.Hablar;
 #else
             return Input.GetKeyDown(KeyCode.T);
 #endif
