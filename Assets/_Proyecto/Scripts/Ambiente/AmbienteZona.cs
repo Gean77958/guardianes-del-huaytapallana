@@ -53,6 +53,8 @@ namespace Guardianes.Ambiente
             viento.y = 0f; viento.Normalize();
             Camara();
             Volumen();
+            if (zona == Zona.Glaciar && RenderSettings.fog && RenderSettings.fogMode == FogMode.Exponential)
+                RenderSettings.fogDensity *= 0.55f;   // niebla más ligera: que se lean el nevado y las grietas
             Nubes();
             Viento();
             if (zona != Zona.Glaciar) Motas();
@@ -84,8 +86,8 @@ namespace Guardianes.Ambiente
             tono.mode.Override(TonemappingMode.ACES);
 
             var bloom = p.Add<Bloom>(true);
-            bloom.threshold.Override(zona == Zona.Glaciar ? 1.0f : 1.15f);
-            bloom.intensity.Override(zona == Zona.Glaciar ? 0.45f : 0.28f);
+            bloom.threshold.Override(zona == Zona.Glaciar ? 1.4f : 1.15f);
+            bloom.intensity.Override(zona == Zona.Glaciar ? 0.2f : 0.28f);
             bloom.scatter.Override(0.6f);
             bloom.tint.Override(new Color(0.94f, 0.97f, 1f));
 
@@ -94,12 +96,12 @@ namespace Guardianes.Ambiente
             wb.tint.Override(zona == Zona.Glaciar ? 3f : 0f);
 
             var col = p.Add<ColorAdjustments>(true);
-            col.postExposure.Override(zona == Zona.Glaciar ? 0.15f : zona == Zona.Laderas ? 0.5f : 0.3f);   // ACES oscurece algo: se compensa
-            col.contrast.Override(zona == Zona.Laderas ? 4f : 12f);
+            col.postExposure.Override(zona == Zona.Glaciar ? -0.25f : zona == Zona.Laderas ? 0.5f : 0.3f);   // ACES oscurece algo: se compensa
+            col.contrast.Override(zona == Zona.Laderas ? 4f : zona == Zona.Glaciar ? 18f : 12f);
 
             // levanta un poco los negros: ACES aplasta las sombras del valle
             var lgg = p.Add<LiftGammaGain>(true);
-            lgg.lift.Override(new Vector4(1f, 1f, 1f, zona == Zona.Laderas ? 0.09f : 0.05f));
+            lgg.lift.Override(new Vector4(1f, 1f, 1f, zona == Zona.Puna ? 0.05f : 0.09f));
             col.saturation.Override(zona == Zona.Puna ? 4f : zona == Zona.Laderas ? 8f : -4f);
 
             // sombras frías y luces cálidas: aspecto de luz de altura

@@ -48,6 +48,8 @@ namespace Guardianes.Ambiente
                             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(mirar), 4f * dt);
                     }
                     else transform.rotation = Quaternion.Slerp(transform.rotation, giroHogar, 1.5f * dt);
+                    if (estado == Estado.Alerta && !silbo) { silbo = true; Silbar(); }
+                    if (estado == Estado.Sentada && d > distAlerta + 5f) silbo = false;
                     if (d < distHuida)
                     {
                         estado = Estado.Huye; t0 = Time.time;
@@ -107,6 +109,47 @@ namespace Guardianes.Ambiente
             if (orejaI != null) orejaI.localRotation = Quaternion.Euler(-oreja, 0, -12f);
             if (orejaD != null) orejaD.localRotation = Quaternion.Euler(-oreja * 0.6f, 0, 12f);
             if (cola != null) cola.localRotation = Quaternion.Euler(-20f + Mathf.Sin(fase * (alerta ? 9f : 1.3f)) * (alerta ? 14f : 6f), 0, 0);
+        }
+
+        // ------------------------------------------------------------------ silbido de alarma (sintetizado)
+        bool silbo;
+        AudioSource fuente;
+        static AudioClip clipSilbido;
+
+        void Silbar()
+        {
+            if (clipSilbido == null) clipSilbido = CrearSilbido();
+            if (fuente == null)
+            {
+                fuente = gameObject.AddComponent<AudioSource>();
+                fuente.spatialBlend = 1f; fuente.rolloffMode = AudioRolloffMode.Linear;
+                fuente.minDistance = 4f; fuente.maxDistance = 45f; fuente.playOnAwake = false;
+            }
+            fuente.pitch = Random.Range(0.92f, 1.08f);
+            fuente.PlayOneShot(clipSilbido, 0.55f * Guardianes.Audio.GestorAudio.VolEfectos);
+        }
+
+        // Dos silbidos cortos y agudos que suben de tono, como el aviso de las vizcachas a su colonia.
+        static AudioClip CrearSilbido()
+        {
+            const int hz = 44100; float dur = 0.62f;
+            int n = (int)(hz * dur);
+            var d = new float[n];
+            float fase = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)hz;
+                float local = t < 0.24f ? t : t - 0.34f;              // segundo silbido a los 0,34 s
+                if (local < 0f || local > 0.24f) { d[i] = 0f; continue; }
+                float k = local / 0.24f;
+                float f = Mathf.Lerp(2300f, 3300f, Mathf.Sqrt(k)) + Mathf.Sin(t * 60f) * 40f;
+                fase += 2f * Mathf.PI * f / hz;
+                float env = Mathf.Sin(Mathf.PI * k); env *= env;
+                d[i] = (Mathf.Sin(fase) * 0.85f + Mathf.Sin(fase * 2f) * 0.1f) * env * 0.6f;
+            }
+            var c = AudioClip.Create("Silbido_Vizcacha", n, 1, hz, false);
+            c.SetData(d, 0);
+            return c;
         }
 
         void SetVisible(bool v)

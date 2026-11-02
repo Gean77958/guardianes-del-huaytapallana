@@ -70,6 +70,7 @@ namespace Guardianes.Recorrido
             foreach (var r in FindObjectsByType<Residuo>(FindObjectsSortMode.None)) Ramal(r);
             foreach (var c in FindObjectsByType<Contenedor>(FindObjectsSortMode.None)) Ramal(c);
             foreach (var g in FindObjectsByType<DialogoGuia>(FindObjectsSortMode.None)) Ramal(g);
+            Apachetas();
             Debug.Log("[Límite] Área jugable: " + ancho.ToString("0") + " m a cada lado del recorrido (" + (linea.Count - 1) + " tramos) y " + ramalA.Count + " ramales.");
         }
 
@@ -108,6 +109,63 @@ namespace Guardianes.Recorrido
             {
                 proximoAviso = Time.time + 6f;
                 RecorridoHUD.Instancia.MostrarAviso("Más allá es zona protegida: vuelve al sendero del Huaytapallana.", 3f);
+            }
+        }
+
+        // Apachetas (montículos de piedra que marcan caminos andinos) a lo largo del borde: el límite se ve.
+        void Apachetas()
+        {
+            var mat = Resources.Load<Material>("Apacheta_Limite");
+            var t = Terrain.activeTerrain != null ? Terrain.activeTerrain : FindFirstObjectByType<Terrain>();
+            if (mat == null || t == null) { Debug.LogWarning("[Límite] Sin material o terreno para las apachetas."); return; }
+            var raiz = new GameObject("Apachetas_Limite").transform; raiz.SetParent(transform, false);
+            var malla = Resources.GetBuiltinResource<Mesh>("New-Sphere.fbx");
+            var puestas = new List<Vector2>();
+            var rnd = new System.Random(linea.Count * 31);
+            for (int i = 0; i < linea.Count - 1; i++)
+            {
+                Vector2 a = linea[i], b = linea[i + 1];
+                float largo = Vector2.Distance(a, b);
+                if (largo < 1f) continue;
+                var dir = (b - a) / largo; var nor = new Vector2(-dir.y, dir.x);
+                for (float s = 0f; s <= largo; s += 26f)
+                    for (int lado = -1; lado <= 1; lado += 2)
+                    {
+                        var p = a + dir * s + nor * lado * (ancho + 1.5f);
+                        if (Vector2.Distance(p, Cercano(p)) < ancho) continue;          // esquina: cae dentro del corredor
+                        bool cerca = false;
+                        foreach (var q in puestas) if ((q - p).sqrMagnitude < 15f * 15f) { cerca = true; break; }
+                        for (int k = 0; k < ramalA.Count && !cerca; k++) if ((Seg(p, ramalA[k], ramalB[k]) - p).sqrMagnitude < (anchoRamal + 3f) * (anchoRamal + 3f)) cerca = true;
+                        if (cerca) continue;
+                        var td = t.terrainData; var o = t.transform.position;
+                        float u = (p.x - o.x) / td.size.x, v = (p.y - o.z) / td.size.z;
+                        if (u < 0.01f || u > 0.99f || v < 0.01f || v > 0.99f) continue;
+                        puestas.Add(p);
+                        Apacheta(raiz, p, t, malla, mat, rnd);
+                    }
+            }
+            Debug.Log("[Límite] " + puestas.Count + " apachetas marcan el borde.");
+        }
+
+        static void Apacheta(Transform padre, Vector2 p, Terrain t, Mesh malla, Material mat, System.Random r)
+        {
+            float y = t.SampleHeight(new Vector3(p.x, 0, p.y)) + t.transform.position.y;
+            var go = new GameObject("Apacheta"); go.transform.SetParent(padre, false);
+            go.transform.position = new Vector3(p.x, y - 0.1f, p.y);
+            go.transform.rotation = Quaternion.Euler(0, (float)r.NextDouble() * 360f, 0);
+            float h = 0f, ancho0 = 0.9f + (float)r.NextDouble() * 0.3f;
+            int n = 4 + r.Next(2);
+            for (int k = 0; k < n; k++)
+            {
+                float w = ancho0 * (1f - k * 0.17f), alto = w * 0.42f;
+                var piedra = new GameObject("Piedra_" + k);
+                piedra.transform.SetParent(go.transform, false);
+                piedra.transform.localPosition = new Vector3(((float)r.NextDouble() - 0.5f) * 0.08f, h + alto * 0.45f, ((float)r.NextDouble() - 0.5f) * 0.08f);
+                piedra.transform.localRotation = Quaternion.Euler(((float)r.NextDouble() - 0.5f) * 14f, (float)r.NextDouble() * 360f, ((float)r.NextDouble() - 0.5f) * 14f);
+                piedra.transform.localScale = new Vector3(w, alto, w * (0.8f + (float)r.NextDouble() * 0.3f));
+                piedra.AddComponent<MeshFilter>().sharedMesh = malla;
+                piedra.AddComponent<MeshRenderer>().sharedMaterial = mat;
+                h += alto * 0.8f;
             }
         }
 
