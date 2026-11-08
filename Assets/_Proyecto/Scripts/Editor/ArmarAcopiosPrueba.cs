@@ -65,6 +65,21 @@ namespace Guardianes.EditorTools
             catch (System.Exception e) { Debug.LogError("[Acopios] " + e); EditorApplication.Exit(1); }
         }
 
+        /// Solo verifica en Play los acopios ya armados (no los reconstruye ni guarda la escena).
+        /// Unity.exe -batchmode -projectPath . -executeMethod Guardianes.EditorTools.ArmarAcopiosPrueba.BatchSoloVerificar
+        public static void BatchSoloVerificar()
+        {
+            try
+            {
+                EditorSceneManager.OpenScene(P.PRUEBA, OpenSceneMode.Single);
+                if (P.BuscarRaiz(SceneManager.GetActiveScene(), RAIZ) == null) { Debug.LogError("[Acopios] No hay acopios armados."); EditorApplication.Exit(2); return; }
+                foreach (var l in CalcularRutas()) Debug.Log("[Acopios] RUTA " + l);
+                SessionState.SetInt(K_VERIF, 1);
+                EditorApplication.EnterPlaymode();
+            }
+            catch (System.Exception e) { Debug.LogError("[Acopios] " + e); EditorApplication.Exit(1); }
+        }
+
         // ================================================================== armar
         static bool Armar(List<string> log)
         {
@@ -620,9 +635,9 @@ namespace Guardianes.EditorTools
             Ok(!lag.Activa, "el Acopio de la Laguna sigue cerrado");
             Ok(apa.soloAbierto[0].activeSelf && !apa.soloCerrado[0].activeSelf, "bandera verde visible y roja oculta en la Apacheta");
             Mover(gj, Frente(cApa)); yield return 0.4f;
-            dep0 = kpi.Depositados; int bien0 = kpi.Bien;
+            dep0 = kpi.Depositados; int bien0 = kpi.Bien; float vA = ind.Valor;
             rec.Interactuar(); yield return 0.2f;
-            Ok(rec.Carga.Count == 0 && kpi.Bien == bien0 + 1 && Mathf.Approximately(ind.UltimoCambio, rec.puntosCorrecto) && rec.puntosCorrecto == 3f,
+            Ok(rec.Carga.Count == 0 && kpi.Bien == bien0 + 1 && Mathf.Approximately(ind.UltimoCambio, Esperado3(ind, vA)) && rec.puntosCorrecto == 3f,
                "depositado en la Apacheta abierta: bien clasificado, índice +" + ind.UltimoCambio.ToString("0.#"));
 
             // ---- 3. descubrir Hito 3 abre la estación de la laguna
@@ -685,8 +700,8 @@ namespace Guardianes.EditorTools
                     var c = estacion != null ? DeCategoria(estacion, t.categoria) : null;
                     if (c == null) foreach (var x in Contenedor.Todos) if (x.Estacion == null && x.categoria == t.categoria) c = x;
                     Mover(gj, Frente(c)); yield return 0.3f;
-                    int b0 = kpi.Bien, n0 = rec.Carga.Count; rec.Interactuar(); yield return 0.2f;
-                    bool ok = rec.Carga.Count == n0 - 1 && kpi.Bien == b0 + 1 && Mathf.Approximately(ind.UltimoCambio, 3f);
+                    int b0 = kpi.Bien, n0 = rec.Carga.Count; float vA2 = ind.Valor; rec.Interactuar(); yield return 0.2f;
+                    bool ok = rec.Carga.Count == n0 - 1 && kpi.Bien == b0 + 1 && Mathf.Approximately(ind.UltimoCambio, Esperado3(ind, vA2));
                     Ok(ok, "clasifica " + t.nombre + " → " + Categorias.Nombre(t.categoria) + " en " + (c.Estacion != null ? c.Estacion.nombre : "el inicio") + " (índice " + ind.UltimoCambio.ToString("+0.#;-0.#") + ")");
                     if (ok) clasif++;
                 }
@@ -715,6 +730,9 @@ namespace Guardianes.EditorTools
             Debug.Log("[Acopios] KPIs de la prueba: recogidos " + kpi.Recogidos + ", bien " + kpi.Bien + ", mal " + kpi.Mal + ", acierto " + kpi.PorcentajeAcierto.ToString("0") +
                       " %, índice " + ind.Valor.ToString("0.0") + " (los KPIs no registran distancia; el tiempo de esta prueba usa teletransporte y no es comparable).");
         }
+
+        /// +3 de una clasificación correcta, o su valor real si la escena usa la ganancia decreciente.
+        static float Esperado3(IndiceSalud ind, float valorAntes) => ind.gananciaDecreciente ? IndiceSalud.GananciaReal(3f, valorAntes) : 3f;
 
         static Vector3 PosInicio()
         {

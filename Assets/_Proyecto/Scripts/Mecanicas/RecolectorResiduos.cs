@@ -26,6 +26,7 @@ namespace Guardianes.Mecanicas
         public float puntosIncorrecto = 2f;
 
         readonly List<TipoResiduo> carga = new List<TipoResiduo>();
+        readonly List<Residuo> origen = new List<Residuo>();   // de qué residuo del mapa viene cada elemento de la carga
         public IReadOnlyList<TipoResiduo> Carga => carga;
         /// <summary>Índice dentro de <see cref="Carga"/> del residuo que se depositará.</summary>
         public int Seleccion { get; private set; }
@@ -36,6 +37,8 @@ namespace Guardianes.Mecanicas
         public event Action OnCargaCambio;
         /// <summary>Resultado de un depósito: (título, texto, correcto).</summary>
         public event Action<string, string, bool> OnDeposito;
+        /// <summary>Tras cada depósito: residuo del mapa del que venía, su tipo, contenedor usado y si fue correcto.</summary>
+        public event Action<Residuo, TipoResiduo, Contenedor, bool> OnClasificado;
 
         Transform jugador;
 #if ENABLE_INPUT_SYSTEM
@@ -170,6 +173,7 @@ namespace Guardianes.Mecanicas
         void Recoger(Residuo r)
         {
             carga.Add(r.tipo);
+            origen.Add(r);
             Seleccion = carga.Count - 1;
             r.Recoger();
             if (KPIsPartida.Instancia != null) KPIsPartida.Instancia.RegistrarRecogido(r.tipo);
@@ -180,7 +184,9 @@ namespace Guardianes.Mecanicas
         {
             if (c == null || !c.activo || carga.Count == 0) return;   // un acopio cerrado no recibe residuos
             var tipo = carga[Seleccion];
+            var deDonde = Seleccion < origen.Count ? origen[Seleccion] : null;
             carga.RemoveAt(Seleccion);
+            if (Seleccion < origen.Count) origen.RemoveAt(Seleccion);
             Seleccion = Mathf.Clamp(Seleccion, 0, Mathf.Max(0, carga.Count - 1));
             OnCargaCambio?.Invoke();
             if (tipo == null) return;
@@ -204,6 +210,7 @@ namespace Guardianes.Mecanicas
                     "Iba en el contenedor de " + bien.ToUpperInvariant() + " (" + Categorias.NombreColor(tipo.categoria) + "). " +
                     Categorias.Porque(tipo.categoria), false);
             }
+            OnClasificado?.Invoke(deDonde, tipo, c, correcto);
         }
 
         static string Nombre(TipoResiduo t) => t != null ? t.nombre.ToLowerInvariant() : "residuo";

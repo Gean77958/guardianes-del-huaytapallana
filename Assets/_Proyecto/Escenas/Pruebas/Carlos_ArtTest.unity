@@ -10432,6 +10432,38 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 225278339}
   m_Mesh: {fileID: 4300000, guid: 0be9f357bcf67914f9e7aefc35ec9060, type: 2}
+--- !u!1 &225380373
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 225380374}
+  m_Layer: 0
+  m_Name: === SECTORES (prueba) ===
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &225380374
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 225380373}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1938752518}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &230665347
 GameObject:
   m_ObjectHideFlags: 0
@@ -31126,15 +31158,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3743625473809173085, guid: 56ea18813609d434387b30a501adcb1f, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 32.49308
+      value: 82.5
       objectReference: {fileID: 0}
     - target: {fileID: 3743625473809173085, guid: 56ea18813609d434387b30a501adcb1f, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 40.23499
+      value: 28.03351
       objectReference: {fileID: 0}
     - target: {fileID: 3743625473809173085, guid: 56ea18813609d434387b30a501adcb1f, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 169.39182
+      value: -100
       objectReference: {fileID: 0}
     - target: {fileID: 3743625473809173085, guid: 56ea18813609d434387b30a501adcb1f, type: 3}
       propertyPath: m_LocalRotation.w
@@ -33323,15 +33355,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2797455390827496658, guid: e3752b20f4d7029499c0c8738d36e302, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -147.88261
+      value: 145.88872
       objectReference: {fileID: 0}
     - target: {fileID: 2797455390827496658, guid: e3752b20f4d7029499c0c8738d36e302, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 35.970196
+      value: 29.11837
       objectReference: {fileID: 0}
     - target: {fileID: 2797455390827496658, guid: e3752b20f4d7029499c0c8738d36e302, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 84.221275
+      value: -316.2341
       objectReference: {fileID: 0}
     - target: {fileID: 2797455390827496658, guid: e3752b20f4d7029499c0c8738d36e302, type: 3}
       propertyPath: m_LocalRotation.w
@@ -33363,7 +33395,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7763556596656445598, guid: e3752b20f4d7029499c0c8738d36e302, type: 3}
       propertyPath: cercaLaguna
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8382411885851142836, guid: e3752b20f4d7029499c0c8738d36e302, type: 3}
       propertyPath: m_Name
@@ -34320,15 +34352,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 5671846111449411857, guid: 35bae18feedb3ab4a8ea2d128c09589c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -146.59874
+      value: 78.617714
       objectReference: {fileID: 0}
     - target: {fileID: 5671846111449411857, guid: 35bae18feedb3ab4a8ea2d128c09589c, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 35.967068
+      value: 25.50465
       objectReference: {fileID: 0}
     - target: {fileID: 5671846111449411857, guid: 35bae18feedb3ab4a8ea2d128c09589c, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 29.25942
+      value: -159.48889
       objectReference: {fileID: 0}
     - target: {fileID: 5671846111449411857, guid: 35bae18feedb3ab4a8ea2d128c09589c, type: 3}
       propertyPath: m_LocalRotation.w
@@ -34364,7 +34396,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7841287523771546048, guid: 35bae18feedb3ab4a8ea2d128c09589c, type: 3}
       propertyPath: cercaLaguna
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -67581,6 +67613,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Guardianes.Mecanicas.IndiceSalud
   inicial: 40
+  gananciaDecreciente: 1
 --- !u!1 &1451845805
 GameObject:
   m_ObjectHideFlags: 0
@@ -77838,15 +77871,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 5671846111449411857, guid: 35bae18feedb3ab4a8ea2d128c09589c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -153.58125
+      value: 133.46541
       objectReference: {fileID: 0}
     - target: {fileID: 5671846111449411857, guid: 35bae18feedb3ab4a8ea2d128c09589c, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 36.11148
+      value: 26.3139
       objectReference: {fileID: 0}
     - target: {fileID: 5671846111449411857, guid: 35bae18feedb3ab4a8ea2d128c09589c, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 63.47094
+      value: -269.86966
       objectReference: {fileID: 0}
     - target: {fileID: 5671846111449411857, guid: 35bae18feedb3ab4a8ea2d128c09589c, type: 3}
       propertyPath: m_LocalRotation.w
@@ -77882,7 +77915,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7841287523771546048, guid: 35bae18feedb3ab4a8ea2d128c09589c, type: 3}
       propertyPath: cercaLaguna
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -84809,15 +84842,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8705117062886504093, guid: ca87824ec6189d94fa86791bec7ec2e6, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 2.1585033
+      value: 97.0426
       objectReference: {fileID: 0}
     - target: {fileID: 8705117062886504093, guid: ca87824ec6189d94fa86791bec7ec2e6, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 47.844864
+      value: 27.533117
       objectReference: {fileID: 0}
     - target: {fileID: 8705117062886504093, guid: ca87824ec6189d94fa86791bec7ec2e6, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 297.27682
+      value: -244.05347
       objectReference: {fileID: 0}
     - target: {fileID: 8705117062886504093, guid: ca87824ec6189d94fa86791bec7ec2e6, type: 3}
       propertyPath: m_LocalRotation.w
@@ -90875,6 +90908,82 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1937458748}
   m_Mesh: {fileID: 4300000, guid: 631b4fd87b9469f4d98ee55dd5ff0363, type: 2}
+--- !u!1 &1938752517
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1938752518}
+  - component: {fileID: 1938752519}
+  m_Layer: 0
+  m_Name: SectoresZona
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1938752518
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1938752517}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 225380374}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1938752519
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1938752517}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5077dde8c4c3314baee64dd33c210cd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Guardianes.Mecanicas.SectoresZona
+  sectores:
+  - nombre: Pampa de la Apacheta
+    hitos:
+    - {fileID: 1936063734}
+    - {fileID: 641117717}
+    - {fileID: 1045867316}
+    especie: 4
+    alCompletar: "Los que\xF1uales de la pampa siguen en pie y el camino de la apacheta
+      est\xE1 limpio."
+  - nombre: Laguna y bofedal
+    hitos:
+    - {fileID: 507649028}
+    - {fileID: 1746055073}
+    especie: 3
+    alCompletar: 'La orilla y el bofedal quedan sin basura: el agua de deshielo llega
+      limpia a la laguna.'
+  - nombre: Mirador del apu
+    hitos:
+    - {fileID: 962252472}
+    - {fileID: 58973493}
+    especie: 1
+    alCompletar: "Las vicu\xF1as pastan tranquilas cerca del mirador: la puna limpia
+      tambi\xE9n es su casa."
+  recompensa: 5
+  distanciaObservar: 160
+  tiempoObservar: 1.5
+  zonaPantalla:
+    serializedVersion: 2
+    x: 0.15
+    y: 0.45
+    width: 0.7
+    height: 0.52
 --- !u!1 &1941404160
 GameObject:
   m_ObjectHideFlags: 0
@@ -99675,3 +99784,4 @@ SceneRoots:
   - {fileID: 1059588951}
   - {fileID: 443715193}
   - {fileID: 913821817}
+  - {fileID: 225380374}
