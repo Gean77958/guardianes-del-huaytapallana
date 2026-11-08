@@ -82,21 +82,89 @@ namespace Guardianes.Mecanicas
                 if (Pulsado(Accion.Siguiente)) { Seleccion = (Seleccion + 1) % carga.Count; OnCargaCambio?.Invoke(); }
             }
 
-            var contenedor = carga.Count > 0 ? MasCercano(Contenedor.Todos, radioDepositar) : null;
-            var residuo = contenedor == null ? MasCercano(Residuo.Activos, radioRecoger) : null;
+            Evaluar(out var contenedor, out var residuo);
+            if (!Pulsado(Accion.Interact)) return;
+            Ejecutar(contenedor, residuo);
+        }
+
+        /// <summary>Lo mismo que pulsar Interact en la posición actual del Guardián (lo usan las pruebas en Play).</summary>
+        public void Interactuar()
+        {
+            if (jugador == null) { BuscarJugador(); if (jugador == null) return; }
+            Evaluar(out var contenedor, out var residuo);
+            Ejecutar(contenedor, residuo);
+        }
+
+        void Ejecutar(Contenedor contenedor, Residuo residuo)
+        {
+            if (contenedor != null) Depositar(contenedor);
+            else if (residuo != null && carga.Count < capacidad) Recoger(residuo);
+        }
+
+        /// Elige qué haría Interact aquí y actualiza la indicación del HUD.
+        /// Los contenedores cerrados (acopio sin abrir) nunca se eligen para depositar.
+        void Evaluar(out Contenedor contenedor, out Residuo residuo)
+        {
+            contenedor = carga.Count > 0 ? ContenedorCercano(radioDepositar, true) : null;
+            var cerrado = carga.Count > 0 && contenedor == null ? ContenedorCercano(radioDepositar, false) : null;
+            residuo = contenedor == null ? MasCercano(Residuo.Activos, radioRecoger) : null;
+            bool hayAcopios = EstacionAcopio.Todas.Count > 0;   // solo en escenas con acopios (prototipo de Carlos_ArtTest)
 
             if (contenedor != null)
                 Indicacion = "E · Depositar " + Nombre(carga[Seleccion]) + " en " + Categorias.Nombre(contenedor.categoria).ToUpperInvariant();
+            else if (cerrado != null)
+                Indicacion = cerrado.Estacion != null ? cerrado.Estacion.MotivoCerrado : "Contenedor cerrado";
+            else if (hayAcopios && carga.Count >= capacidad && AcopioMasCercano(out string acopio, out float dist, out string flecha))
+                Indicacion = "Mochila llena · " + acopio + ": " + Mathf.RoundToInt(dist) + " m " + flecha;
             else if (residuo != null && carga.Count >= capacidad)
                 Indicacion = "Llevas " + capacidad + " residuos: llévalos a los contenedores";
             else if (residuo != null)
                 Indicacion = "E · Recoger " + Nombre(residuo.tipo);
             else
                 Indicacion = "";
+        }
 
-            if (!Pulsado(Accion.Interact)) return;
-            if (contenedor != null) Depositar(contenedor);
-            else if (residuo != null && carga.Count < capacidad) Recoger(residuo);
+        Contenedor ContenedorCercano(float radio, bool activo)
+        {
+            Contenedor mejor = null; float dm = radio * radio;
+            var p = jugador.position;
+            foreach (var c in Contenedor.Todos)
+            {
+                if (c == null || c.activo != activo) continue;
+                float d = (c.transform.position - p).sqrMagnitude;
+                if (d <= dm) { dm = d; mejor = c; }
+            }
+            return mejor;
+        }
+
+        static readonly string[] Flechas = { "↑", "↗", "→", "↘", "↓", "↙", "←", "↖" };
+
+        /// <summary>
+        /// Acopio activo más cercano al Guardián (contenedores del inicio incluidos): nombre, distancia en metros y
+        /// flecha relativa a la cámara (↑ = hacia donde mira la cámara).
+        /// </summary>
+        public bool AcopioMasCercano(out string nombre, out float distancia, out string flecha)
+        {
+            nombre = ""; distancia = 0f; flecha = "";
+            if (jugador == null) return false;
+            Contenedor mejor = null; float dm = float.MaxValue;
+            var p = jugador.position;
+            foreach (var c in Contenedor.Todos)
+            {
+                if (c == null || !c.activo) continue;
+                float d = (c.transform.position - p).sqrMagnitude;
+                if (d < dm) { dm = d; mejor = c; }
+            }
+            if (mejor == null) return false;
+            nombre = mejor.Estacion != null ? mejor.Estacion.nombre : "Contenedores del inicio";
+            var dir = mejor.transform.position - p; dir.y = 0f;
+            distancia = dir.magnitude;
+            var cam = Camera.main != null ? Camera.main.transform : jugador;
+            var frente = cam.forward; frente.y = 0f;
+            if (frente.sqrMagnitude < 1e-4f) frente = jugador.forward;
+            float ang = Vector3.SignedAngle(frente, dir, Vector3.up);          // + = a la derecha
+            flecha = Flechas[((Mathf.RoundToInt(ang / 45f) % 8) + 8) % 8];
+            return true;
         }
 
         void Recoger(Residuo r)
@@ -110,6 +178,7 @@ namespace Guardianes.Mecanicas
 
         void Depositar(Contenedor c)
         {
+            if (c == null || !c.activo || carga.Count == 0) return;   // un acopio cerrado no recibe residuos
             var tipo = carga[Seleccion];
             carga.RemoveAt(Seleccion);
             Seleccion = Mathf.Clamp(Seleccion, 0, Mathf.Max(0, carga.Count - 1));
