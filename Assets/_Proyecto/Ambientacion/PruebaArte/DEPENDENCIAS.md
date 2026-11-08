@@ -19,6 +19,9 @@ Cada integrante debe importarlo con su propia cuenta de Unity.
 - Vegetación genérica: `Grass01A`, `Grass01B`, `Grass01C`, `Flower01A`, `Flower01B`, `Flowers01A`, `Flowers01B`, `Bush01`
 - Árbol secundario: `Tree01A`, `Tree01B` (genérico; no representa una especie nativa confirmada)
 
+`Rock01`, `Rock02` y `Pebbles01` también los usa `Guardianes → Arte → ★ Mejorar agua y glaciar de la prueba`
+(orilla de la laguna y morrena). Sin el paquete, ese menú crea igual el agua, los cauces y el glaciar, pero omite las rocas.
+
 Estos prefabs dependen de los modelos, materiales, texturas y Shader Graph URP del paquete
 (`Models/`, `Materials/`, `Textures/`, `Shaders/`).
 
