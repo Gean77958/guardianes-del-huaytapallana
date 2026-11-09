@@ -57,3 +57,51 @@ No dependen de Holotna: el ichu y el queñual de prueba (`PruebaArte/`), las dem
 6. Abrir `Assets/_Proyecto/Escenas/Pruebas/Carlos_ArtTest.unity` y comprobar que los prefabs ya no salen
    en rojo. Si hiciera falta, regenerar con `Guardianes → Arte → ★ Regenerar composición completa`
    y `★ Mejorar terreno de la prueba`.
+
+---
+
+# Modelos de terceros versionados (Kenney, CC0)
+
+A diferencia de Holotna, estos modelos **sí están en el repositorio** (`Assets/_Proyecto/Terceros/`) y no hay
+que importar nada a mano. Se copiaron solo los modelos que se usan, no los paquetes completos.
+
+| Paquete | Versión | Origen | Licencia | Carpeta |
+|---|---|---|---|---|
+| Nature Kit | 2.1 (29-04-2020) | https://kenney.nl/assets/nature-kit | CC0 1.0 | `Terceros/Kenney_NatureKit/` |
+| Survival Kit | 2.0 (03-04-2024) | https://kenney.nl/assets/survival-kit | CC0 1.0 | `Terceros/Kenney_SurvivalKit/` |
+
+Descargados de kenney.nl el 08-11-2026. Cada carpeta conserva el `License.txt` original del paquete.
+CC0: uso libre, incluso comercial, sin obligación de atribución (Kenney agradece el crédito: «Kenney, www.kenney.nl»).
+
+**Modelos usados (11, formato FBX):**
+
+- Nature Kit (`Modelos/`): `platform_stone`, `stone_largeA`, `stone_smallTopA`, `stone_smallFlatA`,
+  `stone_smallFlatB`, `stone_tallA`, `fence_simpleLow`.
+- Survival Kit (`Modelos/`): `signpost-single`, `resource-stone-large`, `floor`, `fence`, y su textura
+  `Modelos/Textures/colormap.png` (la referencian los cuatro FBX del Survival Kit; se conserva aunque hoy no se vea
+  porque el material se reemplaza).
+
+`path_wood` se probó como entablado y se retiró (08-11-2026) porque no se usaba; el entablado usa `floor`.
+
+**Ajustes de importación** (los aplica `Guardianes → Pruebas → Kenney: preparar prefabs de acopios`,
+script `Scripts/Editor/PrepararAcopiosKenney.cs`):
+
+- Escala: Nature Kit ×1 (ya viene en metros); Survival Kit ×4 (viene en una rejilla de 0,5 m).
+- Sin colliders, sin animación, cámaras ni luces.
+- Materiales del FBX reasignados a la paleta `PruebaArte/Acopios/Materiales/Acopio_*` (URP Lit):
+  `stone` → `Acopio_Piedra`; `stoneDark`, `_defaultMat` → `Acopio_PiedraOscura`; `wood` → `Acopio_Madera`;
+  `colormap` → `Acopio_Madera` (letrero, cerco, tarima) o `Acopio_Piedra` (montón de piedras).
+
+**Prefabs de prueba** (`Assets/_Proyecto/Prefabs/Acopios/`): `Acopio_Apacheta_Kenney` y `Acopio_Laguna_Kenney`.
+Son solo el decorado: no incluyen los contenedores ni `EstacionAcopio`. Conservan los nombres `Bandera_Cerrado`,
+`Bandera_Abierto`, `Cinta_Cerrado` y `Texto` para enlazarlos luego con `EstacionAcopio`. Las banderas siguen siendo
+dos placas finas de Unity, igual que hoy, porque ninguno de los dos kits trae una bandera.
+
+**Integración en `Carlos_ArtTest`** (08-11-2026, menú `Guardianes → Pruebas → Kenney: integrar decorado en Carlos_ArtTest`):
+cada `Acopio_Apacheta` y `Acopio_Laguna` de `=== ACOPIOS (prueba) ===` tiene ahora un hijo `Decorado_Kenney`
+(instancia del prefab, sin desempaquetar) en lugar de las piezas antiguas (`Plataforma`, `Pirca`, `Poste`, `Letrero`, `Texto`,
+banderas y cinta). Los cuatro contenedores no se movieron y `EstacionAcopio.soloCerrado/soloAbierto` apuntan a
+`Decorado_Kenney/Bandera_Cerrado`, `Cinta_Cerrado` y `Bandera_Abierto`. El decorado no tiene colliders (como antes).
+
+Ojo: si se vuelve a ejecutar `Guardianes → Pruebas → Armar acopios en Carlos_ArtTest`, se reconstruyen los acopios con el
+decorado antiguo; después hay que repetir el menú de integración Kenney.
