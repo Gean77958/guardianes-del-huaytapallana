@@ -111,9 +111,13 @@ namespace Guardianes.EditorTools
                 { "signpost-single", madera }, { "fence", madera }, { "floor", madera }, { "resource-stone-large", piedra } };
 
             var log = new List<string>();
+            // solo los modelos de los acopios (otras mejoras, como la ambientación de la Puna, configuran los suyos)
+            var propios = new HashSet<string> { "platform_stone", "stone_largeA", "stone_smallTopA", "stone_smallFlatA", "stone_smallFlatB", "stone_tallA", "fence_simpleLow",
+                                                "signpost-single", "resource-stone-large", "floor", "fence" };
             foreach (var g in AssetDatabase.FindAssets("t:Model", new[] { "Assets/_Proyecto/Terceros" }))
             {
                 var p = AssetDatabase.GUIDToAssetPath(g);
+                if (!propios.Contains(Path.GetFileNameWithoutExtension(p))) continue;
                 var imp = (ModelImporter)AssetImporter.GetAtPath(p);
                 bool esSur = p.StartsWith(SUR);
                 imp.globalScale = esSur ? ESCALA_SURVIVAL : 1f;

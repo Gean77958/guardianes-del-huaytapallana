@@ -73,10 +73,13 @@ que importar nada a mano. Se copiaron solo los modelos que se usan, no los paque
 Descargados de kenney.nl el 08-11-2026. Cada carpeta conserva el `License.txt` original del paquete.
 CC0: uso libre, incluso comercial, sin obligación de atribución (Kenney agradece el crédito: «Kenney, www.kenney.nl»).
 
-**Modelos usados (11, formato FBX):**
+**Modelos usados (16, formato FBX):**
 
-- Nature Kit (`Modelos/`): `platform_stone`, `stone_largeA`, `stone_smallTopA`, `stone_smallFlatA`,
+- Nature Kit (`Modelos/`), acopios: `platform_stone`, `stone_largeA`, `stone_smallTopA`, `stone_smallFlatA`,
   `stone_smallFlatB`, `stone_tallA`, `fence_simpleLow`.
+- Nature Kit (`Modelos/`), ambientación de la Puna: `rock_tallA`, `rock_tallE`, `rock_largeC`, `rock_largeE`, `stone_tallB`
+  (cuerpo → `Laderas/Roca_Pulida`, parte superior → `Laderas/Roca_Liquen_Naranja`; los configura
+  `AmbientarPunaPrueba.ConfigurarRocasKenney`, no el menú de los acopios).
 - Survival Kit (`Modelos/`): `signpost-single`, `resource-stone-large`, `floor`, `fence`, y su textura
   `Modelos/Textures/colormap.png` (la referencian los cuatro FBX del Survival Kit; se conserva aunque hoy no se vea
   porque el material se reemplaza).
@@ -105,3 +108,39 @@ banderas y cinta). Los cuatro contenedores no se movieron y `EstacionAcopio.solo
 
 Ojo: si se vuelve a ejecutar `Guardianes → Pruebas → Armar acopios en Carlos_ArtTest`, se reconstruyen los acopios con el
 decorado antiguo; después hay que repetir el menú de integración Kenney.
+
+---
+
+# Ambientación de la Puna (`Carlos_ArtTest`, 08-11-2026)
+
+Script: `Scripts/Editor/AmbientarPunaPrueba*.cs`. Todo lo nuevo vive en la raíz `=== AMBIENTACIÓN PUNA (prueba) ===`
+(repetir `AmbientarPunaPrueba.Ambientar()` solo reconstruye esa raíz). Recursos nuevos en `PruebaArte/Puna/`.
+
+**Terreno propio.** `Carlos_ArtTest` usa `PruebaArte/Puna/Terreno_ArtTest_Puna.asset` (copia de
+`PruebaArte/Terreno/Terreno_ArtTest.asset`) en su Terrain y su TerrainCollider. **`Zona1_Puna` sigue usando el original**,
+que no se modifica. Sobre la copia: dos capas nuevas, el pintado del suelo y el abra del mirador.
+
+- Capas nuevas (sustituyen a las de Holotna solo en la copia): `Puna/Terreno/Roca_Puna.terrainlayer`
+  (`Roca_Puna_Pintada.png`) y `Puna/Terreno/Suelo_Humedo_Puna.terrainlayer` (`Suelo_Humedo_Pintado.png`).
+  Texturas pintadas propias, repetibles sin costuras, generadas para este proyecto.
+- Abra del mirador: rebaje gradual (máx. 8 m, a ≥ 75 m del sendero, Hito 7 sin tocar) calculado con la línea de visión
+  de la cámara de juego hacia la cumbre del macizo glaciar (`AmbientarPunaPrueba.Abra`).
+
+**Rocas: solo modelos Kenney** (`Terceros/Kenney_NatureKit/Modelos/`, sin modificar los FBX). Las 438 rocas y piedras de la
+ambientación son instancias de `stone_tallA`, `rock_tallA`, `stone_tallB`, `rock_largeC`, `rock_largeE`, `stone_largeA`,
+`stone_smallTopA`, `stone_smallFlatA`, `stone_smallFlatB` y `rock_tallE`, con escala uniforme y materiales propios asignados por
+instancia: `Diseno/Bloque_Roca` (cuerpo) y `Diseno/Bloque_Liquen` (parte superior y algunas variantes). Collider convexo solo en
+piezas de ≥ 1,4 m de alto o ≥ 2,5 m de ancho; las piedras pequeñas no tienen collider. La ambientación ya no usa las mallas
+propias `Puna/Mallas/Malla_Roca_*` ni `Diseno/Malla_Bloque_*` (siguen existiendo y las usan otras partes del proyecto).
+
+**Flora decorativa.** Todos los objetos empiezan por `Decor_` (nunca `Quenua`, `Ichu` ni `_ichu`): no cuentan para
+`SectoresZona` ni `GuiaEspecies`. Reutiliza recursos del proyecto: `Ichu_Proto_0-3` + `Ichu_Proto/Ichu_*`,
+`Quenual_Proto_0-3` + `Quenua_Proto_*`, `Laderas/Mallas/Malla_Cojin` + `Planta_Cojin`,
+`Puna/Mallas/Malla_Laguna` + `Laguna_Turquesa` (ojos de agua; Kenney no trae agua). No se modifica ningún material.
+
+**Holotna en `Carlos_ArtTest`.** Lo de Holotna que formaba parte de esta ambientación se sustituyó en su misma posición por
+recursos versionados (raíz nueva, grupo `Sustitutos_Holotna`) y los originales quedaron **desactivados, no borrados**
+(141 instancias: `PRUEBA ARTÍSTICA HOLOTNA` → rocas, piedras, arbustos, pasto, flores y los dos `Tree01`;
+`AGUA Y GLACIAR` → `Orilla_Rocas` y `Morrena_Laguna`). Siguen referenciados en la escena: sin el paquete aparecen como
+prefabs faltantes pero no se ven. Si se vuelven a ejecutar `★ Crear prueba visual Holotna` o `★ Mejorar agua y glaciar`,
+se recrean y hay que repetir la ambientación.
