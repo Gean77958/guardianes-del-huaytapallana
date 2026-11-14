@@ -144,3 +144,31 @@ recursos versionados (raíz nueva, grupo `Sustitutos_Holotna`) y los originales 
 `AGUA Y GLACIAR` → `Orilla_Rocas` y `Morrena_Laguna`). Siguen referenciados en la escena: sin el paquete aparecen como
 prefabs faltantes pero no se ven. Si se vuelven a ejecutar `★ Crear prueba visual Holotna` o `★ Mejorar agua y glaciar`,
 se recrean y hay que repetir la ambientación.
+
+---
+
+# Ambientación de Laderas (`Carlos_Laderas_ArtTest`, 14-11-2026)
+
+Escena de prueba `Escenas/Pruebas/Carlos_Laderas_ArtTest.unity`: copia de `Zona2_Laderas.unity` (escena de Jhovani, **no se
+modifica**). Conserva hitos, residuos, fauna, guía, HUD y salida. Menú `Guardianes → Pruebas → Laderas: ★ Ambientar
+Carlos_Laderas_ArtTest` (scripts `Scripts/Editor/AmbientarLaderasPrueba*.cs`); repetirlo solo reconstruye la raíz
+`=== AMBIENTACIÓN LADERAS (prueba) ===`. `Laderas: verificar ambientación` comprueba agua, sendero, vizcachas, hitos y glaciar.
+
+**Terreno propio.** La escena usa `PruebaArte/Laderas/Terreno_Laderas_ArtTest.asset` (Terrain y TerrainCollider).
+Cada ejecución restaura alturas y pintura desde `Laderas/Terreno_Laderas.asset`, que solo se lee, y vuelve a tallar el cauce
+y a pintar la copia. Capas propias en `PruebaArte/Laderas/Terreno/` (`Laderas_P_*`), que solo referencian texturas existentes;
+ya no se usa `Laderas/Roca_Pintada.png` (sus líneas parecían curvas de nivel).
+
+**Arroyo A.** Sale al pie del dique y baja por el cauce del aluvión (camino de menor coste que evita bloques, hitos, residuos y
+vizcachas), 2–3 m de ancho, caudal reducido e intermitente junto al Hito 3, pozas, pasos de piedras planas y poza final
+(el valle no tiene salida al sur). Malla `PruebaArte/Laderas/Mallas/Arroyo_A.asset`, material propio
+`PruebaArte/Laderas/Materiales/Arroyo_Laderas_Prueba.mat` (copia de `Diseno/Arroyo_Deshielo.mat`, que no se toca).
+
+**Rocas y flora.** Solo modelos Kenney ya versionados (sin tocar los FBX) con `Diseno/Bloque_Roca` y `Diseno/Bloque_Liquen`:
+morrenas, canchales, pedregal del valle y roquedales alrededor de las 7 vizcachas (sin rocas de más de 0,35 m a menos de
+9,5 m de su posición; `Vizcacha.cs` sin cambios). Flora `Decor_*` con `Ichu_Proto_*`, materiales de ichu de la Puna y
+`Malla_Cojin` + `Planta_Cojin`: no cuenta para especies ni misiones.
+
+**Desactivado, no borrado** (solo en la escena de prueba): `=== LADERAS (generado) ===/Rocas_Canchal` y
+`=== DISEÑO LADERAS (generado) ===/Arroyos_Deshielo/Desague_Laguna` y `Lecho_Desague` (lámina flotante en la falla).
+No depende de Holotna.
