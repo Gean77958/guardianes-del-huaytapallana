@@ -67,50 +67,13 @@ namespace Guardianes.EditorTools
             var raiz = new GameObject(RAIZ);
             Carpeta(DIR);
 
-            // ---------- materiales
-            var mPoncho = Mat("Guardian_Poncho", new Color(0.70f, 0.12f, 0.12f), false);
-            var mFranja = Mat("Guardian_Franja", new Color(0.95f, 0.78f, 0.20f), false);
-            var mPiel = Mat("Guardian_Piel", new Color(0.62f, 0.42f, 0.30f), false);
-            var mPantalon = Mat("Guardian_Pantalon", new Color(0.13f, 0.13f, 0.18f), false);
-            var mMochila = Mat("Guardian_Mochila", new Color(0.36f, 0.24f, 0.14f), false);
-            var mNegro = Mat("Guardian_Ojos", new Color(0.05f, 0.05f, 0.05f), false);
+            // ---------- Guardián y cámara
+            var inicio = puna.transform.Find("Inicio_Jugador");
+            var g = CrearGuardian(raiz.transform,
+                inicio != null ? inicio.position : Suelo(t, SENDERO[0]),
+                inicio != null ? inicio.rotation : Quaternion.identity);
             var mPoste = Mat("Hito_Poste", new Color(0.45f, 0.32f, 0.20f), false);
             var mVisto = Mat("Hito_Visto", new Color(0.55f, 0.55f, 0.55f), false);
-
-            // ---------- Guardián
-            var inicio = puna.transform.Find("Inicio_Jugador");
-            var g = new GameObject("Guardian");
-            g.transform.SetParent(raiz.transform);
-            try { g.tag = "Player"; } catch { }
-            g.transform.SetPositionAndRotation(inicio != null ? inicio.position : Suelo(t, SENDERO[0]), inicio != null ? inicio.rotation : Quaternion.identity);
-            var cc = g.AddComponent<CharacterController>();
-            cc.height = 1.8f; cc.radius = 0.35f; cc.center = new Vector3(0, 0.92f, 0); cc.slopeLimit = 50f; cc.stepOffset = 0.4f;
-            var cuerpo = new GameObject("Cuerpo").transform; cuerpo.SetParent(g.transform, false);
-            Pieza(cuerpo, PrimitiveType.Capsule, "Piernas", new Vector3(0, 0.45f, 0), new Vector3(0.42f, 0.45f, 0.32f), mPantalon);
-            Pieza(cuerpo, PrimitiveType.Capsule, "Torso", new Vector3(0, 1.08f, 0), new Vector3(0.48f, 0.36f, 0.36f), mPoncho);
-            Pieza(cuerpo, PrimitiveType.Cylinder, "Poncho", new Vector3(0, 1.05f, 0), new Vector3(0.78f, 0.30f, 0.58f), mPoncho);
-            Pieza(cuerpo, PrimitiveType.Cylinder, "Franja", new Vector3(0, 0.92f, 0), new Vector3(0.80f, 0.04f, 0.60f), mFranja);
-            Pieza(cuerpo, PrimitiveType.Sphere, "Cabeza", new Vector3(0, 1.58f, 0), Vector3.one * 0.32f, mPiel);
-            Pieza(cuerpo, PrimitiveType.Sphere, "Ojo_I", new Vector3(-0.06f, 1.61f, 0.14f), Vector3.one * 0.05f, mNegro);
-            Pieza(cuerpo, PrimitiveType.Sphere, "Ojo_D", new Vector3(0.06f, 1.61f, 0.14f), Vector3.one * 0.05f, mNegro);
-            Pieza(cuerpo, PrimitiveType.Cylinder, "Chullo", new Vector3(0, 1.73f, 0), new Vector3(0.31f, 0.09f, 0.31f), mPoncho);
-            Pieza(cuerpo, PrimitiveType.Cylinder, "Chullo_Franja", new Vector3(0, 1.67f, 0), new Vector3(0.325f, 0.025f, 0.325f), mFranja);
-            Pieza(cuerpo, PrimitiveType.Sphere, "Pompon", new Vector3(0, 1.86f, 0), Vector3.one * 0.11f, mFranja);
-            Pieza(cuerpo, PrimitiveType.Cube, "Mochila", new Vector3(0, 1.15f, -0.27f), new Vector3(0.36f, 0.44f, 0.18f), mMochila);
-            var jug = g.AddComponent<GuardianJugador>();
-            jug.cuerpo = cuerpo;
-
-            // ---------- cámara
-            var cam = Camera.main != null ? Camera.main : Object.FindFirstObjectByType<Camera>();
-            if (cam != null)
-            {
-                var libre = cam.GetComponent<CamaraLibre>(); if (libre != null) libre.enabled = false;
-                var c3 = cam.GetComponent<CamaraTerceraPersona>(); if (c3 == null) c3 = cam.gameObject.AddComponent<CamaraTerceraPersona>();
-                c3.objetivo = g.transform; c3.yaw = g.transform.eulerAngles.y; c3.pitch = 12f;
-                cam.transform.position = g.transform.position - g.transform.forward * 5.5f + Vector3.up * 2.8f;
-                cam.transform.LookAt(g.transform.position + Vector3.up * 1.6f);
-                jug.camara = c3;
-            }
 
             // ---------- borde de la laguna (no meterse al agua)
             var lag = puna.transform.Find("Laguna");
@@ -154,18 +117,7 @@ namespace Guardianes.EditorTools
             for (int i = 0; i < DATOS.Length; i++)
             {
                 var dt = DATOS[i];
-                var h = new GameObject("Hito_" + (i + 1) + "_" + dt.titulo.Split(' ')[0].TrimEnd(','));
-                h.transform.SetParent(gP);
-                h.transform.position = Suelo(t, pos[i]);
-                var pi = h.AddComponent<PuntoInfo>();
-                pi.titulo = dt.titulo; pi.cifra = dt.cifra; pi.texto = dt.texto; pi.fuente = dt.fuente; pi.color = dt.color;
-                pi.materialVisto = mVisto;
-                Pieza(h.transform, PrimitiveType.Cylinder, "Poste", new Vector3(0, 1.2f, 0), new Vector3(0.1f, 1.2f, 0.1f), mPoste, true);
-                Pieza(h.transform, PrimitiveType.Sphere, "Base", new Vector3(0, 0.1f, 0), new Vector3(0.9f, 0.4f, 0.9f), mPoste);
-                var mk = new GameObject("Marcador").transform; mk.SetParent(h.transform, false); mk.localPosition = new Vector3(0, 3.1f, 0);
-                var gema = Pieza(mk, PrimitiveType.Cube, "Gema", Vector3.zero, Vector3.one * 0.6f, Mat("Hito_" + (i + 1), dt.color, true));
-                gema.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
-                pi.marcador = mk;
+                CrearHito(gP, t, pos[i], i, "Hito_", dt.titulo, dt.cifra, dt.texto, dt.fuente, dt.color, mPoste, mVisto);
             }
 
             // ---------- HUD
@@ -180,15 +132,80 @@ namespace Guardianes.EditorTools
             Debug.Log("[Recorrido] Listo: Guardián + " + DATOS.Length + " hitos + HUD. Pulsa Play para jugar.");
         }
 
+        /// <summary>Crea el Guardián (primitivas) con su cámara en tercera persona. Lo usan todas las zonas.</summary>
+        internal static GameObject CrearGuardian(Transform raiz, Vector3 pos, Quaternion rot)
+        {
+            Carpeta(DIR);
+            var mPoncho = Mat("Guardian_Poncho", new Color(0.70f, 0.12f, 0.12f), false);
+            var mFranja = Mat("Guardian_Franja", new Color(0.95f, 0.78f, 0.20f), false);
+            var mPiel = Mat("Guardian_Piel", new Color(0.62f, 0.42f, 0.30f), false);
+            var mPantalon = Mat("Guardian_Pantalon", new Color(0.13f, 0.13f, 0.18f), false);
+            var mMochila = Mat("Guardian_Mochila", new Color(0.36f, 0.24f, 0.14f), false);
+            var mNegro = Mat("Guardian_Ojos", new Color(0.05f, 0.05f, 0.05f), false);
+            // ---------- Guardián
+            var g = new GameObject("Guardian");
+            g.transform.SetParent(raiz);
+            try { g.tag = "Player"; } catch { }
+            g.transform.SetPositionAndRotation(pos, rot);
+            var cc = g.AddComponent<CharacterController>();
+            cc.height = 1.8f; cc.radius = 0.35f; cc.center = new Vector3(0, 0.92f, 0); cc.slopeLimit = 50f; cc.stepOffset = 0.4f;
+            var cuerpo = new GameObject("Cuerpo").transform; cuerpo.SetParent(g.transform, false);
+            Pieza(cuerpo, PrimitiveType.Capsule, "Piernas", new Vector3(0, 0.45f, 0), new Vector3(0.42f, 0.45f, 0.32f), mPantalon);
+            Pieza(cuerpo, PrimitiveType.Capsule, "Torso", new Vector3(0, 1.08f, 0), new Vector3(0.48f, 0.36f, 0.36f), mPoncho);
+            Pieza(cuerpo, PrimitiveType.Cylinder, "Poncho", new Vector3(0, 1.05f, 0), new Vector3(0.78f, 0.30f, 0.58f), mPoncho);
+            Pieza(cuerpo, PrimitiveType.Cylinder, "Franja", new Vector3(0, 0.92f, 0), new Vector3(0.80f, 0.04f, 0.60f), mFranja);
+            Pieza(cuerpo, PrimitiveType.Sphere, "Cabeza", new Vector3(0, 1.58f, 0), Vector3.one * 0.32f, mPiel);
+            Pieza(cuerpo, PrimitiveType.Sphere, "Ojo_I", new Vector3(-0.06f, 1.61f, 0.14f), Vector3.one * 0.05f, mNegro);
+            Pieza(cuerpo, PrimitiveType.Sphere, "Ojo_D", new Vector3(0.06f, 1.61f, 0.14f), Vector3.one * 0.05f, mNegro);
+            Pieza(cuerpo, PrimitiveType.Cylinder, "Chullo", new Vector3(0, 1.73f, 0), new Vector3(0.31f, 0.09f, 0.31f), mPoncho);
+            Pieza(cuerpo, PrimitiveType.Cylinder, "Chullo_Franja", new Vector3(0, 1.67f, 0), new Vector3(0.325f, 0.025f, 0.325f), mFranja);
+            Pieza(cuerpo, PrimitiveType.Sphere, "Pompon", new Vector3(0, 1.86f, 0), Vector3.one * 0.11f, mFranja);
+            Pieza(cuerpo, PrimitiveType.Cube, "Mochila", new Vector3(0, 1.15f, -0.27f), new Vector3(0.36f, 0.44f, 0.18f), mMochila);
+            var jug = g.AddComponent<GuardianJugador>();
+            jug.cuerpo = cuerpo;
+
+            // ---------- cámara
+            var cam = Camera.main != null ? Camera.main : Object.FindFirstObjectByType<Camera>();
+            if (cam != null)
+            {
+                var libre = cam.GetComponent<CamaraLibre>(); if (libre != null) libre.enabled = false;
+                var c3 = cam.GetComponent<CamaraTerceraPersona>(); if (c3 == null) c3 = cam.gameObject.AddComponent<CamaraTerceraPersona>();
+                c3.objetivo = g.transform; c3.yaw = g.transform.eulerAngles.y; c3.pitch = 12f;
+                cam.transform.position = g.transform.position - g.transform.forward * 5.5f + Vector3.up * 2.8f;
+                cam.transform.LookAt(g.transform.position + Vector3.up * 1.6f);
+                jug.camara = c3;
+            }
+            return g;
+        }
+
+        /// <summary>Hito con poste y gema flotante; al acercarse muestra la tarjeta del dato.</summary>
+        internal static PuntoInfo CrearHito(Transform padre, Terrain t, Vector2 p, int i, string prefijoMat,
+            string titulo, string cifra, string texto, string fuente, Color color, Material mPoste, Material mVisto)
+        {
+            var h = new GameObject("Hito_" + (i + 1) + "_" + titulo.Split(' ')[0].TrimEnd(','));
+            h.transform.SetParent(padre);
+            h.transform.position = Suelo(t, p);
+            var pi = h.AddComponent<PuntoInfo>();
+            pi.titulo = titulo; pi.cifra = cifra; pi.texto = texto; pi.fuente = fuente; pi.color = color;
+            pi.materialVisto = mVisto;
+            Pieza(h.transform, PrimitiveType.Cylinder, "Poste", new Vector3(0, 1.2f, 0), new Vector3(0.1f, 1.2f, 0.1f), mPoste, true);
+            Pieza(h.transform, PrimitiveType.Sphere, "Base", new Vector3(0, 0.1f, 0), new Vector3(0.9f, 0.4f, 0.9f), mPoste);
+            var mk = new GameObject("Marcador").transform; mk.SetParent(h.transform, false); mk.localPosition = new Vector3(0, 3.1f, 0);
+            var gema = Pieza(mk, PrimitiveType.Cube, "Gema", Vector3.zero, Vector3.one * 0.6f, Mat(prefijoMat + (i + 1), color, true));
+            gema.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+            pi.marcador = mk;
+            return pi;
+        }
+
         // ------------------------------------------------------------------ ayudas
-        static Vector2 Al(Vector2 a, Vector2 b, float f, float lado)
+        internal static Vector2 Al(Vector2 a, Vector2 b, float f, float lado)
         {
             var p = Vector2.Lerp(a, b, f);
             var d = (b - a).normalized;
             return p + new Vector2(d.y, -d.x) * lado;
         }
 
-        static Vector2 Rotar(Vector2 v, float grados)
+        internal static Vector2 Rotar(Vector2 v, float grados)
         {
             float r = grados * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r);
             return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
@@ -223,13 +240,13 @@ namespace Guardianes.EditorTools
             return Vector2.Lerp(o, s, Mathf.Clamp01(3f / Mathf.Max(dm, 0.01f)));
         }
 
-        static Vector3 Suelo(Terrain t, Vector2 p)
+        internal static Vector3 Suelo(Terrain t, Vector2 p)
         {
             var w = new Vector3(p.x, 0, p.y);
             return new Vector3(p.x, t.SampleHeight(w) + t.transform.position.y, p.y);
         }
 
-        static GameObject Pieza(Transform padre, PrimitiveType tipo, string nombre, Vector3 pos, Vector3 esc, Material m, bool colision = false)
+        internal static GameObject Pieza(Transform padre, PrimitiveType tipo, string nombre, Vector3 pos, Vector3 esc, Material m, bool colision = false)
         {
             var go = GameObject.CreatePrimitive(tipo);
             go.name = nombre;
@@ -240,7 +257,7 @@ namespace Guardianes.EditorTools
             return go;
         }
 
-        static Material Mat(string nombre, Color c, bool brilla)
+        internal static Material Mat(string nombre, Color c, bool brilla)
         {
             var sh = Shader.Find("Universal Render Pipeline/Lit");
             var m = new Material(sh) { name = nombre };
@@ -259,7 +276,7 @@ namespace Guardianes.EditorTools
             return m;
         }
 
-        static void Carpeta(string ruta)
+        internal static void Carpeta(string ruta)
         {
             if (AssetDatabase.IsValidFolder(ruta)) return;
             string padre = Path.GetDirectoryName(ruta).Replace('\\', '/');

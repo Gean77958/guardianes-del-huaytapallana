@@ -110,6 +110,13 @@ namespace Guardianes.Audio
         void PrepararClips()
         {
             var nuevos = new System.Collections.Generic.List<AudioClip>();
+            // clips del pack de audio (Resources/Audio/Efectos): pisada según la zona (pasto, grava, nieve)
+            if (pasos == null || pasos.Length == 0 || System.Array.TrueForAll(pasos, p => p == null))
+                pasos = GestorAudio.PasosDeEscena();
+            if (salto == null) salto = GestorAudio.Clip("salto");
+            if (aterrizaje == null) aterrizaje = GestorAudio.Clip("aterrizaje");
+            if (respiracion == null) respiracion = GestorAudio.Clip("respiracion");
+            // si el pack no está importado, efectos provisionales generados por código
             if (pasos == null || pasos.Length == 0 || System.Array.TrueForAll(pasos, p => p == null))
             {
                 pasos = new AudioClip[4];
@@ -132,6 +139,8 @@ namespace Guardianes.Audio
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
+            float vfx = GestorAudio.VolEfectos;   // volumen de efectos de Ajustes
+            fuenteEfectos.volume = vfx;
             transform.position = guardian.transform.position + Vector3.up * 0.5f;
 
             bool suelo = cc.isGrounded;

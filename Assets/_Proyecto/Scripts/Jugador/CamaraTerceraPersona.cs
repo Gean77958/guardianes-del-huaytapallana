@@ -43,6 +43,14 @@ namespace Guardianes.Jugador
             }
             if (m != null) distancia = Mathf.Clamp(distancia - m.scroll.ReadValue().y * 0.004f, 2.5f, 10f);
 #endif
+            var rs = Mando.Mirar;
+            if (rs.sqrMagnitude > 0f && Time.timeScale > 0f)
+            {
+                yaw += rs.x * 150f * Time.unscaledDeltaTime;
+                pitch = Mathf.Clamp(pitch - rs.y * 90f * Time.unscaledDeltaTime, -15f, 45f);
+            }
+            float zm = Mando.Zoom;
+            if (zm != 0f) distancia = Mathf.Clamp(distancia - zm * 5f * Time.unscaledDeltaTime, 2.5f, 10f);
             Vector3 foco = objetivo.position + Vector3.up * altura;
             Vector3 pos = foco - Quaternion.Euler(pitch, yaw, 0) * Vector3.forward * distancia;
             var t = Terrain.activeTerrain;

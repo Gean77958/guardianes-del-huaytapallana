@@ -103,8 +103,9 @@ void AlCambiar(float valor) { /* 0–100 */ }
 
 ## Pendientes
 
-- **Datos educativos:** los 6 `TipoResiduo` tienen `[COMPLETAR CON DATO Y FUENTE DEL GDD]`. No se
-  inventaron cifras. Mientras falten, el mensaje de acierto muestra ese texto.
-- **Colores de contenedores:** tomados de la NTP 900.058-2019 (plástico blanco, vidrio plomo,
-  metal amarillo, orgánico marrón). **Verificar en el texto de la norma** (`Categorias.ColorContenedor`).
+- ~~**Datos educativos**~~ ✔ Completados con dato y fuente (Jhovani, ver GDD § Datos verificados).
+- ~~**Colores de contenedores**~~ ✔ Verificados: coinciden con la tabla de **ámbito no municipal** de la
+  NTP 900.058:2019 (azul papel, blanco plástico, amarillo metales, marrón orgánicos, plomo vidrio, rojo
+  peligrosos, negro no aprovechables). En el **ámbito municipal** todo lo aprovechable va al verde.
+  Fuente: Andina (28/04/2019), "Inacal invoca a ciudadanía aplicar norma peruana para almacenar residuos sólidos".
 - Los residuos son algo más grandes que en la realidad (×1,5) para que se vean en la puna.

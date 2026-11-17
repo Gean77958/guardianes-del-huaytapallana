@@ -72,7 +72,7 @@ namespace Guardianes.EditorTools
             Debug.Log("[Fauna] " + n + " vicuñas en 3 tropillas y " + vuelos.Length + " cóndores.");
         }
 
-        static GameObject Vicuna(Transform padre, string nombre, Material canela, Material blanco, Material oscuro, float esc)
+        internal static GameObject Vicuna(Transform padre, string nombre, Material canela, Material blanco, Material oscuro, float esc)
         {
             var go = new GameObject(nombre); go.transform.SetParent(padre);
             go.transform.localScale = Vector3.one * esc;
@@ -99,7 +99,7 @@ namespace Guardianes.EditorTools
             return go;
         }
 
-        static GameObject Condor(Transform padre, string nombre, Material negro, Material collar, Material cabeza)
+        internal static GameObject Condor(Transform padre, string nombre, Material negro, Material collar, Material cabeza)
         {
             var go = new GameObject(nombre); go.transform.SetParent(padre);
             Pieza(go.transform, PrimitiveType.Capsule, "Cuerpo", Vector3.zero, new Vector3(90, 0, 0), new Vector3(0.35f, 0.55f, 0.35f), negro);
@@ -120,7 +120,7 @@ namespace Guardianes.EditorTools
             return go;
         }
 
-        static void Pieza(Transform padre, PrimitiveType tipo, string nombre, Vector3 pos, Vector3 rot, Vector3 esc, Material m)
+        internal static void Pieza(Transform padre, PrimitiveType tipo, string nombre, Vector3 pos, Vector3 rot, Vector3 esc, Material m)
         {
             var go = GameObject.CreatePrimitive(tipo);
             go.name = nombre;
@@ -131,7 +131,7 @@ namespace Guardianes.EditorTools
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
         }
 
-        static Material Mat(string nombre, Color c)
+        internal static Material Mat(string nombre, Color c)
         {
             var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = nombre };
             m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", 0.1f);

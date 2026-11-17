@@ -48,8 +48,23 @@ namespace Guardianes.Mecanicas
             if (Instancia == this) Instancia = null;
         }
 
-        /// <summary>Sube el índice. Se usa el valor absoluto de <paramref name="cantidad"/>.</summary>
-        public void Sumar(float cantidad, string motivo) => Cambiar(Mathf.Abs(cantidad), motivo);
+        [Tooltip("Ganancia decreciente: cada subida vale base × (100 − índice) / 60. Con 40 vale entera, con 70 la mitad y " +
+                 "con 90 un sexto; las bajadas no cambian. Desactivado por defecto: hoy solo lo usa Carlos_ArtTest " +
+                 "(ContinuidadPartida usa Sumar para llevar el índice entre zonas y necesitaría un ajuste antes de activarlo allí).")]
+        public bool gananciaDecreciente = false;
+
+        /// <summary>Divisor de la ganancia decreciente: con el índice en 40 la ganancia es la base.</summary>
+        public const float BaseDecreciente = 60f;
+
+        /// <summary>Lo que sumaría de verdad una ganancia <paramref name="base0"/> con el índice en <paramref name="valor"/>.</summary>
+        public static float GananciaReal(float base0, float valor) => Mathf.Abs(base0) * Mathf.Max(0f, Maximo - valor) / BaseDecreciente;
+
+        /// <summary>
+        /// Sube el índice. Se usa el valor absoluto de <paramref name="cantidad"/>. Con <see cref="gananciaDecreciente"/>
+        /// se aplica <see cref="GananciaReal"/> sin redondear (las ganancias pequeñas se conservan).
+        /// </summary>
+        public void Sumar(float cantidad, string motivo) =>
+            Cambiar(gananciaDecreciente ? GananciaReal(cantidad, Valor) : Mathf.Abs(cantidad), motivo);
 
         /// <summary>Baja el índice. Se usa el valor absoluto de <paramref name="cantidad"/>.</summary>
         public void Restar(float cantidad, string motivo) => Cambiar(-Mathf.Abs(cantidad), motivo);

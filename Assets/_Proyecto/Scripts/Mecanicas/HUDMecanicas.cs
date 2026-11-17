@@ -93,7 +93,7 @@ namespace Guardianes.Mecanicas
         {
 #if ENABLE_INPUT_SYSTEM
             var k = Keyboard.current;
-            if (k != null && k.tabKey.wasPressedThisFrame) verKPIs = !verKPIs;
+            if ((k != null && k.tabKey.wasPressedThisFrame) || Guardianes.Jugador.Mando.KPIs) verKPIs = !verKPIs;
 #endif
             if (indice == null) indice = IndiceSalud.Instancia;
             if (indice != null)
@@ -102,7 +102,9 @@ namespace Guardianes.Mecanicas
                 mostrado = mostrado < 0f ? t : Mathf.MoveTowards(mostrado, t, Time.deltaTime * 0.5f);
                 barra.fillAmount = mostrado;
                 barra.color = Color.HSVToRGB(Mathf.Lerp(0f, 0.33f, mostrado), 0.78f, 0.92f); // rojo → amarillo → verde
-                tValor.text = Mathf.RoundToInt(indice.Valor) + " / 100";
+                // truncado a un decimal (no redondeado): «70» solo aparece si el índice llega a 70, igual que el
+                // umbral de la segunda estrella en FinalJuego (índice ≥ 70); con 69,96 se ve «69,9»
+                tValor.text = (Mathf.Floor(indice.Valor * 10f) / 10f).ToString("0.#") + " / 100";
             }
 
             string ind = recolector != null ? recolector.Indicacion : "";
