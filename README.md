@@ -75,6 +75,10 @@ Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escena
 
 - **Reto ODS** al final de cada zona: preguntas sobre los datos verificados del recorrido, vinculadas a las metas 6.6, 12.5, 13.1, 13.3 y 15.4 de la Agenda 2030, con explicación y fuente.
 
+- **Continuar partida**: al empezar la Zona 2 o la Zona 3 el juego guarda cómo llegaste (índice de salud, residuos, tiempo, Reto ODS, especies y bitácora). En el menú aparece CONTINUAR con la zona y el índice, y te deja en el inicio de esa zona. NUEVA PARTIDA borra lo guardado, y al terminar el juego también se borra (`PartidaGuardada`).
+
+- **Logros**: 8 logros que se consiguen jugando (terminar la Puna, llegar al glaciar, registrar todas las especies, clasificar 10 residuos sin error, cruzar una zona sin agotarse, acertar todo el Reto ODS, terminar con índice 80 o más y terminar en Experto). Al conseguir uno sale un aviso a la izquierda; quedan guardados entre partidas y se ven en el botón LOGROS del menú y en la pantalla final (`Logros`).
+
 Detalle técnico: `Assets/_Proyecto/Audio/AUDIO.md`. Generadores de audio: `Herramientas/audio/`.
 
 ## Requisitos técnicos

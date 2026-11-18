@@ -23,6 +23,8 @@ namespace Guardianes.Recorrido
         {
             faltan = 0;
             if (!exigirTodosLosHitos) return true;
+            var hud = RecorridoHUD.Instancia;
+            if (hud != null && hud.Total > 0) { faltan = Mathf.Max(0, hud.Total - hud.Vistos); return faltan == 0; }
             foreach (var p in FindObjectsByType<PuntoInfo>(FindObjectsSortMode.None)) if (!p.descubierto) faltan++;
             return faltan == 0;
         }
