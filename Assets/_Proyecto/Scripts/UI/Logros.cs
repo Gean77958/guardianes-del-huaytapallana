@@ -109,7 +109,7 @@ namespace Guardianes.UI
             if (cola.Count > 0 && !PantallaCarga.Cargando && Time.unscaledTime > finAviso + 0.4f) MostrarSiguiente();
             float meta = Time.unscaledTime < finAviso ? 1f : 0f;
             gAviso.alpha = Mathf.MoveTowards(gAviso.alpha, meta, Time.unscaledDeltaTime * 3f);
-            rAviso.anchoredPosition = new Vector2(Mathf.Lerp(-480f, 40f, gAviso.alpha), 80f);
+            rAviso.anchoredPosition = new Vector2(Mathf.Lerp(-480f, 40f, gAviso.alpha), -40f);
         }
 
         static void Revisar()
@@ -138,7 +138,7 @@ namespace Guardianes.UI
             var c = cv.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 70;
             var sc = cv.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 0.5f;
 
-            rAviso = Caja(cv.transform, new Vector2(0, 0.5f), new Vector2(-480, 80), new Vector2(460, 118), new Color(0.05f, 0.06f, 0.09f, 0.9f));
+            rAviso = Caja(cv.transform, new Vector2(0, 0.5f), new Vector2(-480, -40), new Vector2(460, 118), new Color(0.05f, 0.06f, 0.09f, 0.9f));
             gAviso = rAviso.gameObject.AddComponent<CanvasGroup>(); gAviso.alpha = 0f; gAviso.blocksRaycasts = false;
             Caja(rAviso, new Vector2(0, 0.5f), Vector2.zero, new Vector2(8, 118), Oro);
             Texto(rAviso, "★", 52, false, Oro, new Vector2(18, -26), new Vector2(60, 64), TextAnchor.MiddleCenter);

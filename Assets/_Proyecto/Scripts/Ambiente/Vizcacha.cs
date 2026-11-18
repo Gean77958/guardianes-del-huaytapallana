@@ -1,4 +1,5 @@
 using UnityEngine;
+using Guardianes.Recorrido;
 
 namespace Guardianes.Ambiente
 {
@@ -25,11 +26,14 @@ namespace Guardianes.Ambiente
             fase = Random.value * 10f;
         }
 
+        float proximaBusqueda;
+
         void Update()
         {
             if (jugador == null)
             {
-                var j = GameObject.FindGameObjectWithTag("Player");
+                var j = RecorridoHUD.Jugador != null ? RecorridoHUD.Jugador.gameObject : null;
+                if (j == null && Time.time >= proximaBusqueda) { proximaBusqueda = Time.time + 1f; j = GameObject.FindGameObjectWithTag("Player"); }
                 if (j != null) jugador = j.transform; else return;
             }
             float dt = Time.deltaTime;

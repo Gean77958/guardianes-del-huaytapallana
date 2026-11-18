@@ -30,6 +30,7 @@ namespace Guardianes.UI
             go.AddComponent<MiniMapa>();
             go.AddComponent<Bitacora>();
             go.AddComponent<PopupIndice>();
+            go.AddComponent<ObjetivosZona>();
             AplicarDificultad();
         }
 

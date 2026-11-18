@@ -77,6 +77,8 @@ Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escena
 
 - **Continuar partida**: al empezar la Zona 2 o la Zona 3 el juego guarda cómo llegaste (índice de salud, residuos, tiempo, Reto ODS, especies y bitácora). En el menú aparece CONTINUAR con la zona y el índice, y te deja en el inicio de esa zona. NUEVA PARTIDA borra lo guardado, y al terminar el juego también se borra (`PartidaGuardada`).
 
+- **Objetivos de la zona** (`ObjetivosZona`): lista a la izquierda, debajo de la brújula, con lo que falta en cada zona: hablar con el guía, descubrir los lugares, limpiar el camino (opcional, sube el índice), responder el Reto ODS y llegar al portal o al mirador. Marca en verde lo que ya hiciste y debajo del objetivo actual da una pista con la tecla o el botón del mando que toca usar. La tecla O la oculta o la muestra.
+
 - **Logros**: 8 logros que se consiguen jugando (terminar la Puna, llegar al glaciar, registrar todas las especies, clasificar 10 residuos sin error, cruzar una zona sin agotarse, acertar todo el Reto ODS, terminar con índice 80 o más y terminar en Experto). Al conseguir uno sale un aviso a la izquierda; quedan guardados entre partidas y se ven en el botón LOGROS del menú y en la pantalla final (`Logros`).
 
 Detalle técnico: `Assets/_Proyecto/Audio/AUDIO.md`. Generadores de audio: `Herramientas/audio/`.

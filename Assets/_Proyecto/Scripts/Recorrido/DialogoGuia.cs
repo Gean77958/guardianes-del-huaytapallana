@@ -27,6 +27,8 @@ namespace Guardianes.Recorrido
 
         /// <summary>El guía está en plena conversación (lo usa AnimacionGuia).</summary>
         public bool Hablando => hablando;
+        /// <summary>Ya habló al menos una vez con el Guardián (lo usa ObjetivosZona).</summary>
+        public bool YaHablo => yaHablo;
         /// <summary>Todavía están apareciendo letras de la línea actual (mueve la boca).</summary>
         public bool Escribiendo { get; private set; }
 
