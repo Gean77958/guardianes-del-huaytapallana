@@ -18,6 +18,14 @@ namespace Guardianes.Recorrido
 
         public static void Reiniciar() { hayIndice = false; Recogidos = Bien = Mal = 0; InicioPartida = -1f; ZonasCompletas = 0; }
 
+        /// <summary>Vuelve a poner el estado de una partida guardada (botón CONTINUAR del menú).</summary>
+        public static void Restaurar(float indiceGuardado, int rec, int bien, int mal, int zonas, float tiempoJugado)
+        {
+            hayIndice = true; indice = indiceGuardado;
+            Recogidos = rec; Bien = bien; Mal = mal; ZonasCompletas = zonas;
+            InicioPartida = Time.time - Mathf.Max(0f, tiempoJugado);
+        }
+
         void Update()
         {
             if (InicioPartida < 0f) InicioPartida = Time.time;
@@ -33,6 +41,8 @@ namespace Guardianes.Recorrido
                         if (dif > 0.01f) ind.Sumar(dif, "Así dejaste al apu en la zona anterior");
                         else if (dif < -0.01f) ind.Restar(-dif, "Así dejaste al apu en la zona anterior");
                     }
+                    // punto de guardado: así llegó el Guardián a esta zona
+                    PartidaGuardada.GuardarInicioDeZona(hayIndice ? indice : ind.Valor);
                 }
                 if (ajustado) { hayIndice = true; indice = ind.Valor; }
             }

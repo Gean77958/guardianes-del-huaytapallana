@@ -65,6 +65,17 @@ namespace Guardianes.Recorrido
             new GameObject("GuiaEspecies (runtime)").AddComponent<GuiaEspecies>();
         }
 
+        /// <summary>Especies ya registradas (para PartidaGuardada).</summary>
+        public static void Exportar(List<string> ids) { ids.AddRange(vistas); }
+
+        public static void Importar(List<string> ids)
+        {
+            vistas.Clear();
+            if (ids != null) foreach (var id in ids) vistas.Add(id);
+        }
+
+        public static int Total => especies.Count;
+
         public static int Registradas
         {
             get { return vistas.Count; }

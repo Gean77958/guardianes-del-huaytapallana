@@ -91,6 +91,19 @@ namespace Guardianes.UI
 
         public static void Reiniciar() { completados.Clear(); Aciertos = 0; Respondidas = 0; }
 
+        /// <summary>Estado del reto para PartidaGuardada.</summary>
+        public static void Exportar(List<string> zonas, out int aciertos, out int respondidas)
+        {
+            zonas.AddRange(completados); aciertos = Aciertos; respondidas = Respondidas;
+        }
+
+        public static void Importar(List<string> zonas, int aciertos, int respondidas)
+        {
+            Reiniciar();
+            if (zonas != null) foreach (var z in zonas) completados.Add(z);
+            Aciertos = aciertos; Respondidas = respondidas;
+        }
+
         public static string ZonaActual()
         {
             string n = SceneManager.GetActiveScene().name;

@@ -36,22 +36,39 @@ namespace Guardianes.UI
             rf.anchorMin = Vector2.zero; rf.anchorMax = Vector2.one; rf.offsetMin = rf.offsetMax = Vector2.zero;
             fondo.AddComponent<FondoMenu>();   // paisaje pintado, acercamiento lento y nieve
 
-            var caja = Caja(cv.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(980, 720), new Color(0.04f, 0.06f, 0.1f, 0.62f));
+            bool hayGuardada = Guardianes.Recorrido.PartidaGuardada.Hay;
+            float alto = hayGuardada ? 880f : 800f;
+            var caja = Caja(cv.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(980, alto), new Color(0.04f, 0.06f, 0.1f, 0.62f));
             caja.gameObject.AddComponent<AparecerUI>().desde = new Vector2(0, -50);
             Txt(caja, "GUARDIANES DEL\nHUAYTAPALLANA", 76, FontStyle.Bold, Color.white, new Vector2(0, -40), new Vector2(940, 200));
             Txt(caja, "Sube al apu de los huancas, descubre por qué se va su hielo y ayúdalo a respirar.", 26, FontStyle.Italic, new Color(1, 1, 1, 0.85f), new Vector2(0, -250), new Vector2(860, 70));
+
+            float y = -330f; const float paso = 82f;
+            if (hayGuardada)
+            {
+                Boton(caja, "CONTINUAR\n<size=18>" + Guardianes.Recorrido.PartidaGuardada.Resumen() + "</size>", new Vector2(0, y), new Color(0.45f, 0.85f, 0.5f),
+                      () => Guardianes.Recorrido.PartidaGuardada.Continuar(), 520f);
+                y -= paso;
+            }
+            Boton(caja, hayGuardada ? "NUEVA PARTIDA" : "JUGAR", new Vector2(0, y), new Color(0.95f, 0.75f, 0.2f), () =>
+            {
+                Guardianes.Recorrido.PartidaGuardada.Borrar();
+                Guardianes.Recorrido.ContinuidadPartida.Reiniciar();
+                PantallaCarga.Cargar(primeraEscena);
+            }); y -= paso;
+            Boton(caja, "CÓMO JUGAR", new Vector2(0, y), new Color(0.75f, 0.88f, 1f), () => panelAyuda.SetActive(!panelAyuda.activeSelf)); y -= paso;
+            Boton(caja, "LOGROS  " + Logros.Conseguidos + "/" + Logros.Todos.Length, new Vector2(0, y), new Color(0.75f, 0.88f, 1f), () => Logros.AbrirPanel()); y -= paso;
+            Boton(caja, "AJUSTES", new Vector2(0, y), new Color(0.75f, 0.88f, 1f), () => PanelAjustes.Abrir()); y -= paso;
+            Boton(caja, "SALIR", new Vector2(0, y), new Color(0.8f, 0.8f, 0.82f), () => Application.Quit()); y -= paso;
+
             int recEst = PlayerPrefs.GetInt("record_estrellas", 0);
             if (recEst > 0)
             {
                 float recInd = PlayerPrefs.GetFloat("record_indice", 0f);
                 var tr = Txt(caja, "Récord:  <color=#F2C033>" + new string('★', recEst) + "</color><color=#FFFFFF44>" + new string('★', 3 - recEst) + "</color>   ·   índice " + recInd.ToString("0") + " / 100   ·   " + Dificultad.Nombre.ToLowerInvariant(),
-                             22, FontStyle.Normal, new Color(1, 1, 1, 0.8f), new Vector2(0, -676), new Vector2(860, 34));
+                             22, FontStyle.Normal, new Color(1, 1, 1, 0.8f), new Vector2(0, y - 6f), new Vector2(860, 34));
                 tr.supportRichText = true;
             }
-            Boton(caja, "JUGAR", new Vector2(0, -340), new Color(0.95f, 0.75f, 0.2f), () => { Guardianes.Recorrido.ContinuidadPartida.Reiniciar(); PantallaCarga.Cargar(primeraEscena); });
-            Boton(caja, "CÓMO JUGAR", new Vector2(0, -425), new Color(0.75f, 0.88f, 1f), () => panelAyuda.SetActive(!panelAyuda.activeSelf));
-            Boton(caja, "AJUSTES", new Vector2(0, -510), new Color(0.75f, 0.88f, 1f), () => PanelAjustes.Abrir());
-            Boton(caja, "SALIR", new Vector2(0, -595), new Color(0.8f, 0.8f, 0.82f), () => Application.Quit());
 
             Txt(cv.transform, "Universidad Continental · Mandujano Coronel, Gean Carlos · Jumpa Fierro, Jhovani Salvador · ODS 13 Acción por el clima · Música y sonido originales · Tipografía Inter (OFL)",
                 18, FontStyle.Normal, new Color(1, 1, 1, 0.8f), new Vector2(0, -1030), new Vector2(1800, 30));
@@ -110,12 +127,13 @@ namespace Guardianes.UI
             return t;
         }
 
-        void Boton(Transform p, string s, Vector2 pos, Color c, UnityEngine.Events.UnityAction a)
+        void Boton(Transform p, string s, Vector2 pos, Color c, UnityEngine.Events.UnityAction a, float ancho = 360f)
         {
             var go = new GameObject("Boton_" + s, typeof(RectTransform), typeof(Image), typeof(Button)); var r = (RectTransform)go.transform; r.SetParent(p, false);
-            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1f); r.anchoredPosition = pos; r.sizeDelta = new Vector2(360, 72);
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1f); r.anchoredPosition = pos; r.sizeDelta = new Vector2(ancho, 72);
             go.GetComponent<Image>().color = c; go.GetComponent<Button>().onClick.AddListener(a);
-            var t = Txt(r, s, 30, FontStyle.Bold, new Color(0.06f, 0.07f, 0.1f), Vector2.zero, new Vector2(360, 72));
+            var t = Txt(r, s, 30, FontStyle.Bold, new Color(0.06f, 0.07f, 0.1f), Vector2.zero, new Vector2(ancho, 72));
+            t.supportRichText = true; t.lineSpacing = 0.85f;
             t.GetComponent<Shadow>().enabled = false;
         }
     }

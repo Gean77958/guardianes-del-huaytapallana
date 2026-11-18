@@ -23,6 +23,42 @@ namespace Guardianes.UI
         static readonly List<string> ordenZonas = new List<string>();
         public static void Reiniciar() { porZona.Clear(); ordenZonas.Clear(); }
 
+        [System.Serializable] class EntradaJson { public string titulo, cifra, texto, fuente; }
+        [System.Serializable] class ZonaJson { public string zona; public List<EntradaJson> entradas = new List<EntradaJson>(); }
+        [System.Serializable] class TodoJson { public List<ZonaJson> zonas = new List<ZonaJson>(); }
+
+        /// <summary>Lo descubierto en las zonas anteriores, en JSON (para PartidaGuardada).</summary>
+        public static string Exportar()
+        {
+            var todo = new TodoJson();
+            string actual = NombreZona(SceneManager.GetActiveScene().name);
+            foreach (var z in ordenZonas)
+            {
+                if (z == actual || !porZona.TryGetValue(z, out var lst)) continue;   // la zona actual se vuelve a jugar
+                var zj = new ZonaJson { zona = z };
+                foreach (var e in lst) zj.entradas.Add(new EntradaJson { titulo = e.titulo, cifra = e.cifra, texto = e.texto, fuente = e.fuente });
+                todo.zonas.Add(zj);
+            }
+            return JsonUtility.ToJson(todo);
+        }
+
+        public static void Importar(string json)
+        {
+            Reiniciar();
+            if (string.IsNullOrEmpty(json)) return;
+            TodoJson todo;
+            try { todo = JsonUtility.FromJson<TodoJson>(json); } catch (System.Exception) { return; }
+            if (todo == null || todo.zonas == null) return;
+            foreach (var zj in todo.zonas)
+            {
+                var lst = new List<Entrada>();
+                foreach (var e in zj.entradas)
+                    lst.Add(new Entrada { titulo = string.IsNullOrEmpty(e.titulo) ? null : e.titulo, cifra = e.cifra, texto = e.texto, fuente = e.fuente });
+                porZona[zj.zona] = lst;
+                if (!ordenZonas.Contains(zj.zona)) ordenZonas.Add(zj.zona);
+            }
+        }
+
         GameObject ui; Transform lista; Text tTitulo, tProgreso;
         readonly List<Button> pestanas = new List<Button>();
         string zonaVista, zonaActual;

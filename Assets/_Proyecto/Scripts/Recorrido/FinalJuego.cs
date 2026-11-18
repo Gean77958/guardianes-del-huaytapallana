@@ -108,6 +108,10 @@ namespace Guardianes.Recorrido
             var tEst = Txt(p, est, 46, FontStyle.Normal, Color.white, new Vector2(0, -572), new Vector2(400, 56), TextAnchor.MiddleCenter);
             tEst.supportRichText = true;
             // récord guardado para el menú
+            Guardianes.UI.Logros.AlTerminar(indice);
+            Guardianes.Recorrido.PartidaGuardada.Borrar();   // partida terminada: ya no hay nada que continuar
+            Txt(p, "Logros  " + Guardianes.UI.Logros.Conseguidos + " / " + Guardianes.UI.Logros.Todos.Length, 20, FontStyle.Bold, new Color(0.95f, 0.75f, 0.2f, 0.85f),
+                new Vector2(400, -586), new Vector2(240, 30), TextAnchor.MiddleCenter);
             if (estrellas > PlayerPrefs.GetInt("record_estrellas", 0)) PlayerPrefs.SetInt("record_estrellas", estrellas);
             if (indice > PlayerPrefs.GetFloat("record_indice", -1f)) PlayerPrefs.SetFloat("record_indice", indice);
             PlayerPrefs.Save();
