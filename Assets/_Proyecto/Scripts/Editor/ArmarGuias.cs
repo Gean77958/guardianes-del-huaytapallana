@@ -42,6 +42,7 @@ namespace Guardianes.EditorTools
                 "El área se creó en 2011 para cuidar el agua de la región: son 22 406 hectáreas protegidas.",
                 "Todo lo que pisas estaba bajo el hielo. Las piedras azul oscuro marcan dónde llegaba el glaciar en 1976; las celestes, en 2006.",
                 "Entre esas dos líneas hay 548 metros: eso retrocedió el frente del glaciar en 30 años. Camínalos y lo verás.",
+                "¿Por qué se derrite tan rápido? Además del calor, llega hollín de la quema de pastizales y del humo de los carros: se pega al hielo, absorbe el sol y lo derrite.",
                 "Ojo con la laguna: la sostiene un dique de morrena, piedras sueltas. En 1990 un aluvión bajó por el Shullcas y dejó más de 3 000 damnificados." }
         };
 

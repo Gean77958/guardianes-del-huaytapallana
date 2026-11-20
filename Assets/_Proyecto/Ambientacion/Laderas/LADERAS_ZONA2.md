@@ -62,3 +62,5 @@ Si se vuelve a ejecutar **★ Armar Zona 2 completa**, hay que repetir estos men
 
 - Mantener el índice de salud entre escenas (`DontDestroyOnLoad` en `IndiceSalud`, sistema de Carlos).
 - Zona 3 – Glaciar: ver el GDD.
+
+**Diálogo de Rosa sobre el carbono negro (nov. 2026):** el hollín de la quema de pastizales y del parque automotor llega al nevado y acelera el deshielo porque absorbe calor. Fuente: INAIGEM, declaraciones en Panamericana (2024) y Diario Correo sobre el ACR Huaytapallana.
