@@ -659,28 +659,19 @@ namespace Guardianes.Mecanicas
         // ------------------------------------------------------------------ entrada
         bool RecolectorOcupado() => recolector != null && recolector.Indicacion.StartsWith("E ·");
 
-#if ENABLE_INPUT_SYSTEM
-        InputAction accion;
-        InputAction Accion() { if (accion == null && InputSystem.actions != null) accion = InputSystem.actions.FindAction("Player/Interact"); return accion; }
-#endif
-        bool Pulsado()
-        {
-#if ENABLE_INPUT_SYSTEM
-            var a = Accion(); if (a != null && a.WasPressedThisFrame()) return true;
-            var k = Keyboard.current; if (k != null && k.eKey.wasPressedThisFrame) return true;
-            var g = Gamepad.current; if (g != null && g.buttonNorth.wasPressedThisFrame) return true;
-#endif
-            return simularPulsar && !(simularPulsar = false);
-        }
+        bool Pulsado() => Entrada.Interactuar || (simularPulsar && !(simularPulsar = false));
 
-        bool Mantenido()
+        bool Mantenido() => Entrada.InteractuarMantenido || simularMantener;
+
+        /// <summary>Deja la misión terminada sin repetirla (partida guardada con la misión ya resuelta).</summary>
+        public void RestaurarCompleta()
         {
-#if ENABLE_INPUT_SYSTEM
-            var a = Accion(); if (a != null && a.IsPressed()) return true;
-            var k = Keyboard.current; if (k != null && k.eKey.isPressed) return true;
-            var g = Gamepad.current; if (g != null && g.buttonNorth.isPressed) return true;
-#endif
-            return simularMantener;
+            EtapaActual = Etapa.Completa;
+            if (muestras != null) { MuestrasHechas = muestras.Length; foreach (var m in muestras) if (m != null) { m.MarcarHecho(); m.Activo = false; } }
+            if (pistas != null) { PistasHechas = pistas.Length; foreach (var x in pistas) if (x != null) { x.MarcarHecho(); x.Activo = false; } }
+            if (estacionMonitoreo != null) estacionMonitoreo.SetActive(true);
+            if (hud != null) hud.Mostrar(false);
+            if (guia != null && puntoEncuentro != null) guia.transform.SetPositionAndRotation(puntoEncuentro.position, puntoEncuentro.rotation);
         }
 
         // pruebas en Play (desde el editor): simulan E / Y

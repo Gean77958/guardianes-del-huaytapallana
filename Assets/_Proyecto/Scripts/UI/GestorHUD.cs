@@ -42,11 +42,13 @@ namespace Guardianes.UI
     ///   abajo der.   «LLEVAS» solo cuando se carga algo
     /// Con un diálogo o una ventana de misión abierta solo quedan el diálogo y la salud atenuada.
     /// Una sola familia (Inter, vía GestorFuente) y tres tamaños: 30, 22 y 16.
-    /// Por ahora solo se activa en las escenas de prueba de Gean (prefijo «Carlos_»).
+    /// Se activa en las tres zonas del juego y en las escenas de prueba de Gean (prefijo «Carlos_»).
+    /// Columna izquierda: objetivo actual, lista de la misión, checklist de la zona (un momento tras cada cambio
+    /// o con F1) y panel del sector; se apilan sin taparse según lo que esté visible.
     /// </summary>
     public class GestorHUD : MonoBehaviour
     {
-        public static readonly string[] PrefijosEscena = { "Carlos_" };
+        public static readonly string[] PrefijosEscena = { "Carlos_", "Zona" };
         public const float Margen = 32f;
         public const int TGrande = 30, TMedio = 22, TPequeno = 16;
         public const float SegundosControles = 20f, SegundosListaMision = 7f;
@@ -133,7 +135,11 @@ namespace Guardianes.UI
             Meta("controles", controles ? 1f : 0f);
             if (gControlesInterno != null && controles) gControlesInterno.alpha = 1f;   // RecorridoHUD la apaga a los 12 s
             Meta("misionPanel", !d && hayMision && !string.IsNullOrEmpty(estado.Progreso) && (Time.unscaledTime < finLista || f1) ? 1f : 0f);
-            foreach (var k in new[] { "indicacionRecolector", "indicacionMision", "pistaGuia" }) Meta(k, d ? 0f : 1f);
+            foreach (var k in new[] { "indicacionRecolector", "indicacionMision", "indicacionHallazgo", "pistaGuia", "observar", "hallazgoTarjeta" }) Meta(k, d ? 0f : 1f);
+            Meta("sector", d ? 0f : 1f);
+            string firma = FirmaObjetivos();
+            if (firma != firmaObjetivos) { firmaObjetivos = firma; finObjetivos = Time.unscaledTime + SegundosObjetivos; }
+            Meta("objetivosLista", !d && (Time.unscaledTime < finObjetivos || Time.timeSinceLevelLoad < 18f || f1) ? 1f : 0f);
 
             // al abrir un diálogo lo demás se oculta al instante (el diálogo entra deslizándose y no debe cruzarse con
             // nada); el resto de cambios se funden suavemente
@@ -147,10 +153,43 @@ namespace Guardianes.UI
             OcultarNumerosFlotantes();
             ApilarAvisosDeTecla();
             ActualizarObjetivo(hayMision);
+            ApilarColumnaIzquierda();
             ActualizarProgreso();
         }
 
         void Meta(string clave, float a) { if (g.TryGetValue(clave, out var x)) x.meta = a; }
+
+        public const float SegundosObjetivos = 8f;
+        string firmaObjetivos = ""; float finObjetivos;
+        Text[] textosObjetivos;
+
+        /// Cambia cuando la checklist de la zona cambia (se marca algo o cambia el objetivo actual).
+        string FirmaObjetivos()
+        {
+            if (!g.TryGetValue("objetivosLista", out var x) || x.panel == null) return "";
+            if (textosObjetivos == null || textosObjetivos.Length == 0) textosObjetivos = x.panel.GetComponentsInChildren<Text>(true);
+            var sb = new System.Text.StringBuilder();
+            foreach (var t in textosObjetivos) if (t != null && !t.text.Contains(" m.") && !t.text.Contains(" m ")) sb.Append(t.text.Length).Append(t.color.g > 0.8f && t.color.r < 0.6f ? 'v' : '.');
+            return sb.ToString();
+        }
+
+        /// Columna izquierda bajo el objetivo: lista de la misión, su aviso, checklist de la zona y panel del sector.
+        void ApilarColumnaIzquierda()
+        {
+            float y = Margen + (pObjetivo != null ? pObjetivo.sizeDelta.y : 112f) + 12f;
+            foreach (var k in new[] { "misionPanel", "misionToast", "objetivosLista", "sector" })
+            {
+                if (!g.TryGetValue(k, out var x) || x.panel == null) continue;
+                var r = x.panel;
+                var cgp = r.GetComponent<CanvasGroup>();
+                float interna = cgp != null ? cgp.alpha : 1f;
+                float externa = x.envoltura != null ? Mathf.Max(x.envoltura.alpha, x.meta) : 1f;
+                if (interna * externa <= 0.05f || !r.gameObject.activeSelf) continue;
+                r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+                r.anchoredPosition = new Vector2(Margen, -y);
+                y += r.sizeDelta.y + 10f;
+            }
+        }
 
         // ------------------------------------------------------------------ búsqueda y distribución
         void Buscar()
@@ -245,6 +284,14 @@ namespace Guardianes.UI
                 foreach (var t in Textos(r)) t.enabled = false;   // «OBSERVANDO…» repetía la indicación de tecla
             });
 
+            // checklist de la zona (ObjetivosZona) y misiones por sector (HUDSectores): columna izquierda
+            Tomar("objetivosLista", Hijo("Canvas_Objetivos", "Objetivos"), r => { Tamanos(r, 0); textosObjetivos = null; });
+            Tomar("sector", Hijo("Canvas_Sectores", "Panel_Sector"), r => Tamanos(r, 0));
+            Tomar("observar", Hijo("Canvas_Sectores", "Panel_Observar"), null);
+            // hallazgos opcionales: tarjeta a la derecha (bajo la tarjeta de especie) e indicación apilada abajo
+            Tomar("indicacionHallazgo", Hijo("Canvas_Hallazgos", "Indicacion"), null);
+            Tomar("hallazgoTarjeta", Hijo("Canvas_Hallazgos", "Tarjeta"), r => Tamanos(r, 0));
+
             // lista de la misión: bajo el panel de objetivo, solo un momento tras cada avance (o con F1)
             Tomar("misionPanel", Hijo("Canvas_MisionDeshielo", "Panel_Mision"), r =>
             {
@@ -284,7 +331,7 @@ namespace Guardianes.UI
             distribuir?.Invoke(panel);
             x.listo = true;
             g[clave] = x;
-            if (clave.StartsWith("indicacion") || clave == "pistaGuia") avisosTecla.Add(panel);
+            if (clave.StartsWith("indicacion") || clave == "pistaGuia" || clave == "observar") avisosTecla.Add(panel);
         }
 
         /// Indicaciones de tecla (recolector, misión, «T · hablar»): las visibles se apilan sin taparse.
@@ -419,28 +466,21 @@ namespace Guardianes.UI
         }
 
         // ------------------------------------------------------------------ estado del juego
-        static bool DialogoAbierto()
-        {
-            foreach (var d in FindObjectsByType<DialogoGuia>(FindObjectsSortMode.None)) if (d.Hablando) return true;
-            return false;
-        }
+        static bool DialogoAbierto() => DialogoGuia.AlguienHabla;
 
         static bool Cargando() => RecolectorResiduos.Instancia != null && RecolectorResiduos.Instancia.Carga.Count > 0;
 
+        static float proximoEscaneoEstado;
         static IEstadoHUD BuscarEstado()
         {
+            if (MisionDeshielo.Instancia != null) return MisionDeshielo.Instancia;
+            if (Time.unscaledTime < proximoEscaneoEstado) return null;
+            proximoEscaneoEstado = Time.unscaledTime + 5f;   // recorrer todos los componentes es caro: rara vez
             foreach (var m in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)) if (m is IEstadoHUD e) return e;
             return null;
         }
 
-        static bool F1()
-        {
-#if ENABLE_INPUT_SYSTEM
-            var k = Keyboard.current; return k != null && k.f1Key.isPressed;
-#else
-            return Input.GetKey(KeyCode.F1);
-#endif
-        }
+        static bool F1() => Entrada.Ayuda;
 
         // ------------------------------------------------------------------ tipografía: tres tamaños
         /// <summary>30 para títulos y cifras, 22 para texto, 16 para detalles.</summary>

@@ -42,7 +42,17 @@ namespace Guardianes.Audio
         readonly List<AudioSource> pool3D = new List<AudioSource>();
         AudioLowPassFilter[] filtros = new AudioLowPassFilter[2];
         int musicaActiva, ambienteActivo;
-        float[] metaMusica = new float[2], metaAmbiente = new float[2];
+        float[] metaMusica = new float[2], metaAmbiente = new float[2], nivelMusica = new float[2];
+        float duck = 1f;
+
+        /// <summary>Baja la música un momento (eventos, desprendimientos, truenos). nivel 0–1 = volumen al que baja.</summary>
+        public static void Atenuar(float nivel, float segundos)
+        {
+            if (Instancia == null) return;
+            Instancia.atenuarNivel = Mathf.Min(Instancia.atenuarHasta > Time.unscaledTime ? Instancia.atenuarNivel : 1f, nivel);
+            Instancia.atenuarHasta = Mathf.Max(Instancia.atenuarHasta, Time.unscaledTime + segundos);
+        }
+        float atenuarNivel = 1f, atenuarHasta;
         bool tocandoFinal;
 
         // observadores
@@ -137,7 +147,7 @@ namespace Guardianes.Audio
             if (c == null) return;
             musicaActiva = 1 - musicaActiva;
             var s = musica[musicaActiva];
-            s.clip = c; s.loop = bucle; s.volume = 0f; s.time = 0f; s.Play();
+            s.clip = c; s.loop = bucle; s.volume = 0f; s.time = 0f; s.Play(); nivelMusica[musicaActiva] = 0f;
             metaMusica[musicaActiva] = 1f;
         }
 
@@ -188,7 +198,22 @@ namespace Guardianes.Audio
         public static void SfxEn(string nombre, Vector3 posicion, float volumen = 1f, float distanciaMax = 250f)
         {
             if (Instancia == null) return;
-            var c = Clip(nombre); if (c == null) return;
+            SfxClipEn(Clip(nombre), posicion, volumen, distanciaMax);
+        }
+
+        /// <summary>Efecto 2D a partir de un clip (sonidos generados por código).</summary>
+        public static void SfxClip(AudioClip c, float volumen = 1f, float tono = 1f)
+        {
+            if (Instancia == null || c == null) return;
+            var s = Instancia.ui;
+            s.pitch = tono;
+            s.PlayOneShot(c, volumen * VolEfectos);
+        }
+
+        /// <summary>Efecto en el mundo a partir de un clip (sonidos generados por código).</summary>
+        public static void SfxClipEn(AudioClip c, Vector3 posicion, float volumen = 1f, float distanciaMax = 250f)
+        {
+            if (Instancia == null || c == null) return;
             AudioSource libre = null;
             foreach (var p in Instancia.pool3D) if (!p.isPlaying) { libre = p; break; }
             if (libre == null)
@@ -212,12 +237,17 @@ namespace Guardianes.Audio
         {
             float dt = Time.unscaledDeltaTime;
             bool pausa = Time.timeScale <= 0.0001f;
-            float duck = pausa ? 0.45f : 1f;
+            // la música baja en la pausa, mientras habla un guía o hay una ventana de misión, y en los eventos
+            bool dialogo = Guardianes.UI.GestorHUD.Instancia != null && Guardianes.UI.GestorHUD.Instancia.ModoDialogo;
+            float metaDuck = pausa ? 0.45f : dialogo ? 0.55f : 1f;
+            if (Time.unscaledTime < atenuarHasta) metaDuck = Mathf.Min(metaDuck, atenuarNivel);
+            duck = Mathf.MoveTowards(duck, metaDuck, dt * 0.8f);
             for (int i = 0; i < 2; i++)
             {
-                float vm = metaMusica[i] * VolMusica * duck;
-                musica[i].volume = Mathf.MoveTowards(musica[i].volume, vm, dt / 2.2f);
-                if (metaMusica[i] <= 0f && musica[i].volume <= 0.001f && musica[i].isPlaying) musica[i].Stop();
+                // fundido cruzado de potencia constante: la que entra sube como seno, la que sale baja como coseno
+                nivelMusica[i] = Mathf.MoveTowards(nivelMusica[i], metaMusica[i], dt / 3.2f);
+                musica[i].volume = Mathf.Sin(nivelMusica[i] * Mathf.PI * 0.5f) * VolMusica * duck;
+                if (metaMusica[i] <= 0f && nivelMusica[i] <= 0.001f && musica[i].isPlaying) musica[i].Stop();
                 filtros[i].cutoffFrequency = Mathf.MoveTowards(filtros[i].cutoffFrequency, pausa ? 900f : 22000f, dt * 40000f);
                 float va = metaAmbiente[i] * VolAmbiente * (pausa ? 0.3f : 1f);
                 ambiente[i].volume = Mathf.MoveTowards(ambiente[i].volume, va, dt / 2.5f);

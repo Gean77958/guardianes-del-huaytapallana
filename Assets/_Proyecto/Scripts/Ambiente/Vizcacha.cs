@@ -20,6 +20,18 @@ namespace Guardianes.Ambiente
         float t0, fase;
         static Transform jugador;
 
+        // colonia: el silbido de una pone alertas a las vecinas; si el Guardián corre cerca, huyen antes
+        public static readonly System.Collections.Generic.List<Vizcacha> Todas = new System.Collections.Generic.List<Vizcacha>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ReiniciarLista() => Todas.Clear();
+        void OnEnable() { if (!Todas.Contains(this)) Todas.Add(this); }
+        void OnDisable() { Todas.Remove(this); }
+        float alarmaHasta, acicalar;
+        Guardianes.Jugador.GuardianJugador guardian;
+
+        /// <summary>Una vecina silbó: se pone alerta unos segundos aunque el Guardián esté más lejos.</summary>
+        public void OirAlarma() { if (estado == Estado.Sentada || estado == Estado.Alerta) { alarmaHasta = Time.time + Random.Range(5f, 8f); silbo = true; } }
+
         void Start()
         {
             hogar = transform.position; giroHogar = transform.rotation;
@@ -37,6 +49,8 @@ namespace Guardianes.Ambiente
                 if (j != null) jugador = j.transform; else return;
             }
             float dt = Time.deltaTime;
+            if (guardian == null) guardian = jugador.GetComponent<Guardianes.Jugador.GuardianJugador>();
+            bool corre = guardian != null && guardian.Corriendo;
             var aJ = transform.position - jugador.position; aJ.y = 0f;
             float d = aJ.magnitude;
             float desdeHogar = Vector3.Distance(new Vector3(jugador.position.x, 0, jugador.position.z), new Vector3(hogar.x, 0, hogar.z));
@@ -45,7 +59,7 @@ namespace Guardianes.Ambiente
             {
                 case Estado.Sentada:
                 case Estado.Alerta:
-                    estado = d < distAlerta ? Estado.Alerta : Estado.Sentada;
+                    estado = d < distAlerta || Time.time < alarmaHasta ? Estado.Alerta : Estado.Sentada;
                     if (estado == Estado.Alerta)
                     {
                         var mirar = -aJ; if (mirar.sqrMagnitude > 0.01f)
@@ -54,7 +68,7 @@ namespace Guardianes.Ambiente
                     else transform.rotation = Quaternion.Slerp(transform.rotation, giroHogar, 1.5f * dt);
                     if (estado == Estado.Alerta && !silbo) { silbo = true; Silbar(); }
                     if (estado == Estado.Sentada && d > distAlerta + 5f) silbo = false;
-                    if (d < distHuida)
+                    if (d < distHuida || (corre && d < distAlerta * 0.8f))
                     {
                         estado = Estado.Huye; t0 = Time.time;
                         var dir = aJ.sqrMagnitude > 0.01f ? aJ.normalized : transform.forward;
@@ -104,10 +118,14 @@ namespace Guardianes.Ambiente
                 cuerpo.localRotation = Quaternion.Slerp(cuerpo.localRotation, Quaternion.Euler(-35f * erguir, 0, 0), 6f * dt);
                 cuerpo.localScale = Vector3.one * (1f + 0.025f * Mathf.Sin(fase * 3f));   // respira
             }
+            // acicalarse de vez en cuando cuando está tranquila
+            if (!alerta && estado == Estado.Sentada && acicalar <= 0f && Random.value < dt * 0.06f) acicalar = 1.6f;
+            if (acicalar > 0f) acicalar -= dt;
+            float aci = acicalar > 0f && !alerta ? Mathf.Sin(Mathf.Clamp01(acicalar / 1.6f) * Mathf.PI) : 0f;
             if (cabeza != null)
             {
                 float giro = alerta ? 0f : Mathf.Sin(fase * 0.6f) * 35f * Mathf.Clamp01(Mathf.Sin(fase * 0.23f) * 2f);
-                cabeza.localRotation = Quaternion.Euler(0, giro, 0);
+                cabeza.localRotation = Quaternion.Euler(28f * aci + Mathf.Sin(fase * 14f) * 6f * aci, giro * (1f - aci), 18f * aci);
             }
             float oreja = alerta ? 0f : Mathf.Max(0f, Mathf.Sin(fase * 1.7f) - 0.85f) * 120f;
             if (orejaI != null) orejaI.localRotation = Quaternion.Euler(-oreja, 0, -12f);
@@ -122,6 +140,8 @@ namespace Guardianes.Ambiente
 
         void Silbar()
         {
+            foreach (var v in Todas)
+                if (v != this && (v.transform.position - transform.position).sqrMagnitude < 28f * 28f) v.OirAlarma();
             if (clipSilbido == null) clipSilbido = CrearSilbido();
             if (fuente == null)
             {

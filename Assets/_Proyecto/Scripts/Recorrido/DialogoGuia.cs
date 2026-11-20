@@ -33,8 +33,20 @@ namespace Guardianes.Recorrido
         public bool Escribiendo { get; private set; }
 
         static DialogoGuia activo;
+        /// <summary>Guías de la escena (sin buscarlos cada frame).</summary>
+        public static readonly System.Collections.Generic.List<DialogoGuia> Todos = new System.Collections.Generic.List<DialogoGuia>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ReiniciarLista() { Todos.Clear(); activo = null; }
+        void OnEnable() { if (!Todos.Contains(this)) Todos.Add(this); }
+        void OnDisable() { Todos.Remove(this); if (activo == this) activo = null; }
+        /// <summary>Hay un guía hablando ahora mismo.</summary>
+        public static bool AlguienHabla => activo != null && activo.hablando;
         bool yaHablo, hablando;
         int idx, letrasPrevias; float t0;
+        string[] actuales;
+
+        /// <summary>Da por hecha la primera conversación (partida guardada).</summary>
+        public void MarcarHablado() { yaHablo = true; }
         GuardianJugador jugador;
         Camera camRetrato; RenderTexture rt;
         GameObject ui; Text tNombre, tRol, tTexto, tAyuda, tPista; CanvasGroup gPista;
@@ -69,10 +81,10 @@ namespace Guardianes.Recorrido
             var dir = jugador.transform.position - transform.position; dir.y = 0;
             if (dir.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Time.deltaTime * 5f);
 
-            string linea = lineas[idx];
+            string linea = actuales[idx];
             int n = Mathf.Min(linea.Length, Mathf.FloorToInt((Time.time - t0) * letrasPorSegundo));
             tTexto.text = linea.Substring(0, n);
-            tAyuda.text = n < linea.Length ? "" : (idx < lineas.Length - 1 ? "Enter / clic  →" : "Enter / clic: terminar");
+            tAyuda.text = n < linea.Length ? "" : (idx < actuales.Length - 1 ? (Mando.Conectado ? "A  →" : "Enter / clic  →") : (Mando.Conectado ? "A: terminar" : "Enter / clic: terminar"));
             Escribiendo = n < linea.Length;
             // "voz": un sonido corto cada dos letras, con el tono propio del guía
             if (n > letrasPrevias && n % 2 == 0 && n <= linea.Length && !char.IsWhiteSpace(linea[n - 1]))
@@ -82,7 +94,7 @@ namespace Guardianes.Recorrido
             if (PresionoAvanzar() && Time.time - t0 > 0.15f)
             {
                 if (n < linea.Length) t0 = -999f;          // mostrar la línea completa
-                else if (idx < lineas.Length - 1) { idx++; t0 = Time.time; letrasPrevias = 0; Guardianes.Audio.GestorAudio.Sfx("dialogo_avanzar", 0.6f); }
+                else if (idx < actuales.Length - 1) { idx++; t0 = Time.time; letrasPrevias = 0; Guardianes.Audio.GestorAudio.Sfx("dialogo_avanzar", 0.6f); }
                 else Terminar();
             }
             if (!cerca && d2 > radio * radio * 4f) Terminar();
@@ -91,6 +103,9 @@ namespace Guardianes.Recorrido
         void Empezar()
         {
             if (lineas == null || lineas.Length == 0) return;
+            // la primera vez cuenta su historia; después responde según cómo va la partida
+            actuales = yaHablo ? DialogoProgreso.Lineas(this) : lineas;
+            if (actuales == null || actuales.Length == 0) actuales = lineas;
             activo = this; hablando = true; yaHablo = true; idx = 0; t0 = Time.time; letrasPrevias = 0;
             jugador.puedeMoverse = false;
             ui.SetActive(true);
@@ -117,25 +132,9 @@ namespace Guardianes.Recorrido
             return 1f;
         }
 
-        static bool PresionoAvanzar()
-        {
-#if ENABLE_INPUT_SYSTEM
-            var k = Keyboard.current; var m = Mouse.current;
-            return (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame))
-                || (m != null && m.leftButton.wasPressedThisFrame) || Guardianes.Jugador.Mando.Avanzar;
-#else
-            return Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space);
-#endif
-        }
+        static bool PresionoAvanzar() => Entrada.Avanzar;
 
-        static bool PresionoHablar()
-        {
-#if ENABLE_INPUT_SYSTEM
-            var k = Keyboard.current; return (k != null && k.tKey.wasPressedThisFrame) || Guardianes.Jugador.Mando.Hablar;
-#else
-            return Input.GetKeyDown(KeyCode.T);
-#endif
-        }
+        static bool PresionoHablar() => Entrada.Hablar;
 
         // ------------------------------------------------------------------ UI (por código)
         void ConstruirUI()
@@ -182,7 +181,7 @@ namespace Guardianes.Recorrido
             var pp = Rect(cvP.transform, "Pista", new Vector2(0.5f, 0), new Vector2(0, 320), new Vector2(460, 54));
             pp.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.55f);
             gPista = pp.gameObject.AddComponent<CanvasGroup>(); gPista.alpha = 0;
-            tPista = Texto(pp, "T  ·  hablar con " + nombre, 24, FontStyle.Bold, Color.white, new Vector2(0, 0), new Vector2(460, 54), fuente);
+            tPista = Texto(pp, (Mando.Conectado ? "X" : "T") + "  ·  hablar con " + nombre, 24, FontStyle.Bold, Color.white, new Vector2(0, 0), new Vector2(460, 54), fuente);
             tPista.alignment = TextAnchor.MiddleCenter;
             var rp = (RectTransform)tPista.transform; rp.anchorMin = rp.anchorMax = rp.pivot = new Vector2(0, 1); rp.anchoredPosition = Vector2.zero;
         }

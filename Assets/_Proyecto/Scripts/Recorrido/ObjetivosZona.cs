@@ -48,27 +48,30 @@ namespace Guardianes.Recorrido
             fuente = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             string guia = guias.Length > 0 && !string.IsNullOrEmpty(guias[0].nombre) ? guias[0].nombre : "el guía";
-            if (guias.Length > 0) Agregar("Habla con " + guia, "");
-            Agregar("Descubre los lugares", "");
-            Agregar("Limpia el camino", "", true);
-            Agregar("Responde el Reto ODS", "Aparece al llegar al portal con todos los lugares descubiertos.");
-            Agregar(mirador != null ? "Llega al mirador del apu" : "Cruza el portal de piedra", "");
+            if (guias.Length > 0) oGuia = Agregar("Habla con " + guia, "");
+            oLugares = Agregar("Descubre los lugares", "");
+            if (FindFirstObjectByType<MisionDeshielo>() != null)
+                oDeshielo = Agregar("Resuelve «El secreto del deshielo»", "");
+            oResiduos = Agregar("Limpia el camino", "", true);
+            if (FindFirstObjectByType<SectoresZona>() != null) oSectores = Agregar("Restaura los sectores", "", true);
+            oReto = Agregar("Responde el Reto ODS", "Aparece al llegar al portal con todos los lugares descubiertos.");
+            oMeta = Agregar(mirador != null ? "Llega al mirador del apu" : "Cruza el portal de piedra", "");
             Construir();
         }
 
-        void Agregar(string texto, string pista, bool opcional = false)
+        Objetivo oGuia, oLugares, oDeshielo, oResiduos, oSectores, oReto, oMeta;
+
+        Objetivo Agregar(string texto, string pista, bool opcional = false)
         {
-            objetivos.Add(new Objetivo { texto = texto, pista = pista, opcional = opcional });
+            var o = new Objetivo { texto = texto, pista = pista, opcional = opcional };
+            objetivos.Add(o);
+            return o;
         }
 
         void Update()
         {
             // mostrar / ocultar
-            bool alternar = false;
-#if ENABLE_INPUT_SYSTEM
-            var k = Keyboard.current;
-            alternar = k != null && k.oKey.wasPressedThisFrame;
-#endif
+            bool alternar = Entrada.Objetivos;
             if (alternar && Time.timeScale > 0f)
             {
                 visible = !visible;
@@ -95,12 +98,10 @@ namespace Guardianes.Recorrido
             var rec = RecolectorResiduos.Instancia;
             bool mando = Mando.Conectado;
             finalAbierto = mirador != null && GameObject.Find("UI_Final") != null;
-            int i = 0;
-
             // 1. guía
-            if (guias.Length > 0)
+            if (oGuia != null)
             {
-                var o = objetivos[i++];
+                var o = oGuia;
                 bool hablo = false; foreach (var g in guias) if (g != null && g.YaHablo) hablo = true;
                 o.hecho = hablo;
                 o.pista = "Acércate a " + (guias[0] != null ? guias[0].nombre : "él") + ": empieza a hablar solo.";
@@ -108,16 +109,28 @@ namespace Guardianes.Recorrido
 
             // 2. lugares
             {
-                var o = objetivos[i++];
+                var o = oLugares;
                 int vistos = hud != null ? hud.Vistos : 0, total = hud != null ? hud.Total : 0;
                 o.texto = "Descubre los lugares  " + vistos + " / " + total;
                 o.hecho = total > 0 && vistos >= total;
                 o.pista = "Sigue la flecha de PRÓXIMO LUGAR" + (mando ? " (cruceta ↑ abre el minimapa)." : " (M abre el minimapa).");
             }
 
+            // misión de la zona (Laderas)
+            if (oDeshielo != null)
+            {
+                var m = MisionDeshielo.Instancia;
+                oDeshielo.hecho = m == null || m.EtapaActual == MisionDeshielo.Etapa.Completa;
+                if (m != null && !oDeshielo.hecho)
+                {
+                    oDeshielo.texto = "Resuelve «El secreto del deshielo»  " + m.Hallazgos + " / " + m.TotalHallazgos;
+                    oDeshielo.pista = string.IsNullOrEmpty(m.Objetivo) ? "Habla con la guía para empezar la investigación." : m.Objetivo + ".";
+                }
+            }
+
             // 3. residuos (opcional para avanzar, pero sube el índice del apu)
             {
-                var o = objetivos[i++];
+                var o = oResiduos;
                 int quedan = Residuo.Activos.Count;
                 int cargando = rec != null ? rec.Carga.Count : 0;
                 if (totalResiduos < 0 && Time.timeSinceLevelLoad > 0.5f) totalResiduos = quedan + cargando;
@@ -131,15 +144,32 @@ namespace Guardianes.Recorrido
                     : "Pulsa " + tecla + " junto a la basura para recogerla. Bien clasificada, sube el índice del apu.";
             }
 
+            // sectores (opcional: cada uno sube el índice)
+            if (oSectores != null)
+            {
+                var sz = SectoresZona.Instancia;
+                if (sz != null && sz.sectores != null && sz.sectores.Length > 0)
+                {
+                    oSectores.texto = "Restaura los sectores  " + sz.Completos + " / " + sz.sectores.Length;
+                    oSectores.hecho = sz.Completos >= sz.sectores.Length;
+                    var s0 = sz.Actual;
+                    oSectores.pista = s0 != null && !s0.completo
+                        ? "Sector " + s0.nombre + ": lugares " + s0.HitosVistos + "/" + s0.HitosTotal + ", residuos " + s0.ResiduosBien + "/" + s0.ResiduosTotal +
+                          (s0.especie != EspecieSector.Ninguna ? ", " + SectoresZona.Nombre(s0.especie).ToLowerInvariant() + (s0.especieVista ? " ✓" : "") : "") + "."
+                        : "Cada sector restaurado suma 5 al índice del apu.";
+                }
+                else { oSectores.hecho = true; oSectores.texto = "Restaura los sectores"; }
+            }
+
             // 4. Reto ODS
             {
-                var o = objetivos[i++];
+                var o = oReto;
                 o.hecho = Guardianes.UI.RetoODS.Completado(Guardianes.UI.RetoODS.ZonaActual());
             }
 
             // 5. salida o mirador
             {
-                var o = objetivos[i++];
+                var o = oMeta;
                 o.hecho = mirador != null ? finalAbierto : ContinuidadPartida.ZonasCompletas > zonasAlEmpezar;
                 Transform meta = mirador != null ? mirador.transform : (salida != null ? salida.transform : null);
                 var j = RecorridoHUD.Jugador;
@@ -163,7 +193,7 @@ namespace Guardianes.Recorrido
             }
 
             // pista: la del objetivo actual; si lleva residuos, primero esa
-            var res = objetivos[guias.Length > 0 ? 2 : 1];
+            var res = oResiduos;
             var conPista = rec != null && rec.Carga.Count > 0 && !res.hecho ? res : actual;
             tPista.text = conPista != null ? conPista.pista : "Zona completa. ¡Bien hecho, Guardián!";
 

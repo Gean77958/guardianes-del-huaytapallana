@@ -85,10 +85,7 @@ namespace Guardianes.UI
         void Update()
         {
             if (Time.unscaledTime >= proximoGuardado) { proximoGuardado = Time.unscaledTime + 0.5f; GuardarActual(); }
-#if ENABLE_INPUT_SYSTEM
-            var k = Keyboard.current;
-            if (((k != null && k.jKey.wasPressedThisFrame) || Guardianes.Jugador.Mando.Bitacora) && !PanelAjustes.EstaAbierto && Time.timeScale > 0f) Alternar();
-#endif
+            if (Guardianes.Jugador.Entrada.Bitacora && !PanelAjustes.EstaAbierto && Time.timeScale > 0f) Alternar();
         }
 
         /// <summary>Copia los lugares descubiertos de la escena actual a la memoria de la partida.</summary>

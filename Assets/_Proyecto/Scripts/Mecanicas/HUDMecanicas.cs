@@ -91,10 +91,7 @@ namespace Guardianes.Mecanicas
         // ------------------------------------------------------------------ cada frame
         void Update()
         {
-#if ENABLE_INPUT_SYSTEM
-            var k = Keyboard.current;
-            if ((k != null && k.tabKey.wasPressedThisFrame) || Guardianes.Jugador.Mando.KPIs) verKPIs = !verKPIs;
-#endif
+            if (Guardianes.Jugador.Entrada.KPIs) verKPIs = !verKPIs;
             if (indice == null) indice = IndiceSalud.Instancia;
             if (indice != null)
             {

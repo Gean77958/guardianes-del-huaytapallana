@@ -34,7 +34,7 @@ namespace Guardianes.Recorrido
             if (anillo != null)
             {
                 anillo.Rotate(0f, 40f * Time.deltaTime, 0f, Space.World);
-                bool listo = PuedePasar(out _);
+                bool listo = PuedePasar(out _) && !MisionPendiente(out _);
                 anillo.localScale = Vector3.Lerp(anillo.localScale, Vector3.one * (listo ? 1f + Mathf.Sin(Time.time * 3f) * 0.06f : 0.6f), Time.deltaTime * 4f);
             }
 
@@ -50,6 +50,12 @@ namespace Guardianes.Recorrido
             var hud = RecorridoHUD.Instancia;
             if (PuedePasar(out int faltan))
             {
+                // misión de la zona (Laderas: «El secreto del deshielo») antes de subir
+                if (MisionPendiente(out string mision))
+                {
+                    if (Time.time > proximoAviso && hud != null) { proximoAviso = Time.time + 6f; hud.MostrarAviso(mision, 5f); }
+                    return;
+                }
                 // antes de subir: Reto ODS de la zona (una sola vez por partida)
                 string z = Guardianes.UI.RetoODS.ZonaActual();
                 if (!Guardianes.UI.RetoODS.Completado(z))
@@ -66,6 +72,18 @@ namespace Guardianes.Recorrido
                 proximoAviso = Time.time + 6f;
                 if (hud != null) hud.MostrarAviso("Aún te faltan " + faltan + (faltan == 1 ? " lugar" : " lugares") + " por descubrir antes de seguir.", 4f);
             }
+        }
+
+        /// <summary>La misión principal de la zona sigue abierta (hoy solo la del deshielo en Laderas).</summary>
+        public static bool MisionPendiente(out string texto)
+        {
+            texto = "";
+            var m = Guardianes.Mecanicas.MisionDeshielo.Instancia;
+            if (m == null || m.EtapaActual == Guardianes.Mecanicas.MisionDeshielo.Etapa.Completa) return false;
+            texto = m.EtapaActual == Guardianes.Mecanicas.MisionDeshielo.Etapa.Conclusion
+                ? "Antes de subir al glaciar, presenta tus conclusiones del deshielo a la guía."
+                : "Antes de subir al glaciar, resuelve «El secreto del deshielo»: " + m.Hallazgos + " / " + m.TotalHallazgos + " hallazgos.";
+            return true;
         }
 
         void Cargar()

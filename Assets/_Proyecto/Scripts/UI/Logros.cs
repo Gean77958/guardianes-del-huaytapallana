@@ -27,6 +27,8 @@ namespace Guardianes.UI
             new Logro { id = "reto",         nombre = "Sabes del ODS",       descripcion = "Respondiste bien todas las preguntas del Reto ODS de las tres zonas." },
             new Logro { id = "apu",          nombre = "El apu respira",      descripcion = "Terminaste el juego con el índice de salud en 80 o más." },
             new Logro { id = "experto",      nombre = "Guardián experto",    descripcion = "Terminaste el juego en dificultad Experto." },
+            new Logro { id = "explorador",   nombre = "Explorador del apu",  descripcion = "Encontraste todos los hallazgos y el mirador de una zona." },
+            new Logro { id = "sectores",     nombre = "Restaurador",         descripcion = "Restauraste todos los sectores de una zona." },
         };
 
         public static bool Tiene(string id) => PlayerPrefs.GetInt("logro_" + id, 0) == 1;
@@ -118,6 +120,8 @@ namespace Guardianes.UI
             if (GuiaEspecies.Total > 0 && GuiaEspecies.Registradas >= GuiaEspecies.Total) Desbloquear("especies");
             ContinuidadPartida.Totales(out _, out int bien, out int mal);
             if (bien >= 10 && mal == 0) Desbloquear("clasificador");
+            var sz = Guardianes.Mecanicas.SectoresZona.Instancia;
+            if (sz != null && sz.sectores != null && sz.sectores.Length > 0 && sz.Completos >= sz.sectores.Length) Desbloquear("sectores");
             if (RetoODS.Completado("Puna") && RetoODS.Completado("Laderas") && RetoODS.Completado("Glaciar")
                 && RetoODS.Respondidas > 0 && RetoODS.Aciertos == RetoODS.Respondidas) Desbloquear("reto");
         }
@@ -169,10 +173,12 @@ namespace Guardianes.UI
             for (int i = 0; i < Todos.Length; i++)
             {
                 var l = Todos[i]; bool si = Tiene(l.id);
-                var fila = Caja(p, new Vector2(0.5f, 1f), new Vector2(0, -140 - i * 74), new Vector2(900, 66), new Color(1, 1, 1, si ? 0.08f : 0.03f));
-                Texto(fila, "★", 40, false, si ? Oro : new Color(1, 1, 1, 0.18f), new Vector2(10, -4), new Vector2(60, 58), TextAnchor.MiddleCenter);
-                Texto(fila, l.nombre, 24, true, si ? Color.white : new Color(1, 1, 1, 0.45f), new Vector2(84, -6), new Vector2(800, 30), TextAnchor.UpperLeft);
-                Texto(fila, l.descripcion, 18, false, new Color(1, 1, 1, si ? 0.8f : 0.4f), new Vector2(84, -36), new Vector2(800, 26), TextAnchor.UpperLeft);
+                int filas = (Todos.Length + 1) / 2;
+                float x = i < filas ? -232f : 232f; int f = i % filas;
+                var fila = Caja(p, new Vector2(0.5f, 1f), new Vector2(x, -140 - f * 112), new Vector2(448, 102), new Color(1, 1, 1, si ? 0.08f : 0.03f));
+                Texto(fila, "★", 40, false, si ? Oro : new Color(1, 1, 1, 0.18f), new Vector2(8, -20), new Vector2(56, 58), TextAnchor.MiddleCenter);
+                Texto(fila, l.nombre, 23, true, si ? Color.white : new Color(1, 1, 1, 0.45f), new Vector2(72, -8), new Vector2(366, 30), TextAnchor.UpperLeft);
+                Texto(fila, l.descripcion, 17, false, new Color(1, 1, 1, si ? 0.8f : 0.4f), new Vector2(72, -40), new Vector2(366, 58), TextAnchor.UpperLeft);
             }
 
             var b = new GameObject("Boton_VOLVER", typeof(RectTransform), typeof(Image), typeof(Button));

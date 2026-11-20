@@ -42,7 +42,6 @@ namespace Guardianes.Mecanicas
 
         Transform jugador;
 #if ENABLE_INPUT_SYSTEM
-        InputAction interact, anterior, siguiente;
 #endif
 
         void Awake()
@@ -56,17 +55,6 @@ namespace Guardianes.Mecanicas
         void Start()
         {
             BuscarJugador();
-#if ENABLE_INPUT_SYSTEM
-            // acciones de todo el proyecto (InputSystem_Actions)
-            var acciones = InputSystem.actions;
-            if (acciones != null)
-            {
-                interact = Activar(acciones.FindAction("Player/Interact"));
-                anterior = Activar(acciones.FindAction("Player/Previous"));
-                siguiente = Activar(acciones.FindAction("Player/Next"));
-            }
-            if (interact == null) Debug.LogWarning("[Recolector] No se encontró la acción Player/Interact; se usa la tecla E.");
-#endif
         }
 
         void BuscarJugador()
@@ -170,6 +158,15 @@ namespace Guardianes.Mecanicas
             return true;
         }
 
+        /// <summary>Vuelve a llenar la mochila con lo que llevaba (partida guardada).</summary>
+        public void RestaurarCarga(IEnumerable<TipoResiduo> tipos)
+        {
+            carga.Clear(); origen.Clear();
+            foreach (var t in tipos) if (t != null && carga.Count < capacidad) { carga.Add(t); origen.Add(null); }
+            Seleccion = Mathf.Clamp(Seleccion, 0, Mathf.Max(0, carga.Count - 1));
+            OnCargaCambio?.Invoke();
+        }
+
         void Recoger(Residuo r)
         {
             carga.Add(r.tipo);
@@ -230,28 +227,7 @@ namespace Guardianes.Mecanicas
 
         enum Accion { Interact, Anterior, Siguiente }
 
-        bool Pulsado(Accion a)
-        {
-#if ENABLE_INPUT_SYSTEM
-            var accion = a == Accion.Interact ? interact : a == Accion.Anterior ? anterior : siguiente;
-            // Interact tiene la interacción "Hold": WasPressedThisFrame responde al presionar, sin esperar.
-            if (accion != null) return accion.WasPressedThisFrame();
-            var k = Keyboard.current;
-            if (k == null) return false;
-            return a == Accion.Interact ? k.eKey.wasPressedThisFrame
-                 : a == Accion.Anterior ? k.digit1Key.wasPressedThisFrame
-                 : k.digit2Key.wasPressedThisFrame;
-#else
-            return false;
-#endif
-        }
-
-#if ENABLE_INPUT_SYSTEM
-        static InputAction Activar(InputAction a)
-        {
-            if (a != null && !a.enabled) a.Enable();
-            return a;
-        }
-#endif
+        static bool Pulsado(Accion a) =>
+            a == Accion.Interact ? Entrada.Interactuar : a == Accion.Anterior ? Entrada.Anterior : Entrada.Siguiente;
     }
 }

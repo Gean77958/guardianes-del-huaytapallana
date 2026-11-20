@@ -1,23 +1,59 @@
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 namespace Guardianes.Jugador
 {
-    /// <summary>Cámara que sigue al Guardián. Mouse para mirar, rueda para acercar, Esc suelta el cursor, clic lo vuelve a tomar.</summary>
+    /// <summary>
+    /// Cámara en tercera persona con suavizado cinematográfico. Mouse / stick derecho para mirar, rueda / LB-RB para
+    /// acercar, Esc suelta el cursor y un clic lo vuelve a tomar.
+    /// No atraviesa nada: hace un barrido esférico contra todo lo sólido de la escena y, además, contra cajas
+    /// invisibles que <see cref="OclusoresCamara"/> pone a rocas, seracs, árboles y objetos sin collider propio.
+    /// Se acerca rápido cuando algo se interpone y vuelve a su distancia despacio.
+    /// Al correr abre un poco el campo de visión y acompaña el paso; al saltar se retrasa y al aterrizar se sacude.
+    /// </summary>
     public class CamaraTerceraPersona : MonoBehaviour
     {
         public Transform objetivo;
         public float distancia = 5.5f, altura = 1.6f, sensibilidad = 0.12f;
         public float yaw, pitch = 12f;
+
+        [Header("Suavizado")]
+        public float suavizadoGiro = 0.06f;
+        public float suavizadoSeguir = 0.08f, suavizadoVertical = 0.16f;
+        [Header("Colisión")]
+        public float radioColision = 0.32f;
+        public float distanciaMinima = 1.1f;
+        public float velocidadAlejar = 3f;
+        [Header("Sensaciones")]
+        public float fovBase = 60f, fovCorrer = 67f;
+        public float bobVertical = 0.045f, bobLateral = 0.025f;
+
         static int ignorar;
+        static float sacudida;
+        float yawS, pitchS, velYaw, velPitch, distActual, fovVel;
+        Vector3 focoS, velFoco; float velFocoY;
+        GuardianJugador guardian;
+        Camera cam;
+        int mascara;
+        bool iniciada;
+
+        /// <summary>Sacude la cámara (aterrizajes, desprendimientos, truenos…). Intensidad 0–1.</summary>
+        public static void Sacudir(float intensidad) => sacudida = Mathf.Max(sacudida, Mathf.Clamp01(intensidad));
 
         void Start()
         {
+            cam = GetComponent<Camera>();
             if (objetivo != null && Mathf.Approximately(yaw, 0f)) yaw = objetivo.eulerAngles.y;
+            if (objetivo != null) guardian = objetivo.GetComponent<GuardianJugador>();
+            if (guardian != null) guardian.OnAterrizaje += AlAterrizar;
+            if (cam != null) fovBase = cam.fieldOfView > 1f ? cam.fieldOfView : fovBase;
+            fovCorrer = fovBase + 7f;
+            mascara = ~(1 << 2);   // todo menos Ignore Raycast
             Bloquear(true);
         }
+
+        void OnDestroy() { if (guardian != null) guardian.OnAterrizaje -= AlAterrizar; }
+
+        void AlAterrizar(float intensidad) => Sacudir(0.15f + intensidad * 0.6f);
 
         static void Bloquear(bool b)
         {
@@ -29,37 +65,100 @@ namespace Guardianes.Jugador
         void LateUpdate()
         {
             if (objetivo == null) return;
-#if ENABLE_INPUT_SYSTEM
-            var m = Mouse.current; var k = Keyboard.current;
-            if (k != null && k.escapeKey.wasPressedThisFrame) Bloquear(false);
-            if (m != null && m.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) Bloquear(true);
-            if (m != null && Cursor.lockState == CursorLockMode.Locked)
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+
+            if (Entrada.Pausa) Bloquear(false);
+            if (Entrada.TomarCursor && Cursor.lockState != CursorLockMode.Locked && Time.timeScale > 0f) Bloquear(true);
+            if (Cursor.lockState == CursorLockMode.Locked)
             {
-                var d = m.delta.ReadValue();
+                var d = Entrada.MirarRaton;
                 if (ignorar > 0) { ignorar--; d = Vector2.zero; }
                 if (d.sqrMagnitude > 250f * 250f) d = Vector2.zero;
                 yaw += d.x * sensibilidad;
-                pitch = Mathf.Clamp(pitch - d.y * sensibilidad, -15f, 45f);
+                pitch = Mathf.Clamp(pitch - d.y * sensibilidad, -15f, 50f);
+                distancia = Mathf.Clamp(distancia - Entrada.ZoomRueda * 0.004f, 2.5f, 10f);
             }
-            if (m != null) distancia = Mathf.Clamp(distancia - m.scroll.ReadValue().y * 0.004f, 2.5f, 10f);
-#endif
-            var rs = Mando.Mirar;
-            if (rs.sqrMagnitude > 0f && Time.timeScale > 0f)
+            var rs = Entrada.MirarStick;
+            if (rs.sqrMagnitude > 0f)
             {
-                yaw += rs.x * 150f * Time.unscaledDeltaTime;
-                pitch = Mathf.Clamp(pitch - rs.y * 90f * Time.unscaledDeltaTime, -15f, 45f);
+                yaw += rs.x * 150f * dt;
+                pitch = Mathf.Clamp(pitch - rs.y * 90f * dt, -15f, 50f);
             }
-            float zm = Mando.Zoom;
-            if (zm != 0f) distancia = Mathf.Clamp(distancia - zm * 5f * Time.unscaledDeltaTime, 2.5f, 10f);
-            Vector3 foco = objetivo.position + Vector3.up * altura;
-            Vector3 pos = foco - Quaternion.Euler(pitch, yaw, 0) * Vector3.forward * distancia;
+            float zm = Entrada.ZoomMando;
+            if (zm != 0f) distancia = Mathf.Clamp(distancia - zm * 5f * dt, 2.5f, 10f);
+
+            // ---------------- giro y seguimiento suaves
+            Vector3 focoMeta = objetivo.position + Vector3.up * altura;
+            if (!iniciada)
+            {
+                iniciada = true; yawS = yaw; pitchS = pitch; focoS = focoMeta; distActual = distancia;
+            }
+            yawS = Mathf.SmoothDampAngle(yawS, yaw, ref velYaw, suavizadoGiro);
+            pitchS = Mathf.SmoothDampAngle(pitchS, pitch, ref velPitch, suavizadoGiro);
+            float y = Mathf.SmoothDamp(focoS.y, focoMeta.y, ref velFocoY, suavizadoVertical);
+            var plano = Vector3.SmoothDamp(new Vector3(focoS.x, 0f, focoS.z), new Vector3(focoMeta.x, 0f, focoMeta.z), ref velFoco, suavizadoSeguir);
+            focoS = new Vector3(plano.x, y, plano.z);
+            // que nunca se quede muy atrás (teletransportes, carga de partida)
+            if ((focoS - focoMeta).sqrMagnitude > 25f) { focoS = focoMeta; velFoco = Vector3.zero; velFocoY = 0f; }
+
+            // ---------------- paso, carrera y sacudida
+            Vector3 extra = Vector3.zero; float roll = 0f;
+            if (guardian != null)
+            {
+                float k = guardian.EnSuelo ? Mathf.Clamp01(guardian.Rapidez / guardian.velCorrer) : 0f;
+                float fase = guardian.FasePaso;
+                extra.y += Mathf.Sin(fase * 2f) * bobVertical * k;
+                roll = Mathf.Sin(fase) * bobLateral * 40f * k;
+                if (cam != null)
+                {
+                    float metaFov = guardian.Corriendo ? fovCorrer : fovBase;
+                    cam.fieldOfView = Mathf.SmoothDamp(cam.fieldOfView, metaFov, ref fovVel, 0.35f);
+                }
+            }
+            if (sacudida > 0f)
+            {
+                float s = sacudida * sacudida;
+                extra += new Vector3(Mathf.PerlinNoise(Time.time * 25f, 0f) - 0.5f, Mathf.PerlinNoise(0f, Time.time * 25f) - 0.5f, 0f) * 0.35f * s;
+                roll += (Mathf.PerlinNoise(Time.time * 18f, 7f) - 0.5f) * 6f * s;
+                sacudida = Mathf.MoveTowards(sacudida, 0f, dt * 1.8f);
+            }
+
+            var rot = Quaternion.Euler(pitchS, yawS, 0f);
+            Vector3 foco = focoS + extra;
+            Vector3 atras = rot * Vector3.back;
+
+            // ---------------- colisión: barrido esférico + terreno
+            float libre = distancia;
+            if (Physics.SphereCast(foco, radioColision, atras, out var hit, distancia, mascara | OclusoresCamara.Mascara, QueryTriggerInteraction.Ignore))
+                if (!EsDelJugador(hit.transform)) libre = Mathf.Max(distanciaMinima, hit.distance - 0.05f);
             var t = Terrain.activeTerrain;
             if (t != null)
             {
-                float suelo = t.SampleHeight(pos) + t.transform.position.y + 0.4f;
+                // muestrea el terreno a lo largo del brazo: en laderas empinadas el punto final no basta
+                for (int i = 1; i <= 6; i++)
+                {
+                    float dd = libre * i / 6f;
+                    var q = foco + atras * dd;
+                    float suelo = t.SampleHeight(q) + t.transform.position.y + 0.35f;
+                    if (q.y < suelo) { libre = Mathf.Max(distanciaMinima, dd - 0.3f); break; }
+                }
+            }
+            distActual = libre < distActual ? libre : Mathf.MoveTowards(distActual, libre, velocidadAlejar * dt);
+
+            Vector3 pos = foco + atras * distActual;
+            if (t != null)
+            {
+                float suelo = t.SampleHeight(pos) + t.transform.position.y + 0.35f;
                 if (pos.y < suelo) pos.y = suelo;
             }
-            transform.SetPositionAndRotation(pos, Quaternion.LookRotation(foco - pos));
+            transform.SetPositionAndRotation(pos, Quaternion.LookRotation(foco - pos) * Quaternion.Euler(0f, 0f, roll));
+        }
+
+        bool EsDelJugador(Transform t)
+        {
+            for (; t != null; t = t.parent) if (t == objetivo) return true;
+            return false;
         }
     }
 }

@@ -128,15 +128,12 @@ namespace Guardianes.UI
 
         void LateUpdate()
         {
-#if ENABLE_INPUT_SYSTEM
-            var k = Keyboard.current;
-            if (((k != null && k.mKey.wasPressedThisFrame) || Guardianes.Jugador.Mando.Mapa) && !PanelAjustes.EstaAbierto)
+            if (Guardianes.Jugador.Entrada.Mapa && !PanelAjustes.EstaAbierto)
             {
                 bool ver = grupo.alpha < 0.5f;
                 PlayerPrefs.SetInt(PREF, ver ? 1 : 0);
                 grupo.alpha = ver ? 1f : 0f; cam.enabled = ver;
             }
-#endif
             var j = RecorridoHUD.Jugador;
             if (j == null || grupo.alpha < 0.5f) return;
             if (Time.unscaledTime >= proximaBusqueda) { proximaBusqueda = Time.unscaledTime + 3f; BuscarObjetivos(); }

@@ -317,20 +317,19 @@ namespace Guardianes.Mecanicas
             return false;
         }
 
-#if ENABLE_INPUT_SYSTEM
-        InputAction accionInteract;
-#endif
-        /// La misma tecla que recoger/depositar: acción Player/Interact (E / Y); se lee si está pulsada, no el «Hold».
-        bool MantieneInteract()
+        /// La misma tecla que recoger/depositar (E / Y), mantenida.
+        static bool MantieneInteract() => Entrada.InteractuarMantenido;
+
+        /// <summary>Marca un sector como ya restaurado (partida guardada), sin recompensa ni aviso.</summary>
+        public void RestaurarCompleto(string nombre)
         {
-#if ENABLE_INPUT_SYSTEM
-            if (accionInteract == null && InputSystem.actions != null) accionInteract = InputSystem.actions.FindAction("Player/Interact");
-            if (accionInteract != null && accionInteract.IsPressed()) return true;
-            var k = Keyboard.current; if (k != null && k.eKey.isPressed) return true;
-            var g = Gamepad.current; if (g != null && g.buttonNorth.isPressed) return true;
-#endif
-            return false;
+            if (sectores == null) return;
+            foreach (var s in sectores)
+                if (s.nombre == nombre && !s.completo) { s.completo = true; s.especieVista = true; Completos++; }
         }
+
+        /// <summary>Sector del residuo (o null).</summary>
+        public Sector SectorDe(Residuo r) => r != null && sectorDe.TryGetValue(r, out var s) ? s : null;
 
         void Completar(Sector s)
         {

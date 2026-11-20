@@ -19,6 +19,27 @@ namespace Guardianes.Recorrido
         Transform jugador; CharacterController cc;
         float proximoAviso;
 
+        static readonly List<Vector3> pendientesExtra = new List<Vector3>();
+        bool listo;
+
+        /// <summary>
+        /// Abre un ramal hasta ese punto aunque quede lejos del recorrido (misiones, descubrimientos, miradores).
+        /// Se puede llamar antes o después de que el área jugable se arme.
+        /// </summary>
+        public static void Alcanzable(Vector3 p)
+        {
+            var l = FindFirstObjectByType<LimiteRecorrido>();
+            if (l != null && l.listo) l.RamalHasta(p); else pendientesExtra.Add(p);
+        }
+
+        void RamalHasta(Vector3 pos)
+        {
+            var p = new Vector2(pos.x, pos.z);
+            var q = Cercano(p);
+            if (Vector2.Distance(p, q) <= ancho - 3f) return;
+            ramalA.Add(q); ramalB.Add(p + (p - q).normalized * 6f);
+        }
+
         static bool registrado;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Registrar()
@@ -70,6 +91,9 @@ namespace Guardianes.Recorrido
             foreach (var r in FindObjectsByType<Residuo>(FindObjectsSortMode.None)) Ramal(r);
             foreach (var c in FindObjectsByType<Contenedor>(FindObjectsSortMode.None)) Ramal(c);
             foreach (var g in FindObjectsByType<DialogoGuia>(FindObjectsSortMode.None)) Ramal(g);
+            foreach (var e in pendientesExtra) RamalHasta(e);
+            pendientesExtra.Clear();
+            listo = true;
             Apachetas();
             Debug.Log("[Límite] Área jugable: " + ancho.ToString("0") + " m a cada lado del recorrido (" + (linea.Count - 1) + " tramos) y " + ramalA.Count + " ramales.");
         }

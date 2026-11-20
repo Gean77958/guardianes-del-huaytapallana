@@ -102,11 +102,7 @@ namespace Guardianes.Recorrido
         {
             if (inicio < 0f) inicio = Time.unscaledTime;
             if (Time.unscaledTime - inicio < 0.8f) return false;   // que la tecla del reto anterior no lo salte
-#if ENABLE_INPUT_SYSTEM
-            var k = UnityEngine.InputSystem.Keyboard.current;
-            if (k != null && (k.eKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) return true;
-#endif
-            return Mando.Avanzar;
+            return Entrada.Continuar || Entrada.Avanzar;
         }
 
         // ------------------------------------------------------------------ hielo fantasma

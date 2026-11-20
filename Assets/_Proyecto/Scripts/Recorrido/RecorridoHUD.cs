@@ -60,8 +60,22 @@ namespace Guardianes.Recorrido
         }
 
         // ------------------------------------------------------------------ lógica
+        /// <summary>Cuenta un lugar ya descubierto en una partida guardada (sin tarjeta).</summary>
+        public void RestaurarDescubierto(PuntoInfo p)
+        {
+            if (p == null || p.descubierto) return;
+            p.MarcarDescubierto();
+            UltimoPunto = p.transform;
+            vistos++;
+            ActualizarContador();
+        }
+
+        /// <summary>Lugares de la zona (los hitos del recorrido).</summary>
+        public PuntoInfo[] Puntos => puntos;
+
         public void Descubrir(PuntoInfo p)
         {
+            Guardianes.Recorrido.PartidaGuardada.Marcar();
             UltimoPunto = p.transform;
             vistos++;
             ActualizarContador();
@@ -180,12 +194,7 @@ namespace Guardianes.Recorrido
             }
 
             // pausa con Esc
-            bool esc = false;
-#if ENABLE_INPUT_SYSTEM
-            var k = Keyboard.current; esc = (k != null && k.escapeKey.wasPressedThisFrame) || Mando.Pausa;
-#else
-            esc = Input.GetKeyDown(KeyCode.Escape);
-#endif
+            bool esc = Entrada.Pausa;
             if (esc && Guardianes.UI.PanelAjustes.EstaAbierto) { Guardianes.UI.PanelAjustes.Cerrar(); return; }
             if (esc && FindFirstObjectByType<Canvas>() != null) Pausar(!pausado);
         }

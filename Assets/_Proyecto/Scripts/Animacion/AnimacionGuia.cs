@@ -38,6 +38,8 @@ namespace Guardianes.Animacion
         Pose pCabeza, pBrazoI, pBrazoD, pBaston, pOjoI, pOjoD;
         float fase, proximoParpadeo, parpadeo, gesto, gestoMeta, proximoGesto, habla;
         Quaternion miradaLocal = Quaternion.identity;
+        // saludo al ver llegar al Guardián y giro del cuerpo hacia él
+        float saludo, proximoSaludo; bool cerca;
 
         void Start()
         {
@@ -222,8 +224,30 @@ namespace Guardianes.Animacion
             }
             gesto = Mathf.Lerp(gesto, gestoMeta, 1f - Mathf.Exp(-dt * 5f));
             float idle = Mathf.Sin(fase * 1.1f) * 2f;
+            // ---------- saludo: levanta la mano y la agita cuando el Guardián se acerca (no mientras habla)
+            var jg = RecorridoHUD.Jugador;
+            float dj = jg != null ? Vector3.Distance(jg.position, transform.position) : 999f;
+            bool ahoraCerca = dj < 16f;
+            if (ahoraCerca && !cerca && !hablando && Time.time > proximoSaludo) { saludo = 2.2f; proximoSaludo = Time.time + 25f; }
+            cerca = ahoraCerca;
+            if (saludo > 0f) saludo -= dt;
+            float ola = saludo > 0f && !hablando ? Mathf.Clamp01(Mathf.Min(saludo, 2.2f - saludo) * 3f) : 0f;
+            // ---------- el cuerpo gira despacio hacia el Guardián cuando está cerca (al hablar lo gira DialogoGuia)
+            if (jg != null && !hablando && dj < 11f)
+            {
+                var dirC = jg.position - transform.position; dirC.y = 0f;
+                if (dirC.sqrMagnitude > 0.05f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dirC), 1f - Mathf.Exp(-dt * 1.8f));
+            }
+
             Brazo(pBrazoI, -1f, gesto * habla, idle);
-            Brazo(pBrazoD, 1f, (1f - gesto) * habla * 0.7f + gesto * 0.2f * habla, -idle);
+            if (ola > 0f && pBrazoD.t != null)
+            {
+                Vector3 hombro = pBrazoD.pos + Vector3.up * (pBrazoD.esc.y * 0.9f);
+                var giro = Quaternion.Euler(-20f * ola, 0f, Mathf.Lerp(6f, 150f, ola) + Mathf.Sin(fase * 11f) * 18f * ola);
+                pBrazoD.t.localRotation = giro * pBrazoD.rot;
+                pBrazoD.t.localPosition = hombro + giro * (pBrazoD.pos - hombro);
+            }
+            else Brazo(pBrazoD, 1f, (1f - gesto) * habla * 0.7f + gesto * 0.2f * habla, -idle);
 
             // ---------- bastón de Don Mateo: acompaña la respiración y se mueve un poco al hablar
             if (baston != null)

@@ -24,7 +24,9 @@ namespace Guardianes.Recorrido
             var j = RecorridoHUD.Jugador;
             if (j == null || (j.position - transform.position).sqrMagnitude > radio * radio) return;
             int faltan = 0;
-            foreach (var p in FindObjectsByType<PuntoInfo>(FindObjectsSortMode.None)) if (!p.descubierto) faltan++;
+            var hudR = RecorridoHUD.Instancia;
+            if (hudR != null && hudR.Total > 0) faltan = Mathf.Max(0, hudR.Total - hudR.Vistos);
+            else foreach (var p in FindObjectsByType<PuntoInfo>(FindObjectsSortMode.None)) if (!p.descubierto) faltan++;
             if (faltan > 0)
             {
                 if (Time.time > proximoAviso && RecorridoHUD.Instancia != null)

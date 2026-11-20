@@ -199,37 +199,9 @@ namespace Guardianes.Mecanicas
         }
 
         // ------------------------------------------------------------------ entrada
-        static bool Continuar()
-        {
-#if ENABLE_INPUT_SYSTEM
-            var k = Keyboard.current;
-            if (k != null && (k.eKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) return true;
-            var g = Gamepad.current;
-            if (g != null && (g.buttonSouth.wasPressedThisFrame || g.buttonNorth.wasPressedThisFrame)) return true;
-#endif
-            return false;
-        }
+        static bool Continuar() => Guardianes.Jugador.Entrada.Continuar;
 
-        static int OpcionPulsada()
-        {
-#if ENABLE_INPUT_SYSTEM
-            var k = Keyboard.current;
-            if (k != null)
-            {
-                if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) return 0;
-                if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) return 1;
-                if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) return 2;
-            }
-            var g = Gamepad.current;
-            if (g != null)
-            {
-                if (g.buttonWest.wasPressedThisFrame) return 0;
-                if (g.buttonSouth.wasPressedThisFrame) return 1;
-                if (g.buttonEast.wasPressedThisFrame) return 2;
-            }
-#endif
-            return -1;
-        }
+        static int OpcionPulsada() => Guardianes.Jugador.Entrada.Opcion;
 
         // ------------------------------------------------------------------ construcción
         void Construir()

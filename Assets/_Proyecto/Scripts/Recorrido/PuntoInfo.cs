@@ -20,7 +20,20 @@ namespace Guardianes.Recorrido
 
         Vector3 base0;
 
-        void Start() { if (marcador != null) base0 = marcador.localPosition; }
+        bool iniciado;
+        void Start() { if (!iniciado && marcador != null) base0 = marcador.localPosition; iniciado = true; }
+
+        /// <summary>Lo deja descubierto sin tarjeta ni sonido (partida guardada).</summary>
+        public void MarcarDescubierto()
+        {
+            if (!iniciado) Start();
+            descubierto = true;
+            if (marcador != null)
+            {
+                marcador.localPosition = base0 - Vector3.up * 0.6f;
+                if (materialVisto != null) foreach (var r in marcador.GetComponentsInChildren<Renderer>()) r.sharedMaterial = materialVisto;
+            }
+        }
 
         void Update()
         {
