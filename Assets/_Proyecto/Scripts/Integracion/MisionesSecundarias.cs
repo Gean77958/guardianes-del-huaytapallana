@@ -53,7 +53,7 @@ namespace Guardianes.Integracion
 
         // UI
         Canvas cv; CanvasGroup gDialogo, gTracker, gFlash; Text tNombre, tLinea, tTracker, tPrompt; CanvasGroup gPrompt;
-        string[] lineasActuales; int indice; float letras; bool hablando;
+        string[] lineasActuales; int indice; float letras; bool hablando; float finTracker;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Registrar() { SceneManager.sceneLoaded -= AlCargar; SceneManager.sceneLoaded += AlCargar; AlCargar(SceneManager.GetActiveScene(), LoadSceneMode.Single); }
@@ -215,9 +215,11 @@ namespace Guardianes.Integracion
             if (id == "fotos" && fase != Fase.SinHablar && Entrada.Foto && Time.timeScale > 0f && !DialogoGuia.AlguienHabla) StartCoroutine(Foto());
             if (!string.IsNullOrEmpty(prompt)) tPrompt.text = prompt;
             gPrompt.alpha = Mathf.MoveTowards(gPrompt.alpha, string.IsNullOrEmpty(prompt) ? 0f : 1f, Time.unscaledDeltaTime * 5f);
-            tTracker.text = Tracker();
+            var tr = Tracker();
+            if (tr != tTracker.text) { tTracker.text = tr; finTracker = Time.unscaledTime + 8f; }
             bool modoDialogo = GestorHUD.Instancia != null && GestorHUD.Instancia.ModoDialogo;
-            gTracker.alpha = Mathf.MoveTowards(gTracker.alpha, string.IsNullOrEmpty(tTracker.text) || modoDialogo ? 0f : 1f, Time.unscaledDeltaTime * 3f);
+            bool verTracker = !string.IsNullOrEmpty(tr) && !modoDialogo && (Time.unscaledTime < finTracker || Entrada.Ayuda || dNpc < 12f);
+            gTracker.alpha = Mathf.MoveTowards(gTracker.alpha, verTracker ? 1f : 0f, Time.unscaledDeltaTime * 3f);
         }
 
         string Tracker()

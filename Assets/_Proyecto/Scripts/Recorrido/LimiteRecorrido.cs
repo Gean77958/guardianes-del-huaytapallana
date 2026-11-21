@@ -200,6 +200,20 @@ namespace Guardianes.Recorrido
             return a + ab * k;
         }
 
+        /// <summary>Distancia horizontal al sendero principal (infinito si el recorrido aún no está armado).</summary>
+        public static float DistanciaSendero(Vector3 p)
+        {
+            if (cache == null) cache = FindFirstObjectByType<LimiteRecorrido>();
+            var l = cache;
+            if (l == null || !l.listo || l.linea.Count < 2) return float.MaxValue;
+            var q = new Vector2(p.x, p.z);
+            return Vector2.Distance(l.Cercano(q), q);
+        }
+        static LimiteRecorrido cache;
+        /// <summary>Puntos del sendero principal (vacío si aún no está armado).</summary>
+        public static List<Vector2> Linea { get { if (cache == null) cache = FindFirstObjectByType<LimiteRecorrido>(); return cache != null && cache.listo ? cache.linea : new List<Vector2>(); } }
+        public static bool Listo { get { var l = FindFirstObjectByType<LimiteRecorrido>(); return l != null && l.listo; } }
+
         Vector2 Cercano(Vector2 p)
         {
             Vector2 mejor = linea[0]; float dm = float.MaxValue;

@@ -136,7 +136,10 @@ namespace Guardianes.UI
             if (gControlesInterno != null && controles) gControlesInterno.alpha = 1f;   // RecorridoHUD la apaga a los 12 s
             Meta("misionPanel", !d && hayMision && !string.IsNullOrEmpty(estado.Progreso) && (Time.unscaledTime < finLista || f1) ? 1f : 0f);
             foreach (var k in new[] { "indicacionRecolector", "indicacionMision", "indicacionHallazgo", "pistaGuia", "observar", "hallazgoTarjeta" }) Meta(k, d ? 0f : 1f);
-            Meta("sector", d ? 0f : 1f);
+            // el panel del sector aparece cuando cambia (nuevo sector o avance) y se retira solo: pantalla limpia
+            string firmaS = FirmaSector();
+            if (firmaS != firmaSector) { firmaSector = firmaS; finSector = Time.unscaledTime + 9f; }
+            Meta("sector", !d && (Time.unscaledTime < finSector || f1) ? 1f : 0f);
             string firma = FirmaObjetivos();
             if (firma != firmaObjetivos) { firmaObjetivos = firma; finObjetivos = Time.unscaledTime + SegundosObjetivos; }
             Meta("objetivosLista", !d && (Time.unscaledTime < finObjetivos || Time.timeSinceLevelLoad < 18f || f1) ? 1f : 0f);
@@ -155,6 +158,15 @@ namespace Guardianes.UI
             ActualizarObjetivo(hayMision);
             ApilarColumnaIzquierda();
             ActualizarProgreso();
+        }
+
+        string firmaSector = ""; float finSector;
+        string FirmaSector()
+        {
+            if (!g.TryGetValue("sector", out var x) || x.envoltura == null) return "";
+            var sb = new System.Text.StringBuilder();
+            foreach (var t in x.envoltura.GetComponentsInChildren<UnityEngine.UI.Text>(true)) sb.Append(t.text).Append('|');
+            return sb.ToString();
         }
 
         void Meta(string clave, float a) { if (g.TryGetValue(clave, out var x)) x.meta = a; }
