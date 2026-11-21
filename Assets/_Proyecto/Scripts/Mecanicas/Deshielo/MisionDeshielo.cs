@@ -340,7 +340,7 @@ namespace Guardianes.Mecanicas
                 if (d > distObservar) continue;
                 var vp = cam.WorldToViewportPoint(pos);
                 if (vp.z <= 0f || !zonaPantalla.Contains(new Vector2(vp.x, vp.y))) continue;
-                if (Physics.Linecast(cam.transform.position, pos, out var hit, ~0, QueryTriggerInteraction.Ignore) &&
+                if (Physics.Linecast(cam.transform.position, pos, out var hit, ~Guardianes.Jugador.OclusoresCamara.Mascara, QueryTriggerInteraction.Ignore) &&
                     !hit.transform.IsChildOf(v.transform) && !hit.transform.IsChildOf(jugador)) continue;
                 float centro = Vector2.Distance(new Vector2(vp.x, vp.y), new Vector2(0.5f, 0.5f));
                 if (centro < dm) { dm = centro; mejor = v; dist = d; }
@@ -559,6 +559,7 @@ namespace Guardianes.Mecanicas
             }
             bool informada = decisiones.Count > 0 && decisiones[0] == 1;
             float puntos = informada ? recompensaInformada : recompensaReconsiderada;
+            Guardianes.UI.Rangos.Sumar(60);
             if (IndiceSalud.Instancia != null) IndiceSalud.Instancia.Sumar(puntos, informada ? "Decisión informada: vigilar la laguna" : "Reconsideraste: vigilar la laguna");
             string nombre = guia != null ? guia.nombre : "La guía";
             Registrar("Guardián del agua", "Insignia", "Investigaste el deshielo, presentaste tus pruebas y recomendaste vigilar la laguna y avisar a tiempo a la comunidad.", "Misión «El secreto del deshielo»", Verde);
@@ -662,6 +663,46 @@ namespace Guardianes.Mecanicas
         bool Pulsado() => Entrada.Interactuar || (simularPulsar && !(simularPulsar = false));
 
         bool Mantenido() => Entrada.InteractuarMantenido || simularMantener;
+
+        /// <summary>Estado de la misión para el guardado: etapa|muestras|pistas hechas (0/1 por pista)|vizcachas.</summary>
+        public string ExportarEstado()
+        {
+            string bits = "";
+            if (pistas != null) foreach (var x in pistas) bits += x != null && x.Hecho ? "1" : "0";
+            return (int)EtapaActual + "|" + MuestrasHechas + "|" + bits + "|" + VizcachasObservadas;
+        }
+
+        /// <summary>Vuelve a dejar la misión como estaba en una partida guardada (sin repetir avisos ni recompensas).</summary>
+        public void RestaurarEstado(string estado)
+        {
+            if (string.IsNullOrEmpty(estado)) return;
+            var p = estado.Split('|');
+            if (p.Length < 4) return;
+            int.TryParse(p[0], out int etapa); int.TryParse(p[1], out int nm); int.TryParse(p[3], out int nv);
+            if (etapa == (int)Etapa.Completa) { RestaurarCompleta(); return; }
+            EtapaActual = (Etapa)Mathf.Clamp(etapa, 0, 2);
+            if (muestras != null)
+            {
+                MuestrasHechas = Mathf.Clamp(nm, 0, muestras.Length);
+                for (int i = 0; i < MuestrasHechas; i++) if (muestras[i] != null) muestras[i].MarcarHecho();
+                ActivarMuestras();
+            }
+            if (pistas != null)
+            {
+                PistasHechas = 0;
+                for (int i = 0; i < pistas.Length && i < p[2].Length; i++)
+                    if (p[2][i] == '1' && pistas[i] != null) { pistas[i].MarcarHecho(); PistasHechas++; }
+            }
+            for (int i = 0; i < vizcachas.Count && observadas.Count < nv; i++) if (vizcachas[i] != null) observadas.Add(vizcachas[i]);
+            if (EtapaActual != Etapa.SinEmpezar)
+            {
+                guiaHablo = true;
+                if (hud != null) hud.Mostrar(true);
+                if (inicioMision <= 0f) inicioMision = Time.time;
+            }
+            if (EtapaActual == Etapa.Conclusion && guia != null && puntoEncuentro != null)
+                guia.transform.SetPositionAndRotation(puntoEncuentro.position, puntoEncuentro.rotation);
+        }
 
         /// <summary>Deja la misión terminada sin repetirla (partida guardada con la misión ya resuelta).</summary>
         public void RestaurarCompleta()

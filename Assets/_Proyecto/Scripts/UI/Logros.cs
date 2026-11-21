@@ -29,6 +29,9 @@ namespace Guardianes.UI
             new Logro { id = "experto",      nombre = "Guardián experto",    descripcion = "Terminaste el juego en dificultad Experto." },
             new Logro { id = "explorador",   nombre = "Explorador del apu",  descripcion = "Encontraste todos los hallazgos y el mirador de una zona." },
             new Logro { id = "sectores",     nombre = "Restaurador",         descripcion = "Restauraste todos los sectores de una zona." },
+            new Logro { id = "racha",        nombre = "Manos incansables",   descripcion = "Hiciste una racha de limpieza de 10 acciones seguidas." },
+            new Logro { id = "ayudante",     nombre = "Amigo de la montaña", descripcion = "Completaste las tres misiones secundarias." },
+            new Logro { id = "coleccion",    nombre = "Cronista del apu",    descripcion = "Completaste la colección de la bitácora." },
         };
 
         public static bool Tiene(string id) => PlayerPrefs.GetInt("logro_" + id, 0) == 1;

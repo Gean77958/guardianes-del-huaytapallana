@@ -78,6 +78,7 @@ namespace Guardianes.Recorrido
             Guardianes.Recorrido.PartidaGuardada.Marcar();
             UltimoPunto = p.transform;
             vistos++;
+            Guardianes.UI.Rangos.Sumar(10);
             ActualizarContador();
             cola.Enqueue(p);
             if (Time.time > finTarjeta - duracionTarjeta + 2.5f) SiguienteTarjeta();

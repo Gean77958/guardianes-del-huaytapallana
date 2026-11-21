@@ -13,9 +13,9 @@ namespace Guardianes.Ambiente
         public float distAlerta = 15f, distHuida = 7f;
         public Transform cuerpo, cabeza, orejaI, orejaD, cola;
 
-        enum Estado { Sentada, Alerta, Huye, Escondida, Vuelve }
+        enum Estado { Sentada, Alerta, Huye, Escondida, Vuelve, Salta }
         Estado estado;
-        Vector3 hogar, huida;
+        Vector3 hogar, huida, inicioHuida, saltoDesde, saltoHasta;
         Quaternion giroHogar;
         float t0, fase;
         static Transform jugador;
@@ -68,9 +68,31 @@ namespace Guardianes.Ambiente
                     else transform.rotation = Quaternion.Slerp(transform.rotation, giroHogar, 1.5f * dt);
                     if (estado == Estado.Alerta && !silbo) { silbo = true; Silbar(); }
                     if (estado == Estado.Sentada && d > distAlerta + 5f) silbo = false;
+                    // conductas al azar cuando está tranquila: salta a otra piedra o se mete un rato en la madriguera
+                    if (estado == Estado.Sentada && acicalar <= 0f && d > distAlerta + 4f)
+                    {
+                        if (Random.value < dt * 0.03f)
+                        {
+                            bool volver = (transform.position - hogar).sqrMagnitude > 0.5f;
+                            var dirS = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward;
+                            saltoDesde = transform.position;
+                            saltoHasta = volver ? hogar : hogar + dirS * Random.Range(1.5f, 3f);
+                            var tt = Terrain.activeTerrain;
+                            if (!volver && tt != null) saltoHasta.y = Mathf.Max(hogar.y, tt.SampleHeight(saltoHasta) + tt.transform.position.y);
+                            var m = saltoHasta - saltoDesde; m.y = 0f;
+                            if (m.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(m);
+                            estado = Estado.Salta; t0 = Time.time;
+                            break;
+                        }
+                        if (Random.value < dt * 0.006f && (transform.position - hogar).sqrMagnitude < 0.5f)
+                        {
+                            estado = Estado.Escondida; t0 = Time.time + Random.Range(3f, 10f); SetVisible(false);
+                            break;
+                        }
+                    }
                     if (d < distHuida || (corre && d < distAlerta * 0.8f))
                     {
-                        estado = Estado.Huye; t0 = Time.time;
+                        estado = Estado.Huye; t0 = Time.time; inicioHuida = transform.position;
                         var dir = aJ.sqrMagnitude > 0.01f ? aJ.normalized : transform.forward;
                         dir = Quaternion.Euler(0, Random.Range(-35f, 35f), 0) * dir;
                         huida = hogar + dir * Random.Range(6f, 9f);
@@ -83,11 +105,21 @@ namespace Guardianes.Ambiente
                 case Estado.Huye:   // tres saltos hasta su escondite
                 {
                     float k = Mathf.Clamp01((Time.time - t0) / 0.9f);
-                    var p = Vector3.Lerp(hogar, huida, k);
+                    var p = Vector3.Lerp(inicioHuida, huida, k);
                     p.y += Mathf.Abs(Mathf.Sin(k * Mathf.PI * 3f)) * 0.45f;
                     if (k >= 1f) p.y -= Mathf.Clamp01((Time.time - t0 - 0.9f) / 0.3f) * 0.6f;   // se mete entre las piedras
                     transform.position = p;
                     if (Time.time - t0 > 1.2f) { estado = Estado.Escondida; t0 = Time.time; SetVisible(false); }
+                    break;
+                }
+
+                case Estado.Salta:   // dos saltitos hasta otra piedra
+                {
+                    float k = Mathf.Clamp01((Time.time - t0) / 0.6f);
+                    var p = Vector3.Lerp(saltoDesde, saltoHasta, k);
+                    p.y += Mathf.Abs(Mathf.Sin(k * Mathf.PI * 2f)) * 0.3f;
+                    transform.position = p;
+                    if (k >= 1f) { estado = Estado.Sentada; giroHogar = transform.rotation; }
                     break;
                 }
 

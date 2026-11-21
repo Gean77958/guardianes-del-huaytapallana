@@ -130,8 +130,16 @@ namespace Guardianes.Jugador
 
             // ---------------- colisión: barrido esférico + terreno
             float libre = distancia;
-            if (Physics.SphereCast(foco, radioColision, atras, out var hit, distancia, mascara | OclusoresCamara.Mascara, QueryTriggerInteraction.Ignore))
-                if (!EsDelJugador(hit.transform)) libre = Mathf.Max(distanciaMinima, hit.distance - 0.05f);
+            int mTotal = mascara | OclusoresCamara.Mascara;
+            // lo que ya envuelve al foco (una copa sobre el Guardián, una pared junto a él) no cuenta
+            int nDentro = Physics.OverlapSphereNonAlloc(foco, 0.05f, dentro, mTotal, QueryTriggerInteraction.Ignore);
+            int nHits = Physics.SphereCastNonAlloc(foco, radioColision, atras, golpes, distancia, mTotal, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < nHits; i++)
+            {
+                var h = golpes[i];
+                if (h.distance <= 0f || Ignorar(h.collider, nDentro)) continue;
+                libre = Mathf.Min(libre, Mathf.Max(distanciaMinima, h.distance - 0.05f));
+            }
             var t = Terrain.activeTerrain;
             if (t != null)
             {
@@ -147,12 +155,49 @@ namespace Guardianes.Jugador
             distActual = libre < distActual ? libre : Mathf.MoveTowards(distActual, libre, velocidadAlejar * dt);
 
             Vector3 pos = foco + atras * distActual;
+            // si aun así la cámara queda dentro de algo, se acerca hasta salir
+            for (int k = 0; k < 12 && distActual > distanciaMinima; k++)
+            {
+                int n = Physics.OverlapSphereNonAlloc(pos, radioColision * 0.6f, cerca, mTotal, QueryTriggerInteraction.Ignore);
+                bool choca = false;
+                for (int i = 0; i < n && !choca; i++) if (!Ignorar(cerca[i], nDentro)) choca = true;
+                if (!choca) break;
+                distActual = Mathf.Max(distanciaMinima, distActual - 0.35f);
+                pos = foco + atras * distActual;
+            }
             if (t != null)
             {
                 float suelo = t.SampleHeight(pos) + t.transform.position.y + 0.35f;
                 if (pos.y < suelo) pos.y = suelo;
             }
+            // pegado a una roca grande: si a la distancia mínima sigue dentro, la cámara sube por encima del obstáculo
+            for (int k = 0; k < 10; k++)
+            {
+                int n = Physics.OverlapSphereNonAlloc(pos, radioColision * 0.6f, cerca, mTotal, QueryTriggerInteraction.Ignore);
+                bool choca = false;
+                for (int i = 0; i < n && !choca; i++) if (!Ignorar(cerca[i], nDentro)) choca = true;
+                if (!choca) break;
+                pos += Vector3.up * 0.45f;
+            }
             transform.SetPositionAndRotation(pos, Quaternion.LookRotation(foco - pos) * Quaternion.Euler(0f, 0f, roll));
+        }
+
+        readonly Collider[] dentro = new Collider[16], cerca = new Collider[16];
+        readonly RaycastHit[] golpes = new RaycastHit[24];
+        readonly System.Collections.Generic.Dictionary<Collider, bool> invisibles = new System.Collections.Generic.Dictionary<Collider, bool>();
+
+        /// Colliders que la cámara no debe evitar: los del Guardián, las paredes invisibles y lo que envuelve al foco.
+        bool Ignorar(Collider c, int nDentro)
+        {
+            if (c == null) return true;
+            for (int i = 0; i < nDentro; i++) if (dentro[i] == c) return true;
+            if (!invisibles.TryGetValue(c, out bool inv))
+            {
+                inv = EsDelJugador(c.transform) ||
+                      (c.gameObject.layer != OclusoresCamara.Capa && !(c is TerrainCollider) && c.GetComponentInParent<Renderer>() == null && c.GetComponentInChildren<Renderer>() == null);
+                invisibles[c] = inv;
+            }
+            return inv;
         }
 
         bool EsDelJugador(Transform t)

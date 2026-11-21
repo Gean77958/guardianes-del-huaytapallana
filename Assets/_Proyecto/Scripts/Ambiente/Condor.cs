@@ -65,7 +65,11 @@ namespace Guardianes.Ambiente
                 if (estado == Estado.Planear && Time.time > proximaPasada)
                 {
                     proximaPasada = Time.time + Random.Range(70f, 140f);
-                    if ((j.position - transform.position).magnitude < 450f) PasarSobre(j.position);
+                    if ((j.position - transform.position).magnitude < 450f)
+                    {
+                        Vector3 destino = j.position;
+                        PasarSobre(destino);
+                    }
                 }
             }
 

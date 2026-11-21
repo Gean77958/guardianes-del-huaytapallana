@@ -16,7 +16,7 @@ namespace Guardianes.Jugador
         public const int Capa = 29;
         public static int Mascara => 1 << Capa;
 
-        static readonly string[] Excluir = {
+        static readonly string[] Excluir = { "hallazgo", "npc_", "baliza", "recompensa",
             "agua", "laguna", "arroyo", "lecho", "espuma", "desague", "cauce", "ichu", "pasto", "paja", "nube", "cielo",
             "niebla", "nieve_cayendo", "copo", "terreno", "terrain", "sendero", "huella", "sombra", "luz", "halo", "destello",
             "marcador", "anillo", "particula", "mota", "suelo", "valle", "cordillera", "macizo", "lejan", "fondo", "glaciar_m",
@@ -40,28 +40,29 @@ namespace Guardianes.Jugador
         IEnumerator Start()
         {
             yield return null;   // que los generadores de la escena (ichu, flora) terminen primero
-            var filtros = FindObjectsByType<MeshFilter>(FindObjectsSortMode.None);
+            // Las cajas se hacen con el volumen que ocupa cada objeto en el mundo (Renderer.bounds): al dar Play Unity junta
+            // las mallas estáticas en una sola («static batching») y la malla del MeshFilter deja de servir de medida.
+            var raiz = new GameObject("Cajas").transform; raiz.SetParent(transform, false);
+            var rends = FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
             int n = 0, hechos = 0;
-            foreach (var mf in filtros)
+            foreach (var r in rends)
             {
                 if (++n % 300 == 0) yield return null;
-                if (mf == null || mf.sharedMesh == null) continue;
-                var r = mf.GetComponent<MeshRenderer>();
-                if (r == null || !r.enabled || !mf.gameObject.activeInHierarchy) continue;
-                var ls = mf.transform.lossyScale;
-                if (ls.x <= 0f || ls.y <= 0f || ls.z <= 0f) continue;   // las cajas no admiten escala negativa
-                if (mf.GetComponent<Collider>() != null) continue;
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (r.GetComponent<Collider>() != null) continue;
                 var b = r.bounds;
                 float mayor = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
-                if (mayor < 1.1f || mayor > 45f || b.size.y < 0.7f) continue;
+                if (mayor < 1.1f || mayor > 30f || b.size.y < 0.7f) continue;
                 if (r.sharedMaterial != null && r.sharedMaterial.renderQueue >= 2500) continue;   // transparentes: agua, nieve, vidrio
-                if (Excluido(mf.transform)) continue;
-                var go = new GameObject("OclusorCamara");
+                if (Excluido(r.transform)) continue;
+                var go = new GameObject("Oclusor_" + r.name);
                 go.layer = Capa;
-                go.transform.SetParent(mf.transform, false);
+                go.transform.SetParent(raiz, false);
+                go.transform.position = b.center;
                 var bc = go.AddComponent<BoxCollider>();
-                var lb = mf.sharedMesh.bounds;
-                bc.center = lb.center; bc.size = lb.size * 0.92f;
+                // copas de árbol y arbustos: la caja se encoge más (follaje con huecos; bajo la copa se puede estar)
+                bool follaje = r.name.ToLowerInvariant().Contains("leave") || r.name.ToLowerInvariant().Contains("copa") || r.name.ToLowerInvariant().Contains("bush");
+                bc.size = b.size * (follaje ? 0.7f : 0.88f);
                 hechos++;
             }
             Debug.Log("[OclusoresCamara] " + hechos + " objetos sólidos para la cámara en " + SceneManager.GetActiveScene().name + ".");
@@ -69,11 +70,16 @@ namespace Guardianes.Jugador
 
         static bool Excluido(Transform t)
         {
-            for (int i = 0; t != null && i < 4; i++, t = t.parent)
+            for (int i = 0; t != null && i < 6; i++, t = t.parent)
             {
                 string n = t.name.ToLowerInvariant();
                 foreach (var e in Excluir) if (n.Contains(e)) return true;
                 if (t.GetComponent<GuardianJugador>() != null || t.GetComponent<Canvas>() != null) return true;
+                // lo que se mueve no puede llevar una caja fija
+                if (t.GetComponent<Guardianes.Ambiente.Vicuna>() != null || t.GetComponent<Guardianes.Ambiente.Vizcacha>() != null ||
+                    t.GetComponent<Guardianes.Ambiente.Condor>() != null || t.GetComponent<Guardianes.Recorrido.DialogoGuia>() != null ||
+                    t.GetComponent<Guardianes.Mecanicas.Residuo>() != null || t.GetComponent<Guardianes.Ambiente.FaunaRebano>() != null ||
+                    t.GetComponent<Guardianes.Ambiente.FaunaPasajera>() != null) return true;
             }
             return false;
         }

@@ -170,6 +170,7 @@ namespace Guardianes.Mecanicas
         void Recoger(Residuo r)
         {
             carga.Add(r.tipo);
+            Guardianes.UI.RachaGuardian.Accion(false);
             origen.Add(r);
             Seleccion = carga.Count - 1;
             r.Recoger();
@@ -195,6 +196,8 @@ namespace Guardianes.Mecanicas
 
             if (correcto)
             {
+                Guardianes.UI.Rangos.Sumar(5);
+                Guardianes.UI.RachaGuardian.Accion(true);
                 if (indice != null) indice.Sumar(puntosCorrecto, tipo.nombre + " en el contenedor de " + bien);
                 OnDeposito?.Invoke("¡Bien clasificado!  " + tipo.nombre + " → " + bien.ToUpperInvariant(),
                     tipo.datoEducativo, true);

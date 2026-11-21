@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -13,7 +14,7 @@ namespace Guardianes.Jugador
         static InputActionMap mapa;
         static InputAction mover, mirarRaton, mirarStick, zoomRueda, zoomHombros, correr, saltar, interactuar, hablar,
             avanzar, pausa, bitacora, mapaTecla, kpis, anterior, siguiente, objetivos, ayuda, opcion1, opcion2, opcion3,
-            tomarCursor, continuar;
+            tomarCursor, continuar, foto;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reiniciar() { mapa?.Disable(); mapa?.Dispose(); mapa = null; }
@@ -55,6 +56,7 @@ namespace Guardianes.Jugador
             opcion2 = Boton("Opcion2", "<Keyboard>/2", "<Keyboard>/numpad2", "<Gamepad>/buttonSouth");
             opcion3 = Boton("Opcion3", "<Keyboard>/3", "<Keyboard>/numpad3", "<Gamepad>/buttonEast");
             tomarCursor = Boton("TomarCursor", "<Mouse>/leftButton");
+            foto = Boton("Foto", "<Keyboard>/f", "<Gamepad>/dpad/up");
 
             mapa.Enable();
         }
@@ -70,8 +72,21 @@ namespace Guardianes.Jugador
             return a;
         }
 
-        static bool Pulsado(InputAction a) { Asegurar(); return a != null && a.WasPressedThisFrame(); }
-        static bool Mantenido(InputAction a) { Asegurar(); return a != null && a.IsPressed(); }
+        static bool Pulsado(InputAction a)
+        {
+            Asegurar();
+            if (a == null) return false;
+            return a.WasPressedThisFrame() || (pulsosSimulados.TryGetValue(a.name, out int f) && f == Time.frameCount);
+        }
+        static bool Mantenido(InputAction a) { Asegurar(); return a != null && (a.IsPressed() || mantenidosSimulados.Contains(a.name)); }
+
+        // ------------------------------------------------------------------ pruebas automáticas
+        static readonly Dictionary<string, int> pulsosSimulados = new Dictionary<string, int>();
+        static readonly HashSet<string> mantenidosSimulados = new HashSet<string>();
+        /// <summary>Simula pulsar una acción en el siguiente frame (pruebas automáticas). Nombre: "Interactuar", "Continuar", "Opcion1"…</summary>
+        public static void SimularPulsar(string accion) => pulsosSimulados[accion] = Time.frameCount + 1;
+        /// <summary>Simula mantener (o soltar) una acción (pruebas automáticas).</summary>
+        public static void SimularMantener(string accion, bool mantener) { if (mantener) mantenidosSimulados.Add(accion); else mantenidosSimulados.Remove(accion); }
 
         public static bool MandoConectado => Gamepad.current != null;
 
@@ -99,6 +114,7 @@ namespace Guardianes.Jugador
         public static bool Objetivos => Pulsado(objetivos);
         public static bool Ayuda => Mantenido(ayuda);
         public static bool TomarCursor => Pulsado(tomarCursor);
+        public static bool Foto => Pulsado(foto);
         /// <summary>Opción 0, 1 o 2 pulsada este frame en una pregunta; −1 si ninguna.</summary>
         public static int Opcion => Pulsado(opcion1) ? 0 : Pulsado(opcion2) ? 1 : Pulsado(opcion3) ? 2 : -1;
     }

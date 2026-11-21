@@ -50,6 +50,8 @@ namespace Guardianes.Mecanicas
         static Sprite circulo, blanco;
 
         public bool ModalAbierto => modal != null;
+        /// <summary>Ventana abierta ahora (la usan las pruebas automáticas para elegir respuestas).</summary>
+        public Modal ModalActual => modal;
         public string TextoModal => modal != null ? modal.titulo + " | " + mCuerpo.text : "";
 
         void Awake()

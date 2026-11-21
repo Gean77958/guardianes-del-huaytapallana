@@ -22,10 +22,11 @@ namespace Guardianes.Ambiente
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reiniciar() => Todas.Clear();
 
-        enum Estado { Pastar, Caminar, Alerta, Huir, Calmarse }
+        enum Estado { Pastar, Caminar, Alerta, Huir, Calmarse, Descansar }
         Estado estado;
 
-        Vector3 hogar, destino, desplazamiento;
+        Vector3 hogar, hogar0, destino, desplazamiento;
+        float echada, finDescanso;
         float espera, fase, angCuello, giroCabeza, finEstado, velActual;
         Terrain t;
         Vicuna lider;
@@ -45,7 +46,7 @@ namespace Guardianes.Ambiente
         void Start()
         {
             t = Terrain.activeTerrain;
-            hogar = transform.position;
+            hogar = hogar0 = transform.position;
             fase = Random.value * 10f;
             espera = Random.Range(0f, 5f);
             FormarGrupo();
@@ -75,7 +76,7 @@ namespace Guardianes.Ambiente
             for (int i = 0; i < 4; i++)
             {
                 float a = a0 + i * Mathf.PI * 0.5f + Random.Range(-0.4f, 0.4f);
-                ruta[i] = hogar + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * radio * Random.Range(0.5f, 1f);
+                ruta[i] = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * radio * Random.Range(0.5f, 1f);
             }
         }
 
@@ -94,7 +95,7 @@ namespace Guardianes.Ambiente
                 ultimoSilbido = Time.time;
                 Guardianes.Audio.GestorAudio.SfxClipEn(Guardianes.Audio.SintesisAudio.AlarmaVicuna(), transform.position, 0.8f, 160f);
             }
-            foreach (var v in grupo) { v.estado = Estado.Huir; v.huirDesde = desde; v.finEstado = Time.time + Random.Range(3.5f, 5f); }
+            foreach (var v in grupo) { v.echada = Mathf.Min(v.echada, 0.3f); v.estado = Estado.Huir; v.huirDesde = desde; v.finEstado = Time.time + Random.Range(3.5f, 5f); }
         }
 
         void Update()
@@ -141,6 +142,10 @@ namespace Guardianes.Ambiente
                 case Estado.Alerta:
                     v0 = 0f;
                     break;
+                case Estado.Descansar:
+                    v0 = 0f;
+                    if (Time.time > finDescanso) { estado = Estado.Pastar; espera = Random.Range(2f, 5f); }
+                    break;
                 case Estado.Calmarse:
                     v0 = 0f;
                     if (Time.time > finEstado) { estado = Estado.Pastar; espera = Random.Range(2f, 6f); }
@@ -148,14 +153,26 @@ namespace Guardianes.Ambiente
                 default:
                     if (l == this)
                     {
+                        // vuelve poco a poco a su querencia de siempre después de una huida
+                        hogar = Vector3.MoveTowards(hogar, hogar0, dt * 0.35f);
                         if (espera > 0f) { espera -= dt; estado = Estado.Pastar; v0 = 0f; }
                         else
                         {
                             estado = Estado.Caminar;
                             if (ruta == null) FormarGrupo();
-                            objetivo = ruta[punto]; v0 = velocidad;
+                            objetivo = hogar + ruta[punto]; v0 = velocidad * Random.Range(0.97f, 1.03f);
                             var d = objetivo - transform.position; d.y = 0f;
-                            if (d.sqrMagnitude < 2f) { punto = (punto + 1) % ruta.Length; espera = Random.Range(4f, 10f); }
+                            if (d.sqrMagnitude < 2f)
+                            {
+                                punto = (punto + 1) % ruta.Length;
+                                espera = Random.Range(4f, 12f);
+                                // a veces la tropilla se echa a descansar un rato
+                                if (Random.value < 0.22f)
+                                {
+                                    float fin = Time.time + Random.Range(25f, 50f);
+                                    foreach (var v in grupo) if (v.estado != Estado.Huir) { v.estado = Estado.Descansar; v.finDescanso = fin + Random.Range(-4f, 4f); }
+                                }
+                            }
                         }
                     }
                     else
@@ -184,7 +201,8 @@ namespace Guardianes.Ambiente
             if (t != null)
             {
                 var p = transform.position;
-                p.y = t.SampleHeight(p) + t.transform.position.y;
+                echada = Mathf.MoveTowards(echada, estado == Estado.Descansar ? 1f : 0f, dt * (estado == Estado.Descansar ? 0.6f : 2.5f));
+                p.y = t.SampleHeight(p) + t.transform.position.y - echada * 0.55f;
                 transform.position = p;
             }
 
@@ -196,12 +214,12 @@ namespace Guardianes.Ambiente
                 {
                     if (patas[i] == null) continue;
                     float s = Mathf.Sin(fase + ((i == 0 || i == 3) ? 0f : Mathf.PI));
-                    patas[i].localRotation = Quaternion.Euler(s * amp, 0f, 0f);
+                    patas[i].localRotation = Quaternion.Euler(s * amp + echada * (i < 2 ? -85f : 85f), 0f, 0f);
                 }
             if (cuello != null)
             {
                 // pastar: cabeza abajo · alerta: cabeza bien alta mirando al Guardián · huir: estirada
-                float meta = estado == Estado.Pastar ? 75f : estado == Estado.Alerta ? -18f : estado == Estado.Huir ? -10f : estado == Estado.Calmarse ? 10f : 0f;
+                float meta = estado == Estado.Descansar ? 20f + Mathf.Sin(Time.time * 0.4f + fase) * 15f : estado == Estado.Pastar ? 75f : estado == Estado.Alerta ? -18f : estado == Estado.Huir ? -10f : estado == Estado.Calmarse ? 10f : 0f;
                 angCuello = Mathf.MoveTowards(angCuello, meta, 110f * dt);
                 float mirar = 0f;
                 if (estado == Estado.Alerta && j != null)

@@ -114,6 +114,7 @@ namespace Guardianes.Integracion
                     lugares = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.name.StartsWith("Quenua")).Select(r => r.transform.position); break;
                 default: return false;
             }
+            int abiertos = 0;
             foreach (var p in lugares)
             {
                 int mejor = -1; float dm = float.MaxValue, dh = float.MaxValue;
@@ -128,9 +129,12 @@ namespace Guardianes.Integracion
                 if (mejor != idx) continue;
                 if (e != EspecieSector.Condor && dh < SectoresZona.LejosDeHito) continue;
                 if (e != EspecieSector.Condor && dm > 70f) continue;   // demasiado lejos del recorrido para ir a verlo
-                return true;
+                // el sendero abre un ramal hasta el ejemplar para que se pueda llegar a observarlo
+                if (e == EspecieSector.Condor) return true;
+                Guardianes.Recorrido.LimiteRecorrido.Alcanzable(p);
+                if (++abiertos >= 3) return true;
             }
-            return false;
+            return abiertos > 0;
         }
 
         // =================================================================== misión del deshielo (Zona 2)

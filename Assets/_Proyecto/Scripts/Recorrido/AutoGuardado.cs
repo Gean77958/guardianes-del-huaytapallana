@@ -73,6 +73,7 @@ namespace Guardianes.Recorrido
             var g = FindFirstObjectByType<GuardianJugador>();
             if (g != null)
             {
+                LimiteRecorrido.Alcanzable(new Vector3(d.px, d.py, d.pz));   // el límite del sendero no empuja al Guardián de donde guardó
                 g.Teletransportar(new Vector3(d.px, d.py + 0.2f, d.pz));
                 g.transform.rotation = Quaternion.Euler(0f, d.yaw, 0f);
                 if (g.camara != null) g.camara.yaw = d.yaw;
@@ -88,7 +89,12 @@ namespace Guardianes.Recorrido
                 foreach (var r in ids.Keys) if (r != null && r.tipo != null) tipos[r.tipo.name] = r.tipo;
                 rec.RestaurarCarga(d.carga.Where(tipos.ContainsKey).Select(n => tipos[n]));
             }
-            if (d.deshielo && MisionDeshielo.Instancia != null) MisionDeshielo.Instancia.RestaurarCompleta();
+            var mis = MisionDeshielo.Instancia;
+            if (mis != null)
+            {
+                if (!string.IsNullOrEmpty(d.mision)) mis.RestaurarEstado(d.mision);
+                else if (d.deshielo) mis.RestaurarCompleta();
+            }
             var sz = SectoresZona.Instancia;
             if (sz != null) foreach (var n in d.sectores) sz.RestaurarCompleto(n);
             if (hud != null) hud.MostrarAviso("Partida recuperada: sigues donde lo dejaste.", 4f);
@@ -115,9 +121,12 @@ namespace Guardianes.Recorrido
             foreach (var dg in FindObjectsByType<DialogoGuia>(FindObjectsSortMode.None)) if (dg.YaHablo) d.guiaHablo = true;
             var m = MisionDeshielo.Instancia;
             d.deshielo = m != null && m.EtapaActual == MisionDeshielo.Etapa.Completa;
+            d.mision = m != null ? m.ExportarEstado() : "";
             var sz = SectoresZona.Instancia;
             if (sz != null && sz.sectores != null) foreach (var s in sz.sectores) if (s.completo) d.sectores.Add(s.nombre);
             d.hallazgos = Guardianes.Integracion.Exploracion.Exportar();
+            d.rango = Guardianes.UI.Rangos.Puntos;
+            d.secundarias = Guardianes.Integracion.MisionesSecundarias.Exportar();
         }
 
         void Update()

@@ -14,7 +14,8 @@ namespace Guardianes.Audio
     /// </summary>
     public class AmbienteSonoro : MonoBehaviour
     {
-        AudioSource viento, agua;
+        AudioSource viento, agua, susurro, cencerros;
+        Vector3 rebano; float proximoRebano;
         AudioLowPassFilter filtroViento;
         float nivelZona, proximoTrino, proximoSilbido, proximoCrujido, proximaAgua;
         bool aves, glaciar;
@@ -56,6 +57,10 @@ namespace Guardianes.Audio
                 string n = r.name.ToLowerInvariant();
                 if ((n.StartsWith("arroyo") || n.StartsWith("desague") || n.Contains("laguna")) && !n.Contains("lecho")) aguas.Add(r);
             }
+            // ichu y arbustos que suenan con el viento (cerca del jugador, en 3D suave)
+            if (!glaciar) { susurro = Fuente(SintesisAudio.Susurro(), true, 0.6f); susurro.minDistance = 4f; susurro.maxDistance = 30f; susurro.time = Random.Range(0f, 7f); }
+            // rebaño de alpacas con cencerros a lo lejos: suena en un punto fijo que cambia cada tanto
+            if (!glaciar) { cencerros = Fuente(SintesisAudio.Cencerros(), true, 1f); cencerros.rolloffMode = AudioRolloffMode.Linear; cencerros.minDistance = 15f; cencerros.maxDistance = 160f; }
             proximoTrino = Time.time + Random.Range(3f, 8f);
             proximoSilbido = Time.time + Random.Range(15f, 30f);
             proximoCrujido = Time.time + Random.Range(8f, 16f);
@@ -99,6 +104,27 @@ namespace Guardianes.Audio
                 agua.transform.position = pm;
             }
             agua.volume = Mathf.MoveTowards(agua.volume, 0.55f * vol, dt * 0.5f);
+
+            float vientoClima = Guardianes.Integracion.ClimaZona.Viento;
+            if (susurro != null)
+            {
+                susurro.transform.position = jugador.position + new Vector3(Mathf.Sin(Time.time * 0.13f) * 6f, 0.3f, Mathf.Cos(Time.time * 0.11f) * 6f);
+                susurro.volume = Mathf.MoveTowards(susurro.volume, (0.12f + 0.38f * vientoClima) * vol, dt * 0.4f);
+                susurro.pitch = 0.9f + 0.2f * vientoClima;
+            }
+            if (cencerros != null)
+            {
+                if (Time.time >= proximoRebano)
+                {
+                    proximoRebano = Time.time + Random.Range(70f, 140f);
+                    float a = Random.Range(0f, Mathf.PI * 2f);
+                    rebano = jugador.position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Random.Range(70f, 120f);
+                }
+                cencerros.transform.position = Vector3.MoveTowards(cencerros.transform.position == Vector3.zero ? rebano : cencerros.transform.position, rebano, Time.deltaTime * 1.2f);
+                // no siempre suenan: el rebaño se mueve, se detiene, vuelve a sonar
+                float sonando = Mathf.PerlinNoise(Time.time * 0.03f, 7.7f) > 0.5f ? 1f : 0f;
+                cencerros.volume = Mathf.MoveTowards(cencerros.volume, 0.45f * sonando * vol, dt * 0.15f);
+            }
 
             if (pausa) return;
             // aves de la puna y las laderas

@@ -101,6 +101,7 @@ namespace Guardianes.UI
         static List<PuntoInfo> OrdenadosEnEscena()
         {
             var l = new List<PuntoInfo>(FindObjectsByType<PuntoInfo>(FindObjectsSortMode.None));
+            l.RemoveAll(p => p == null || p.name.StartsWith("Z_Hallazgo"));
             l.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
             return l;
         }
@@ -136,21 +137,62 @@ namespace Guardianes.UI
             porZona.TryGetValue(zona, out var entradas);
             entradas = entradas ?? new List<Entrada>();
             int vistos = 0;
+            float paso = entradas.Count > 0 ? Mathf.Min(92f, 650f / entradas.Count) : 92f, alto = paso - 8f;
+            bool compacto = paso < 80f;
             for (int i = 0; i < entradas.Count; i++)
             {
                 var e = entradas[i];
                 bool ok = e.titulo != null; if (ok) vistos++;
-                var fila = Caja(lista, new Vector2(0.5f, 1f), new Vector2(0, -i * 92f), new Vector2(1300, 84), new Color(1, 1, 1, ok ? 0.06f : 0.03f));
-                Caja(fila, new Vector2(0f, 0.5f), new Vector2(0, 0), new Vector2(6, 84), ok ? new Color(0.95f, 0.75f, 0.2f) : new Color(1, 1, 1, 0.15f)).pivot = new Vector2(0, 0.5f);
-                Texto(fila, ok ? e.cifra : "?", 34, true, ok ? new Color(0.95f, 0.75f, 0.2f) : new Color(1, 1, 1, 0.3f), new Vector2(20, 0), new Vector2(240, 84), TextAnchor.MiddleCenter);
-                Texto(fila, ok ? e.titulo : "Lugar por descubrir", 24, true, ok ? Color.white : new Color(1, 1, 1, 0.35f), new Vector2(280, -6), new Vector2(1000, 34), TextAnchor.UpperLeft);
+                var fila = Caja(lista, new Vector2(0.5f, 1f), new Vector2(0, -i * paso), new Vector2(1300, alto), new Color(1, 1, 1, ok ? 0.06f : 0.03f));
+                Caja(fila, new Vector2(0f, 0.5f), new Vector2(0, 0), new Vector2(6, alto), ok ? new Color(0.95f, 0.75f, 0.2f) : new Color(1, 1, 1, 0.15f)).pivot = new Vector2(0, 0.5f);
+                Texto(fila, ok ? e.cifra : "?", compacto ? 26 : 34, true, ok ? new Color(0.95f, 0.75f, 0.2f) : new Color(1, 1, 1, 0.3f), new Vector2(20, 0), new Vector2(240, alto), TextAnchor.MiddleCenter);
+                Texto(fila, ok ? e.titulo : "Lugar por descubrir", compacto ? 20 : 24, true, ok ? Color.white : new Color(1, 1, 1, 0.35f), new Vector2(280, -4), new Vector2(1000, 30), TextAnchor.UpperLeft);
                 Texto(fila, ok ? e.texto + (string.IsNullOrEmpty(e.fuente) ? "" : "   (" + e.fuente + ")") : "Recorre el sendero de esta zona para encontrarlo.",
-                      18, false, new Color(1, 1, 1, ok ? 0.8f : 0.3f), new Vector2(280, -38), new Vector2(1000, 44), TextAnchor.UpperLeft);
+                      compacto ? 15 : 18, false, new Color(1, 1, 1, ok ? 0.8f : 0.3f), new Vector2(280, compacto ? -28 : -38), new Vector2(1000, alto - (compacto ? 30 : 40)), TextAnchor.UpperLeft);
             }
             tTitulo.text = "BITÁCORA  ·  " + zona.ToUpperInvariant();
             tProgreso.text = entradas.Count > 0 ? vistos + " de " + entradas.Count + " datos descubiertos" : "Aún no visitas esta zona.";
+            Pintar(zona);
+        }
+
+        void Pintar(string vista)
+        {
             for (int i = 0; i < pestanas.Count; i++)
-                pestanas[i].GetComponent<Image>().color = Zonas[i] == zona ? new Color(0.95f, 0.75f, 0.2f) : new Color(1, 1, 1, porZona.ContainsKey(Zonas[i]) ? 0.35f : 0.12f);
+            {
+                string z = i < Zonas.Length ? Zonas[i] : Coleccion;
+                pestanas[i].GetComponent<Image>().color = z == vista ? new Color(0.95f, 0.75f, 0.2f) : new Color(1, 1, 1, i >= Zonas.Length || porZona.ContainsKey(z) ? 0.35f : 0.12f);
+            }
+        }
+
+        const string Coleccion = "Colección";
+
+        /// Coleccionables de las tres zonas: fotos, datos, leyendas, curiosidades, historia del glaciar y cultura.
+        void MostrarColeccion()
+        {
+            zonaVista = Coleccion;
+            for (int i = lista.childCount - 1; i >= 0; i--) Destroy(lista.GetChild(i).gameObject);
+            var escenas = Guardianes.Integracion.Exploracion.Escenas;
+            for (int c = 0; c < escenas.Length; c++)
+            {
+                float x = -433f + c * 433f;
+                Texto(lista, Zonas[c].ToUpperInvariant(), 20, true, new Color(0.95f, 0.75f, 0.2f), new Vector2(650f + x - 210f, 4f), new Vector2(420, 26), TextAnchor.MiddleLeft);
+                var defs = Guardianes.Integracion.Exploracion.Definiciones(escenas[c]);
+                for (int f = 0; f < defs.Length; f++)
+                {
+                    var d = defs[f];
+                    bool ok = Guardianes.Integracion.Exploracion.Encontrado(escenas[c], d.id);
+                    var card = Caja(lista, new Vector2(0.5f, 1f), new Vector2(x, -30f - f * 89f), new Vector2(420, 84), new Color(1, 1, 1, ok ? 0.07f : 0.03f));
+                    Caja(card, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(5, 84), ok ? new Color(0.95f, 0.75f, 0.2f) : new Color(1, 1, 1, 0.12f)).pivot = new Vector2(0, 0.5f);
+                    Texto(card, (d.tipo ?? "").ToUpperInvariant(), 12, true, new Color(0.95f, 0.75f, 0.2f, ok ? 0.9f : 0.35f), new Vector2(16, -6), new Vector2(395, 18), TextAnchor.UpperLeft);
+                    Texto(card, ok ? d.nombre : "???", 18, true, ok ? Color.white : new Color(1, 1, 1, 0.35f), new Vector2(16, -24), new Vector2(395, 24), TextAnchor.UpperLeft);
+                    Texto(card, ok ? d.dato : "Busca los destellos dorados cerca del sendero de " + Zonas[c].ToLowerInvariant() + ".", 13, false,
+                          new Color(1, 1, 1, ok ? 0.75f : 0.3f), new Vector2(16, -46), new Vector2(395, 36), TextAnchor.UpperLeft);
+                }
+            }
+            int tot = Guardianes.Integracion.Exploracion.TotalColeccion, enc = Guardianes.Integracion.Exploracion.EncontradosColeccion;
+            tTitulo.text = "BITÁCORA  ·  COLECCIÓN";
+            tProgreso.text = enc + " de " + tot + " coleccionables  ·  " + (tot > 0 ? Mathf.RoundToInt(100f * enc / tot) : 0) + " % completado";
+            Pintar(Coleccion);
         }
 
         static readonly string[] Zonas = { "Puna", "Laderas", "Glaciar" };
@@ -165,14 +207,15 @@ namespace Guardianes.UI
             var p = Caja(ui.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1400, 940), new Color(0.04f, 0.05f, 0.08f, 0.97f));
             p.gameObject.AddComponent<AparecerUI>().desde = new Vector2(0, -40);
             Caja(p, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1400, 10), new Color(0.95f, 0.75f, 0.2f));
-            tTitulo = Texto(p, "BITÁCORA", 46, true, Color.white, new Vector2(50, -30), new Vector2(900, 60), TextAnchor.MiddleLeft);
+            tTitulo = Texto(p, "BITÁCORA", 42, true, Color.white, new Vector2(50, -30), new Vector2(680, 60), TextAnchor.MiddleLeft);
             tProgreso = Texto(p, "", 22, false, new Color(1, 1, 1, 0.6f), new Vector2(50, -86), new Vector2(900, 30), TextAnchor.MiddleLeft);
             for (int i = 0; i < Zonas.Length; i++)
             {
                 string z = Zonas[i];
-                var b = Boton(p, z.ToUpperInvariant(), new Vector2(1400 - 3 * 170 - 40 + i * 170, -40), new Vector2(160, 50), () => Mostrar(z));
+                var b = Boton(p, z.ToUpperInvariant(), new Vector2(1400 - 4 * 160 - 30 + i * 160, -40), new Vector2(150, 50), () => Mostrar(z));
                 pestanas.Add(b);
             }
+            pestanas.Add(Boton(p, "COLECCIÓN", new Vector2(1400 - 4 * 160 - 30 + 3 * 160, -40), new Vector2(150, 50), MostrarColeccion));
             var l = new GameObject("Lista", typeof(RectTransform)); var rl = (RectTransform)l.transform; rl.SetParent(p, false);
             rl.anchorMin = rl.anchorMax = rl.pivot = new Vector2(0.5f, 1f); rl.anchoredPosition = new Vector2(0, -140); rl.sizeDelta = new Vector2(1300, 650);
             lista = rl;

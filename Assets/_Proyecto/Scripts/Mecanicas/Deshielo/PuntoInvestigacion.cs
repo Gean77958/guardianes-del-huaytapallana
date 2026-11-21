@@ -207,7 +207,7 @@ namespace Guardianes.Mecanicas
         static float TopeEn(Bounds b, Vector3 p)
         {
             var desde = new Vector3(p.x, b.max.y + 2f, p.z);
-            return Physics.Raycast(desde, Vector3.down, out var h, b.size.y + 4f, ~0, QueryTriggerInteraction.Ignore) && h.point.y > b.min.y ? h.point.y : b.max.y;
+            return Physics.Raycast(desde, Vector3.down, out var h, b.size.y + 4f, ~Guardianes.Jugador.OclusoresCamara.Mascara, QueryTriggerInteraction.Ignore) && h.point.y > b.min.y ? h.point.y : b.max.y;
         }
 
         static Transform Pieza(PrimitiveType tipo, Transform padre, Vector3 pos, Vector3 escala, Material mat, Color color)

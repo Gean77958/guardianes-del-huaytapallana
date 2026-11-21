@@ -214,5 +214,82 @@ namespace Guardianes.Audio
             }
             return d;
         });
+
+        /// <summary>Colchón armónico suave para los miradores (acordes lentos de quena y cuerdas, en bucle).</summary>
+        public static AudioClip PadMirador() => Crear("sint_pad_mirador", 16f, (d, n) =>
+        {
+            // La menor pentatónica: A2-E3-A3-C4 / G2-D3-G3-B3 / F2-C3-F3-A3 / G2 ...
+            float[][] acordes = {
+                new[] { 110f, 164.8f, 220f, 261.6f }, new[] { 98f, 146.8f, 196f, 246.9f },
+                new[] { 87.3f, 130.8f, 174.6f, 220f }, new[] { 98f, 146.8f, 196f, 293.7f } };
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)FS; int k = Mathf.FloorToInt(t / 4f) % 4; float u = (t % 4f) / 4f;
+                float env = Mathf.Sin(u * Mathf.PI); env = 0.35f + 0.65f * env;
+                float v = 0f;
+                foreach (var f in acordes[k]) v += Mathf.Sin(2f * Mathf.PI * f * t) * 0.6f + Mathf.Sin(2f * Mathf.PI * f * 2.003f * t) * 0.15f;
+                // quena: nota larga que sube al final de cada acorde
+                float fq = acordes[k][3] * 2f * (u > 0.6f ? 1.122f : 1f);
+                v += Mathf.Sin(2f * Mathf.PI * fq * t + Mathf.Sin(t * 30f) * 0.05f) * 0.25f * Mathf.Clamp01((u - 0.2f) * 3f);
+                d[i] = v * env;
+            }
+            Empalmar(d, 1.5f); return d;
+        });
+
+        /// <summary>Cencerros de alpacas a lo lejos.</summary>
+        public static AudioClip Cencerros() => Crear("sint_cencerros", 3.5f, (d, n) =>
+        {
+            var r = new System.Random(12);
+            for (int g = 0; g < 9; g++)
+            {
+                int ini = (int)(r.NextDouble() * n * 0.8f); float f = 900f + (float)r.NextDouble() * 500f;
+                for (int i = ini; i < n; i++)
+                {
+                    float u = (i - ini) / (float)FS; if (u > 0.9f) break;
+                    float e = Mathf.Exp(-u * 6f);
+                    d[i] += (Mathf.Sin(2f * Mathf.PI * f * u) + 0.5f * Mathf.Sin(2f * Mathf.PI * f * 2.76f * u) + 0.3f * Mathf.Sin(2f * Mathf.PI * f * 5.4f * u)) * e * 0.5f;
+                }
+            }
+            return d;
+        });
+
+        /// <summary>Quena lejana: una frase corta en pentatónica, con eco.</summary>
+        public static AudioClip QuenaLejana() => Crear("sint_quena", 6f, (d, n) =>
+        {
+            float[] notas = { 440f, 523.3f, 587.3f, 659.3f, 587.3f, 523.3f, 440f, 392f, 440f };
+            float[] dur = { 0.4f, 0.4f, 0.6f, 0.9f, 0.4f, 0.4f, 0.6f, 0.4f, 1.2f };
+            float t0 = 0f, fase = 0f;
+            for (int k = 0; k < notas.Length; k++)
+            {
+                int ini = (int)(t0 * FS), fin = Mathf.Min(n, (int)((t0 + dur[k]) * FS));
+                for (int i = ini; i < fin; i++)
+                {
+                    float u = (i - ini) / (float)(fin - ini);
+                    fase += 2f * Mathf.PI * notas[k] * (1f + 0.006f * Mathf.Sin(i / (float)FS * 32f)) / FS;
+                    float env = Mathf.Clamp01(u * 8f) * Mathf.Clamp01((1f - u) * 5f);
+                    d[i] += (Mathf.Sin(fase) + 0.2f * Mathf.Sin(fase * 2f)) * env * 0.6f;
+                }
+                t0 += dur[k];
+            }
+            // eco de la quebrada
+            int eco = (int)(0.38f * FS);
+            for (int i = n - 1; i >= eco; i--) d[i] += d[i - eco] * 0.35f;
+            return d;
+        });
+
+        /// <summary>Susurro del pasto y las hojas con el viento (bucle).</summary>
+        public static AudioClip Susurro() => Crear("sint_susurro", 8f, (d, n) =>
+        {
+            var r = new System.Random(21); float hp = 0, prev = 0, env = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float w = (float)r.NextDouble() * 2f - 1f;
+                hp = 0.6f * (hp + w - prev); prev = w;
+                float t = i / (float)FS;
+                env += ((0.5f + 0.5f * Mathf.PerlinNoise(t * 0.8f, 1.7f)) - env) * 0.001f;
+                d[i] = hp * env;
+            }
+            Empalmar(d, 1f); return d;
+        });
     }
 }

@@ -39,8 +39,11 @@ namespace Guardianes.Recorrido
             public List<string> residuosFuera = new List<string>();
             public List<string> carga = new List<string>();
             public bool guiaHablo, deshielo;
+            public string mision;
             public List<string> sectores = new List<string>();
             public List<string> hallazgos = new List<string>();
+            public int rango;
+            public List<string> secundarias = new List<string>();
         }
 
         /// <summary>Partida que se está restaurando (la aplica AutoGuardado al cargar su escena).</summary>
@@ -152,6 +155,8 @@ namespace Guardianes.Recorrido
             GuiaEspecies.Importar(d.especies);
             Guardianes.UI.Dificultad.Experto = d.experto;
             Guardianes.Integracion.Exploracion.Importar(d.hallazgos);
+            Guardianes.UI.Rangos.Importar(d.rango);
+            Guardianes.Integracion.MisionesSecundarias.Importar(d.secundarias);
             Pendiente = d.enZona ? d : null;
             Guardianes.UI.PantallaCarga.Cargar(d.escena);
             return true;
@@ -159,7 +164,7 @@ namespace Guardianes.Recorrido
 
         public static void Borrar()
         {
-            Pendiente = null; Guardianes.Integracion.Exploracion.Reiniciar();
+            Pendiente = null; Guardianes.Integracion.Exploracion.Reiniciar(); Guardianes.UI.Rangos.Importar(0); Guardianes.Integracion.MisionesSecundarias.Reiniciar();
             PlayerPrefs.DeleteKey(Clave);
             PlayerPrefs.Save();
         }

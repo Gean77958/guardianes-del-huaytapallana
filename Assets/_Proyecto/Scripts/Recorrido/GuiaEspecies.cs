@@ -108,6 +108,7 @@ namespace Guardianes.Recorrido
                     if (t == null || !t.gameObject.activeInHierarchy) continue;
                     if ((t.position - p).sqrMagnitude > e.radio * e.radio) continue;
                     vistas.Add(e.id);
+                    Guardianes.UI.Rangos.Sumar(15);
                     cola.Enqueue(e);
                     ActualizarContador();
                     break;

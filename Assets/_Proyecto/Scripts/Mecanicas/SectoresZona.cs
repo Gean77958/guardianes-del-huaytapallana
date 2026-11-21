@@ -301,7 +301,9 @@ namespace Guardianes.Mecanicas
                 if (vp.z <= 0f || !zonaPantalla.Contains(new Vector2(vp.x, vp.y))) continue;
                 float d = Vector3.Distance(p, t.position);
                 if (d > distanciaObservar) continue;
-                if (Physics.Linecast(cam.transform.position, t.position, ~0, QueryTriggerInteraction.Ignore)) continue;
+                // la línea de vista se corta 3 m antes del ave para no chocar con su propio cuerpo
+                var hasta = t.position - (t.position - cam.transform.position).normalized * 3f;
+                if (Physics.Linecast(cam.transform.position, hasta, ~Guardianes.Jugador.OclusoresCamara.Mascara, QueryTriggerInteraction.Ignore)) continue;
                 dist = d; return t;
             }
             return null;
@@ -335,6 +337,7 @@ namespace Guardianes.Mecanicas
         {
             s.completo = true;
             Completos++;
+            Guardianes.UI.Rangos.Sumar(25);
             if (IndiceSalud.Instancia != null) IndiceSalud.Instancia.Sumar(recompensa, "Sector " + s.nombre + " restaurado");
             string texto = "¡Sector " + s.nombre + " restaurado! +" + recompensa.ToString("0") + " al índice." +
                            (string.IsNullOrEmpty(s.alCompletar) ? "" : " " + s.alCompletar);

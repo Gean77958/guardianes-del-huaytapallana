@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Guardianes.Ambiente;
 using Guardianes.Jugador;
 using Guardianes.Mecanicas;
 using Guardianes.Recorrido;
@@ -19,13 +20,13 @@ namespace Guardianes.Integracion
     /// </summary>
     public class Exploracion : MonoBehaviour
     {
-        public enum Forma { Apacheta, Huellas, Cojin, Fibra, Liquen, RocaPulida, Quenual, Nido, NieveSucia, Baliza, Serac, HieloAzul, Mirador }
+        public enum Forma { Apacheta, Huellas, Cojin, Fibra, Liquen, RocaPulida, Quenual, Nido, NieveSucia, Baliza, Serac, HieloAzul, Mirador, Leyenda, Ilustracion, Ofrenda, Destello, Cueva, Campamento, Refugio }
 
-        class Def { public string id, nombre, dato, fuente; public Forma forma; }
+        public class Def { public string id, nombre, dato, fuente, tipo; public Forma forma; }
 
         class Hallazgo
         {
-            public Def def; public Transform t; public ParticleSystem brillo; public bool hecho;
+            public Def def; public Transform t; public ParticleSystem brillo; public bool hecho, temporal;
         }
 
         public static Exploracion Instancia { get; private set; }
@@ -34,8 +35,8 @@ namespace Guardianes.Integracion
         public static List<string> Exportar() => encontrados.ToList();
         public static void Importar(IEnumerable<string> ids) { encontrados.Clear(); if (ids != null) foreach (var i in ids) encontrados.Add(i); }
 
-        public int Total => lista.Count;
-        public int Hechos => lista.Count(h => h.hecho);
+        public int Total => lista.Count(h => !h.temporal);
+        public int Hechos => lista.Count(h => h.hecho && !h.temporal);
         public string Indicacion { get; private set; } = "";
 
         readonly List<Hallazgo> lista = new List<Hallazgo>();
@@ -65,62 +66,107 @@ namespace Guardianes.Integracion
         void OnDestroy() { if (Instancia == this) Instancia = null; }
 
         // ------------------------------------------------------------------ contenido por zona
-        static Def[] Definiciones(string z)
+        public static Def[] Definiciones(string z)
         {
             if (z.StartsWith("Zona2")) return new[]
             {
-                new Def { id = "liquen", forma = Forma.Liquen, nombre = "Líquenes sobre la roca",
+                new Def { id = "liquen", tipo = "Datos científicos", forma = Forma.Liquen, nombre = "Líquenes sobre la roca",
                     dato = "Los líquenes crecen apenas milímetros por año. Midiendo su tamaño sobre una roca se calcula cuánto tiempo lleva libre de hielo: es la liquenometría.",
                     fuente = "Wikipedia, «Liquenometría»" },
-                new Def { id = "aborregada", forma = Forma.RocaPulida, nombre = "Roca pulida por el hielo",
+                new Def { id = "aborregada", tipo = "Historia del glaciar", forma = Forma.RocaPulida, nombre = "Roca pulida por el hielo",
                     dato = "Esta roca está lisa y redondeada de un lado: el glaciar pasó por encima y la lijó con la arena y las piedras que arrastraba.",
                     fuente = "Wikipedia, «Roca aborregada»" },
-                new Def { id = "quenual", forma = Forma.Quenual, nombre = "Corteza de queñual",
+                new Def { id = "quenual", tipo = "Datos científicos", forma = Forma.Quenual, nombre = "Corteza de queñual",
                     dato = "Los bosques de queñual (Polylepis) crecen más alto que casi cualquier otro árbol del mundo. Su corteza en muchas capas finas lo protege de las heladas.",
                     fuente = "Wikipedia, «Polylepis»" },
-                new Def { id = "nido", forma = Forma.Nido, nombre = "Nido de gaviota andina",
+                new Def { id = "nido", tipo = "Curiosidades del Huaytapallana", forma = Forma.Nido, nombre = "Nido de gaviota andina",
                     dato = "La gaviota andina (Chroicocephalus serranus) anida en las orillas de las lagunas altoandinas. Si encuentras un nido, míralo de lejos y sigue tu camino.",
                     fuente = "Wikipedia, «Chroicocephalus serranus»" },
-                new Def { id = "mirador", forma = Forma.Mirador, nombre = "Mirador de la morrena",
+                new Def { id = "campamento", tipo = "Historia local", forma = Forma.Campamento, nombre = "Campamento abandonado",
+                    dato = "Restos de una carpa, latas y botellas. Tras la peregrinación al apu de 2024 se sacaron más de 80 toneladas de basura de la montaña: lo que se sube, se baja.",
+                    fuente = "Diario Correo (01/10/2024)" },
+                new Def { id = "foto1976", tipo = "Fotografías históricas", forma = Forma.Ilustracion, nombre = "Postal del glaciar en 1976",
+                    dato = "Ilustración hecha con las mediciones del INGEMMET: en 1976 el hielo del Huaytapallana cubría 40,2 km²; en 2006 quedaban 17,1 km². La línea blanca muestra lo que había.",
+                    fuente = "INGEMMET, boletín CPG15-086" },
+                new Def { id = "mirador", tipo = "Historia del glaciar", forma = Forma.Mirador, nombre = "Mirador de la morrena",
                     dato = "Abajo, la laguna Lasuntay. La represa una morrena de piedras sueltas: si cede, el agua baja por el mismo cauce del aluvión de 1990.",
                     fuente = "INGEMMET, boletín CPG15-086" },
             };
             if (z.StartsWith("Zona3")) return new[]
             {
-                new Def { id = "hollin", forma = Forma.NieveSucia, nombre = "Nieve manchada de hollín",
+                new Def { id = "hollin", tipo = "Datos científicos", forma = Forma.NieveSucia, nombre = "Nieve manchada de hollín",
                     dato = "Esta mancha oscura es hollín. El carbono negro de la quema de pastizales y del humo de los carros se pega a la nieve, absorbe calor y acelera el deshielo.",
                     fuente = "INAIGEM, en Panamericana (2024)" },
-                new Def { id = "baliza", forma = Forma.Baliza, nombre = "Estaca de medición",
+                new Def { id = "baliza", tipo = "Datos científicos", forma = Forma.Baliza, nombre = "Estaca de medición",
                     dato = "Los glaciólogos clavan estacas en el hielo y vuelven cada año a medir cuánto se derritió. Así calculan el balance de masa del glaciar.",
                     fuente = "Wikipedia, «Balance de masa glaciar»" },
-                new Def { id = "serac", forma = Forma.Serac, nombre = "Serac caído",
+                new Def { id = "serac", tipo = "Historia del glaciar", forma = Forma.Serac, nombre = "Serac caído",
                     dato = "Un serac es un bloque de hielo que se forma donde el glaciar se rompe al bajar por una pendiente. Puede caer sin aviso: por eso el sendero los rodea.",
                     fuente = "Wikipedia, «Serac»" },
-                new Def { id = "azul", forma = Forma.HieloAzul, nombre = "Hielo azul",
+                new Def { id = "azul", tipo = "Curiosidades del Huaytapallana", forma = Forma.HieloAzul, nombre = "Hielo azul",
                     dato = "El hielo del glaciar es tan compacto y tiene tan pocas burbujas que absorbe la luz roja y deja pasar la azul. Por eso se ve de ese color.",
                     fuente = "Wikipedia, «Hielo glaciar»" },
-                new Def { id = "mirador", forma = Forma.Mirador, nombre = "Mirador del hielo",
+                new Def { id = "refugio", tipo = "Cultura local", forma = Forma.Refugio, nombre = "Refugio de piedra",
+                    dato = "Pastores y andinistas levantan refugios de piedra seca, sin mortero, para pasar la noche. A esta altura hiela casi todas las noches del año.",
+                    fuente = "Wikipedia, «Refugio de montaña»" },
+                new Def { id = "ofrenda", tipo = "Cultura local", forma = Forma.Ofrenda, nombre = "Ofrenda al apu",
+                    dato = "En los Andes se hacen ofrendas a los apus y a la Pachamama, con hojas de coca y otros productos, para pedir permiso y agradecer el agua y las cosechas. Se respetan: no se tocan.",
+                    fuente = "Wikipedia, «Pago a la tierra»" },
+                new Def { id = "mirador", tipo = "Historia del glaciar", forma = Forma.Mirador, nombre = "Mirador del hielo",
                     dato = "Lo blanco que ves es lo que queda. Según el INAIGEM, el nevado ya perdió cerca del 70 % de su masa glaciar.",
                     fuente = "Panamericana (18/06/2025)" },
             };
             return new[]
             {
-                new Def { id = "apacheta", forma = Forma.Apacheta, nombre = "Apacheta",
+                new Def { id = "apacheta", tipo = "Cultura local", forma = Forma.Apacheta, nombre = "Apacheta",
                     dato = "Los caminantes andinos levantan estos montículos en los abras y caminos. Cada viajero suma una piedra como ofrenda a los apus. Acabas de dejar la tuya.",
                     fuente = "Wikipedia, «Apacheta»" },
-                new Def { id = "huellas", forma = Forma.Huellas, nombre = "Huellas de vicuña",
+                new Def { id = "huellas", tipo = "Datos científicos", forma = Forma.Huellas, nombre = "Huellas de vicuña",
                     dato = "La vicuña camina sobre almohadillas blandas y no sobre cascos duros: pisa la puna sin romper el pasto ni apisonar el suelo.",
                     fuente = "Wikipedia, «Vicugna vicugna»" },
-                new Def { id = "cojin", forma = Forma.Cojin, nombre = "Planta cojín del bofedal",
+                new Def { id = "cojin", tipo = "Datos científicos", forma = Forma.Cojin, nombre = "Planta cojín del bofedal",
                     dato = "Plantas como la Distichia forman cojines tan apretados que se puede caminar encima. Guardan agua como una esponja y así nace el bofedal.",
                     fuente = "Wikipedia, «Bofedal»" },
-                new Def { id = "fibra", forma = Forma.Fibra, nombre = "Mechón de fibra de vicuña",
+                new Def { id = "fibra", tipo = "Curiosidades del Huaytapallana", forma = Forma.Fibra, nombre = "Mechón de fibra de vicuña",
                     dato = "La fibra de la vicuña mide unas 12 micras, de las más finas del mundo. Se esquila en el chaccu, una captura tradicional que luego la deja libre.",
                     fuente = "Wikipedia, «Vicugna vicugna»" },
-                new Def { id = "mirador", forma = Forma.Mirador, nombre = "Mirador del Shullcas",
+                new Def { id = "cueva", tipo = "Historia local", forma = Forma.Cueva, nombre = "Abrigo con pinturas rupestres",
+                    dato = "En las cuevas de Lauricocha, en la sierra central, cazadores de hace más de 9000 años pintaron camélidos y escenas de caza en las paredes de roca.",
+                    fuente = "Wikipedia, «Lauricocha culture»; A. Cardich (1960)" },
+                new Def { id = "leyenda", tipo = "Leyendas andinas", forma = Forma.Leyenda, nombre = "La lucha de Pariacaca",
+                    dato = "En el Manuscrito de Huarochirí (siglo XVII) se cuenta que Pariacaca, señor de las aguas y la lluvia, venció a Huallallo Carhuincho, dios del fuego. En la sierra central los apus nevados se asocian con el agua que da vida.",
+                    fuente = "Dioses y hombres de Huarochirí, trad. de J. M. Arguedas (1966)" },
+                new Def { id = "mirador", tipo = "Curiosidades del Huaytapallana", forma = Forma.Mirador, nombre = "Mirador del Shullcas",
                     dato = "Desde aquí se ve el nevado. El agua de sus lagunas baja por el río Shullcas y llega a las casas de Huancayo.",
                     fuente = "RPP (2013)" },
             };
+        }
+
+        public static readonly string[] Escenas = { "Zona1_Puna", "Zona2_Laderas", "Zona3_Glaciar" };
+        /// <summary>Todo lo coleccionable del juego, por escena (lo usa la Bitácora).</summary>
+        public static IEnumerable<(string escena, Def def)> Catalogo()
+        {
+            foreach (var e in Escenas) foreach (var d in Definiciones(e)) yield return (e, d);
+        }
+        public static bool Encontrado(string escena, string id) => encontrados.Contains(escena + ":" + id);
+        public static int TotalColeccion => Escenas.Sum(e => Definiciones(e).Length);
+        public static int EncontradosColeccion => Catalogo().Count(x => Encontrado(x.escena, x.def.id));
+
+        /// <summary>Un hallazgo que aparece por un evento: se examina igual, suma al índice, pero no es de la colección.</summary>
+        public void AgregarTemporal(string nombre, string dato, string fuente, Vector3 pos)
+        {
+            var d = new Def { id = "temp" + lista.Count, nombre = nombre, dato = dato, fuente = fuente, tipo = "Hallazgo científico", forma = Forma.Destello };
+            var h = new Hallazgo { def = d, temporal = true };
+            h.t = Construir(Forma.Destello, pos, lista.Count); h.t.name = "Temporal_" + d.id;
+            h.brillo = Brillo(h.t);
+            lista.Add(h);
+            StartCoroutine(Caducar(h, 90f));
+        }
+
+        IEnumerator Caducar(Hallazgo h, float seg)
+        {
+            yield return new WaitForSeconds(seg);
+            if (!h.hecho && h.t != null) { Destroy(h.t.gameObject); lista.Remove(h); }
         }
 
         // ------------------------------------------------------------------ armado
@@ -139,7 +185,7 @@ namespace Guardianes.Integracion
             else { lago = new Vector2(-90f, 60f); lagoR = 55f; }
 
             int huecos = hitos.Count - 1;
-            int[] orden = { 0, 2, 3, 5, 4 };   // tramo del recorrido para cada hallazgo; el último es el mirador
+            int[] orden = { 0, 1, 2, 3, 5, 6, 4 };   // tramo del recorrido para cada hallazgo; el último es el mirador
             for (int i = 0; i < defs.Length; i++)
             {
                 int tramo = Mathf.Min(orden[i % orden.Length], huecos - 1);
@@ -233,36 +279,28 @@ namespace Guardianes.Integracion
         IEnumerator Descubrir(Hallazgo h)
         {
             ocupado = true;
-            h.hecho = true; encontrados.Add(Clave(h.def.id));
+            h.hecho = true; if (!h.temporal) encontrados.Add(Clave(h.def.id));
             if (h.brillo != null) { h.brillo.Stop(true, ParticleSystemStopBehavior.StopEmitting); Destroy(h.brillo.gameObject, 3f); }
             Guardianes.Audio.GestorAudio.SfxClip(Guardianes.Audio.SintesisAudio.Campanita(), 0.55f);
             if (h.def.forma == Forma.Apacheta) PiedraNueva(h.t, true);
             if (h.def.forma == Forma.Mirador) yield return Panorama(h);
             int hechos = Hechos;
-            tCabecera.text = (h.def.forma == Forma.Mirador ? "MIRADOR" : "HALLAZGO") + "  ·  " + hechos + " / " + Total;
+            tCabecera.text = h.temporal ? "HALLAZGO CIENTÍFICO" :
+                (h.def.forma == Forma.Mirador ? "MIRADOR" : "COLECCIÓN") + "  ·  " + (h.def.tipo ?? "").ToUpperInvariant() + "  ·  " + hechos + " / " + Total;
             tTitulo.text = h.def.nombre; tDato.text = h.def.dato; tFuente.text = "Fuente: " + h.def.fuente;
             finTarjeta = Time.time + 10f;
             if (IndiceSalud.Instancia != null) IndiceSalud.Instancia.Sumar(1.5f, "Aprendiste algo nuevo del apu");
-            RegistrarBitacora(h);
-            if (hechos == Total)
+            Guardianes.UI.Rangos.Sumar(h.temporal ? 8 : 15);
+            if (h.temporal) { lista.Remove(h); if (h.t != null) Destroy(h.t.gameObject, 4f); }
+            if (!h.temporal && hechos == Total)
             {
                 Guardianes.UI.Logros.Desbloquear("explorador");
+                if (EncontradosColeccion >= TotalColeccion) Guardianes.UI.Logros.Desbloquear("coleccion");
                 if (RecorridoHUD.Instancia != null) RecorridoHUD.Instancia.MostrarAviso("¡Encontraste todos los hallazgos de esta zona!", 4f);
             }
-            Guardianes.Recorrido.PartidaGuardada.GuardarAhora();
+            Guardianes.Recorrido.PartidaGuardada.Marcar();
             yield return new WaitForSeconds(0.6f);
             ocupado = false;
-        }
-
-        void RegistrarBitacora(Hallazgo h)
-        {
-            var go = new GameObject("Z_Hallazgo_" + h.def.id);
-            go.transform.SetParent(transform, false);
-            var p = go.AddComponent<PuntoInfo>();
-            p.descubierto = true; p.radio = 0f; p.color = new Color(0.95f, 0.75f, 0.2f);
-            p.titulo = (h.def.forma == Forma.Mirador ? "Mirador · " : "Hallazgo · ") + h.def.nombre;
-            p.cifra = h.def.forma == Forma.Mirador ? "Vista" : "★";
-            p.texto = h.def.dato; p.fuente = h.def.fuente;
         }
 
         // ------------------------------------------------------------------ mirador panorámico
@@ -286,19 +324,37 @@ namespace Guardianes.Integracion
             Vector3 ini = cam.transform.position; Quaternion rIni = cam.transform.rotation;
             var dirV = ver - h.t.position; dirV.y = 0f; dirV.Normalize();
             Vector3 fin = h.t.position - dirV * 6f + Vector3.up * 7f;
-            tFrase.text = h.def.dato;
-            float dur = 8f;
+            // música propia del mirador: la del juego baja y entra un colchón suave
+            Guardianes.Audio.GestorAudio.Atenuar(0.12f, 13f);
+            var pad = gameObject.AddComponent<AudioSource>();
+            pad.clip = Guardianes.Audio.SintesisAudio.PadMirador(); pad.loop = true; pad.spatialBlend = 0f; pad.volume = 0f; pad.Play();
+            // un cóndor cruza la vista
+            Condor mejor = null; float dmc = float.MaxValue;
+            foreach (var c in Condor.Todos) { float dd = (c.transform.position - h.t.position).sqrMagnitude; if (dd < dmc) { dmc = dd; mejor = c; } }
+            if (mejor != null) mejor.PasarSobre(h.t.position + dirV * 60f);
+            tFrase.text = "";
+            float dur = 11f;
             for (float k = 0f; k < dur; k += Time.deltaTime)
             {
-                float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 2.2f));
-                float deriva = k / dur;
-                var pos = Vector3.Lerp(ini, fin + Vector3.up * deriva * 3f + Vector3.Cross(Vector3.up, dirV) * deriva * 4f, u);
+                float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 2.5f));
+                float orb = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((k - 2f) / (dur - 2f)));
+                // sube, y luego gira despacio alrededor del mirador mientras mira el nevado
+                var giro = Quaternion.AngleAxis(Mathf.Lerp(-12f, 18f, orb), Vector3.up);
+                var objetivo = h.t.position + giro * (fin - h.t.position) + Vector3.up * orb * 4f;
+                var pos = Vector3.Lerp(ini, objetivo, u);
                 var rot = Quaternion.Slerp(rIni, Quaternion.LookRotation((ver + Vector3.up * 20f) - pos), u);
                 cam.transform.SetPositionAndRotation(pos, rot);
+                cam.fieldOfView = Mathf.Lerp(60f, 48f, orb);
                 gFranjas.alpha = Mathf.Clamp01(Mathf.Min(k, dur - k) * 1.5f);
+                pad.volume = Mathf.Clamp01(Mathf.Min(k, dur - k) * 0.6f) * 0.5f * Guardianes.Audio.GestorAudio.VolMusica;
+                // narración letra por letra
+                int letras = Mathf.Clamp(Mathf.FloorToInt((k - 1.5f) * 40f), 0, h.def.dato.Length);
+                tFrase.text = h.def.nombre.ToUpperInvariant() + "\n<size=22>" + h.def.dato.Substring(0, letras) + "</size>";
                 if (Entrada.Continuar && k > 1.5f) k = Mathf.Max(k, dur - 0.8f);
                 yield return null;
             }
+            Destroy(pad);
+            cam.fieldOfView = 60f;
             gFranjas.alpha = 0f;
             camT.enabled = true;
             if (g != null) g.puedeMoverse = true;
@@ -391,6 +447,82 @@ namespace Guardianes.Integracion
                     var azul = M("Hallazgo_HieloAzul", new Color(0.25f, 0.55f, 0.95f), 0.35f);
                     var b = P(PrimitiveType.Cube, raiz, new Vector3(0, 0.7f, 0), new Vector3(1.6f, 1.4f, 1.3f), azul); b.localRotation = Quaternion.Euler(0, R(0, 360), 8f);
                     break;
+                case Forma.Leyenda:
+                {
+                    // piedra tallada con un sol y ondas de agua (Pariacaca, señor de las aguas)
+                    var talla = M("Hallazgo_Talla", new Color(0.36f, 0.34f, 0.31f));
+                    var est = P(PrimitiveType.Cube, raiz, new Vector3(0, 0.9f, 0), new Vector3(0.9f, 1.8f, 0.35f), piedra);
+                    est.localRotation = Quaternion.Euler(0, R(0, 360), R(-4, 4));
+                    P(PrimitiveType.Cylinder, est, new Vector3(0, 0.2f, -0.52f), new Vector3(0.45f, 0.02f, 0.25f), talla).localRotation = Quaternion.Euler(90, 0, 0);
+                    for (int i = 0; i < 3; i++) P(PrimitiveType.Cube, est, new Vector3(0, -0.12f - i * 0.1f, -0.52f), new Vector3(0.6f, 0.025f, 0.05f), talla);
+                    break;
+                }
+                case Forma.Ilustracion:
+                {
+                    var madera = M("Hallazgo_Marco", new Color(0.4f, 0.28f, 0.17f));
+                    P(PrimitiveType.Cylinder, raiz, new Vector3(-0.7f, 0.7f, 0), new Vector3(0.08f, 0.7f, 0.08f), madera);
+                    P(PrimitiveType.Cylinder, raiz, new Vector3(0.7f, 0.7f, 0), new Vector3(0.08f, 0.7f, 0.08f), madera);
+                    P(PrimitiveType.Cube, raiz, new Vector3(0, 1.45f, 0), new Vector3(1.7f, 1.1f, 0.08f), madera);
+                    var lam = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    Destroy(lam.GetComponent<Collider>());
+                    lam.transform.SetParent(raiz, false); lam.transform.localPosition = new Vector3(0, 1.45f, -0.05f); lam.transform.localScale = new Vector3(1.55f, 0.95f, 1f);
+                    var mi = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Texture")) { name = "Postal_1976" };
+                    if (mi.HasProperty("_BaseMap")) mi.SetTexture("_BaseMap", Postal()); else mi.mainTexture = Postal();
+                    lam.GetComponent<Renderer>().sharedMaterial = mi;
+                    break;
+                }
+                case Forma.Ofrenda:
+                {
+                    var tela = M("Hallazgo_Manta", new Color(0.75f, 0.12f, 0.18f)); var coca = M("Hallazgo_Coca", new Color(0.25f, 0.45f, 0.15f));
+                    var franja = M("Hallazgo_MantaFranja", new Color(0.95f, 0.7f, 0.15f));
+                    P(PrimitiveType.Cube, raiz, new Vector3(0, 0.02f, 0), new Vector3(1.1f, 0.02f, 1.1f), tela);
+                    P(PrimitiveType.Cube, raiz, new Vector3(0, 0.035f, 0), new Vector3(1.1f, 0.01f, 0.12f), franja);
+                    for (int i = 0; i < 12; i++) P(PrimitiveType.Sphere, raiz, new Vector3(R(-0.3f, 0.3f), 0.05f, R(-0.3f, 0.3f)), new Vector3(0.08f, 0.01f, 0.05f), coca).localRotation = Quaternion.Euler(0, R(0, 360), 0);
+                    P(PrimitiveType.Cylinder, raiz, new Vector3(0.35f, 0.12f, 0.35f), new Vector3(0.12f, 0.1f, 0.12f), M("Hallazgo_Cantaro", new Color(0.6f, 0.35f, 0.2f)));
+                    for (int i = 0; i < 6; i++) { float an = i * 1.05f; P(PrimitiveType.Sphere, raiz, new Vector3(Mathf.Cos(an) * 0.75f, 0.08f, Mathf.Sin(an) * 0.75f), new Vector3(0.22f, 0.15f, 0.2f), piedra); }
+                    break;
+                }
+                case Forma.Cueva:
+                {
+                    var roca = M("Hallazgo_RocaCueva", new Color(0.38f, 0.35f, 0.32f)); var ocre = M("Hallazgo_Ocre", new Color(0.62f, 0.25f, 0.12f));
+                    var oscuro = M("Hallazgo_Sombra", new Color(0.05f, 0.05f, 0.05f));
+                    P(PrimitiveType.Sphere, raiz, new Vector3(0, 1.3f, 0.6f), new Vector3(4.2f, 2.8f, 2.6f), roca);
+                    P(PrimitiveType.Sphere, raiz, new Vector3(0, 0.75f, -0.55f), new Vector3(1.6f, 1.4f, 0.4f), oscuro);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var an = P(PrimitiveType.Cube, raiz, new Vector3(-1.2f + i * 0.5f, 1.7f + (i % 2) * 0.15f, -0.68f), new Vector3(0.3f, 0.14f, 0.02f), ocre);
+                        P(PrimitiveType.Cube, an, new Vector3(0.45f, 0.6f, 0), new Vector3(0.2f, 0.9f, 1f), ocre);
+                        P(PrimitiveType.Cube, an, new Vector3(-0.3f, -0.8f, 0), new Vector3(0.12f, 0.9f, 1f), ocre);
+                        P(PrimitiveType.Cube, an, new Vector3(0.3f, -0.8f, 0), new Vector3(0.12f, 0.9f, 1f), ocre);
+                    }
+                    break;
+                }
+                case Forma.Campamento:
+                {
+                    var lona = M("Hallazgo_Lona", new Color(0.2f, 0.45f, 0.3f)); var lata = M("Hallazgo_Lata", new Color(0.7f, 0.7f, 0.72f));
+                    var carpa = P(PrimitiveType.Cube, raiz, new Vector3(0, 0.45f, 0), new Vector3(1.6f, 0.05f, 1.4f), lona);
+                    carpa.localRotation = Quaternion.Euler(0, 0, 28f);
+                    P(PrimitiveType.Cube, raiz, new Vector3(-0.5f, 0.45f, 0), new Vector3(1.6f, 0.05f, 1.4f), lona).localRotation = Quaternion.Euler(0, 0, -28f);
+                    for (int i = 0; i < 5; i++) P(PrimitiveType.Cylinder, raiz, new Vector3(R(-1.2f, 1.2f), 0.06f, R(0.9f, 1.8f)), new Vector3(0.07f, 0.06f, 0.07f), lata).localRotation = Quaternion.Euler(90, R(0, 360), 0);
+                    for (int i = 0; i < 6; i++) { float an = i * 1.05f; P(PrimitiveType.Sphere, raiz, new Vector3(1.4f + Mathf.Cos(an) * 0.35f, 0.06f, Mathf.Sin(an) * 0.35f), new Vector3(0.16f, 0.1f, 0.14f), piedra); }
+                    break;
+                }
+                case Forma.Refugio:
+                {
+                    var muro = M("Hallazgo_PiedraSeca", new Color(0.48f, 0.46f, 0.43f)); var techo = M("Hallazgo_Paja", new Color(0.72f, 0.62f, 0.38f));
+                    for (int k = 0; k < 4; k++)
+                        for (int i = 0; i < 10; i++)
+                        {
+                            float an = i / 10f * Mathf.PI * 2f; if (k < 3 && i == 0) continue;   // puerta
+                            P(PrimitiveType.Sphere, raiz, new Vector3(Mathf.Cos(an) * 1.4f, 0.2f + k * 0.32f, Mathf.Sin(an) * 1.4f), new Vector3(0.55f, 0.36f, 0.45f), muro).localRotation = Quaternion.Euler(0, R(0, 360), 0);
+                        }
+                    P(PrimitiveType.Cylinder, raiz, new Vector3(0, 1.55f, 0), new Vector3(3.4f, 0.35f, 3.4f), techo);
+                    break;
+                }
+                case Forma.Destello:
+                    P(PrimitiveType.Sphere, raiz, new Vector3(0, 0.15f, 0), new Vector3(0.5f, 0.3f, 0.45f), piedra);
+                    P(PrimitiveType.Cube, raiz, new Vector3(0, 0.38f, 0), Vector3.one * 0.14f, M("Hallazgo_Muestra", new Color(0.4f, 0.8f, 1f), 1.2f)).localRotation = Quaternion.Euler(45, 0, 45);
+                    break;
                 case Forma.Mirador:
                     var losa = M("Hallazgo_Losa", new Color(0.5f, 0.47f, 0.42f)); var metal = M("Hallazgo_Metal", new Color(0.25f, 0.27f, 0.3f));
                     P(PrimitiveType.Cylinder, raiz, new Vector3(0, 0.1f, 0), new Vector3(3.2f, 0.1f, 3.2f), losa);
@@ -404,6 +536,35 @@ namespace Guardianes.Integracion
         }
 
         static Transform P(PrimitiveType tipo, Transform padre, Vector3 pos, Vector3 esc, Material m) => IntegracionZonas.Prim(tipo, padre, pos, esc, m);
+
+        /// Ilustración del nevado con la extensión del hielo en 1976 (línea blanca) y en 2006 (relleno), hecha por código.
+        static Texture2D Postal()
+        {
+            const int W = 256, H = 160;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float u = x / (float)W, v = y / (float)H;
+                    float cima = 0.25f + 0.55f * Mathf.Max(0f, 1f - Mathf.Abs(u - 0.5f) * 2.2f) + 0.04f * Mathf.Sin(u * 40f);
+                    Color c = Color.Lerp(new Color(0.78f, 0.72f, 0.6f), new Color(0.55f, 0.7f, 0.85f), v);   // cielo sepia
+                    if (v < cima)
+                    {
+                        c = new Color(0.42f, 0.38f, 0.33f);                                                    // roca
+                        float hielo2006 = cima - 0.18f, hielo1976 = cima - 0.42f;
+                        if (v > hielo2006) c = new Color(0.92f, 0.94f, 0.95f);
+                        else if (v > hielo1976) c = Color.Lerp(c, new Color(0.75f, 0.8f, 0.85f), 0.35f);
+                        if (Mathf.Abs(v - hielo1976) < 0.008f) c = Color.white;
+                    }
+                    float grano = (Mathf.PerlinNoise(x * 0.3f, y * 0.3f) - 0.5f) * 0.08f;
+                    c = new Color(c.r + grano, c.g + grano, c.b + grano);
+                    if (x < 6 || x > W - 7 || y < 6 || y > H - 7) c = new Color(0.94f, 0.9f, 0.8f);         // borde de postal
+                    px[y * W + x] = c;
+                }
+            t.SetPixels32(px); t.Apply();
+            return t;
+        }
 
         void PiedraNueva(Transform apacheta, bool animar)
         {
