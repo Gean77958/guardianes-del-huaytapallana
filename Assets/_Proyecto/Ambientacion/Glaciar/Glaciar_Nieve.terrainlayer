@@ -7,14 +7,14 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Glaciar_Nieve
-  m_DiffuseTexture: {fileID: 2800000, guid: e78283f619f5d4045937945c6d2c720a, type: 3}
-  m_NormalMapTexture: {fileID: 0}
+  m_DiffuseTexture: {fileID: 2800000, guid: 72d9d14470505dc4da279e4fcaa13207, type: 3}
+  m_NormalMapTexture: {fileID: 2800000, guid: b0b84bf82e611a94e9ac1f5326cdee96, type: 3}
   m_MaskMapTexture: {fileID: 0}
-  m_TileSize: {x: 18, y: 18}
+  m_TileSize: {x: 7, y: 7}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0
-  m_Smoothness: 0.22
+  m_Smoothness: 0.05
   m_NormalScale: 1
   m_DiffuseRemapMin: {x: 0, y: 0, z: 0, w: 0}
   m_DiffuseRemapMax: {x: 1, y: 1, z: 1, w: 1}

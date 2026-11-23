@@ -102,7 +102,7 @@ namespace Guardianes.Ambiente
             // levanta un poco los negros: ACES aplasta las sombras del valle
             var lgg = p.Add<LiftGammaGain>(true);
             lgg.lift.Override(new Vector4(1f, 1f, 1f, zona == Zona.Puna ? 0.05f : 0.09f));
-            col.saturation.Override(zona == Zona.Puna ? 14f : zona == Zona.Laderas ? 16f : 4f);   // dirección de arte low poly: color más vivo
+            col.saturation.Override(zona == Zona.Puna ? 4f : zona == Zona.Laderas ? 8f : -4f);
 
             // sombras frías y luces cálidas: aspecto de luz de altura
             var split = p.Add<SplitToning>(true);

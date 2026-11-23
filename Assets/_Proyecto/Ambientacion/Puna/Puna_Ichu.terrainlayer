@@ -7,10 +7,10 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Puna_Ichu
-  m_DiffuseTexture: {fileID: 2800000, guid: e1d6ae2d7d2ae7c42a5b9b2fd53afe14, type: 3}
-  m_NormalMapTexture: {fileID: 0}
+  m_DiffuseTexture: {fileID: 2800000, guid: 7f6df86e14abe704b924b0e810a988c6, type: 3}
+  m_NormalMapTexture: {fileID: 2800000, guid: 581e2153a33ea8e4092083f3a5ee5303, type: 3}
   m_MaskMapTexture: {fileID: 0}
-  m_TileSize: {x: 7, y: 7}
+  m_TileSize: {x: 6, y: 6}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0

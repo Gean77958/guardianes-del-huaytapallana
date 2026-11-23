@@ -27,8 +27,12 @@ namespace Guardianes.Ambiente
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Registrar() { SceneManager.sceneLoaded -= AlCargar; SceneManager.sceneLoaded += AlCargar; AlCargar(SceneManager.GetActiveScene(), LoadSceneMode.Single); }
+        /// <summary>Desactivado: el equipo eligió un estilo realista. Se deja el código por si se quiere comparar.</summary>
+        public static bool Activo = false;
+
         static void AlCargar(Scene s, LoadSceneMode m)
         {
+            if (!Activo) return;
             if (m == LoadSceneMode.Additive || !Guardianes.Integracion.IntegracionZonas.EsZona(s.name) || FindFirstObjectByType<EstiloLowPoly>() != null) return;
             new GameObject("EstiloLowPoly (runtime)").AddComponent<EstiloLowPoly>();
         }
