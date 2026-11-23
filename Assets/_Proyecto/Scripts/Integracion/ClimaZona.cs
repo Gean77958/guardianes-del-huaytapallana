@@ -134,7 +134,7 @@ namespace Guardianes.Integracion
                     if (EnVentisca && t > finVentisca) { EnVentisca = false; proximaVentisca = t + Random.Range(120f, 200f); }
                     float vent = EnVentisca ? 1f : 0f;
                     metaViento = Mathf.Max(0.35f + 0.35f * baseViento, vent);
-                    metaNiebla = niebla0 * (1.2f + 0.6f * humedad + 2.5f * vent);
+                    metaNiebla = niebla0 * (0.45f + 0.3f * humedad + 2.5f * vent);   // despejado por defecto: se ve el nevado
                     metaSol = sol0 * (0.8f + 0.2f * (1f - nubes)) * (1f - 0.35f * vent);
                     break;
                 }

@@ -10,7 +10,7 @@ namespace Guardianes.Ambiente
     /// <summary>
     /// Escenario realista de cada zona, con datos y assets reales:
     ///  · Cordillera de fondo con el relieve real del Huaytapallana (modelo de elevación de AWS Terrain Tiles,
-    ///    Terrarium z13, 1024 x 1024, unos 19 m por píxel). El nevado Lasuntay (5532 m en el modelo) queda donde
+    ///    Terrarium z14, 1024 x 1024, unos 9 m por píxel). El nevado Lasuntay (5532 m en el modelo) queda donde
     ///    el diseño puso el Nevado_Huaytapallana; el resto del relieve conserva sus alturas reales relativas.
     ///  · Cielo HDR de Poly Haven (despejado en la puna y las laderas, nublado en el glaciar).
     ///  · Rocas escaneadas de Poly Haven repartidas junto al sendero.
@@ -24,8 +24,8 @@ namespace Guardianes.Ambiente
 
         // datos del recorte del modelo de elevación
         const int Px = 1024;
-        const float MetrosPorPixel = 18.70f;      // 40 075 016 m · cos(11,9°) / 2^13 / 256
-        const float CumbreX = 274f, CumbreY = 486f; // píxel del Lasuntay en el recorte (tile 2387/4367, z13)
+        const float MetrosPorPixel = 9.35f;       // 40 075 016 m · cos(11,9°) / 2^14 / 256
+        const float CumbreX = 312f, CumbreY = 487f; // píxel del Lasuntay (5531 m, máximo del recorte; tiles 4775-4778 / 8736-8739, z14)
         const float GiroReal = -45f;              // el sendero del juego sube desde el suroeste real (lado de Huancayo) hacia la cumbre
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -51,7 +51,7 @@ namespace Guardianes.Ambiente
         // ------------------------------------------------------------------ cielo
         void Cielo()
         {
-            var m = Resources.Load<Material>(zona == Zona.Glaciar ? "Cielo_Nublado" : "Cielo_Despejado");
+            var m = Resources.Load<Material>("Cielo_Despejado");   // mañana despejada: así se lee el nevado; las nubes y ventiscas las pone ClimaZona
             if (m == null) return;
             RenderSettings.skybox = m;
             RenderSettings.ambientMode = AmbientMode.Skybox;
@@ -63,14 +63,24 @@ namespace Guardianes.Ambiente
         // ------------------------------------------------------------------ cordillera real
         void Cordillera()
         {
-            var dem = Resources.Load<Texture2D>("RelieveReal/huaytapallana_dem_z13_2387_4367");
+            var dem = Resources.Load<Texture2D>("RelieveReal/huaytapallana_dem_z14_4775_8736");
             if (dem == null || !dem.isReadable) { Debug.LogWarning("[Realismo] Relieve real no disponible (falta aplicar Guardianes/Arte/Aplicar realismo)."); return; }
             var px = dem.GetPixels32();
             var h = new float[Px * Px];
             for (int i = 0; i < h.Length; i++) h[i] = px[i].r * 256f + px[i].g + px[i].b / 256f - 32768f;
+            // el modelo trae algunos píxeles sin dato (valores negativos enormes): se rellenan con el vecino válido
+            for (int pasada = 0; pasada < 6; pasada++)
+                for (int i = 0; i < h.Length; i++)
+                    if (h[i] < 2000f)
+                    {
+                        float suma = 0f; int n = 0;
+                        foreach (int k in new[] { i - 1, i + 1, i - Px, i + Px })
+                            if (k >= 0 && k < h.Length && h[k] >= 2000f) { suma += h[k]; n++; }
+                        if (n > 0) h[i] = suma / n;
+                    }
             // el modelo viene escalonado (remuestreado de una fuente más gruesa): se suaviza para que no haya terrazas
             var hSuave = h; for (int pasada = 0; pasada < 3; pasada++) hSuave = Suavizar(hSuave, 4);   // para pendientes y color
-            h = Suavizar(Suavizar(h, 1), 1);                                                            // para la malla: conserva crestas
+            h = Suavizar(h, 1);                                                                          // para la malla: conserva crestas y quebradas
             // GetPixels empieza abajo a la izquierda: fila 0 = sur
             float Alt(float x, float y)   // x, y en píxeles del recorte (y hacia el sur, como la imagen)
             {
@@ -96,10 +106,12 @@ namespace Guardianes.Ambiente
             var pc = APixel(centro);
             float hMedia = t.SampleHeight(centro) + o.y;
             float desfase = hMedia - Alt(pc.x, pc.y);
-            Debug.Log("[Realismo] Relieve real: el centro del terreno cae a " + Alt(pc.x, pc.y).ToString("0") + " m reales; la cumbre (" + Alt(CumbreX, CumbreY).ToString("0") + " m) queda a " + (cumbre - centro).magnitude.ToString("0") + " m.");
+            string info = "[Realismo] " + SceneManager.GetActiveScene().name + ": centro del terreno " + centro.ToString("0") + " = " + Alt(pc.x, pc.y).ToString("0") + " m reales; cumbre " + Alt(CumbreX, CumbreY).ToString("0") + " m en " + cumbre.ToString("0") + " (a " + (cumbre - centro).magnitude.ToString("0") + " m); desfase " + (hMedia - Alt(pc.x, pc.y)).ToString("0") + "; nevado del diseño " + (nevado != null ? "sí" : "no");
+            Debug.Log(info);
+            try { System.IO.File.AppendAllText(System.IO.Path.Combine(Application.dataPath, "../Logs/Realismo.txt"), System.DateTime.Now.ToString("HH:mm:ss ") + info + "\n"); } catch { }
 
             // malla: rejilla de 256 x 256 sobre todo el recorte, sin la parte que ocupa el terreno jugable
-            const int N = 256; float paso = (Px - 1f) / N;
+            const int N = 400; float paso = (Px - 1f) / N;
             var rect = new Rect(o.x - 25f, o.z - 25f, td.size.x + 50f, td.size.z + 50f);
             var verts = new Vector3[(N + 1) * (N + 1)]; var uvs = new Vector2[verts.Length];
             for (int j = 0; j <= N; j++)
@@ -150,8 +162,7 @@ namespace Guardianes.Ambiente
             }
             mr.sharedMaterial = mat;
 
-            // el fondo hecho a mano se apaga: ahora se ve el relieve real (en el glaciar se conserva el frente de hielo)
-            if (zona != Zona.Glaciar)
+            // el fondo hecho a mano se apaga: ahora se ve el relieve real (los seracs y el frente de hielo se conservan)
             {
                 foreach (var nombre in new[] { "Cordillera_Huaytapallana", "Cordillera_Lejana", "Macizo_Glaciar" })
                 {
@@ -219,7 +230,21 @@ namespace Guardianes.Ambiente
                     float limite = 5150f + (ruido - 0.5f) * 180f + (gy > 0f ? -50f : 50f);
                     float nieveK = Mathf.InverseLerp(limite - 30f, limite + 80f, e) * (1f - Mathf.InverseLerp(36f, 48f, pend)) * (0.75f + ruido2 * 0.5f);
                     col = Color.Lerp(col, nieve, Mathf.Clamp01(nieveK));
-                    col *= 0.9f + ruido2 * 0.2f;
+                    // quebradas y crestas: la curvatura del relieve oscurece los cauces (roca expuesta, sombra)
+                    // y aclara las aristas; en la nieve marca canaletas y grietas
+                    float lap = (h[i + 1] + h[i - 1] + h[i + Px] + h[i - Px] - 4f * h[i]) / (MetrosPorPixel * MetrosPorPixel);
+                    float cauce = Mathf.Clamp01(lap * 90f), arista = Mathf.Clamp01(-lap * 90f);
+                    if (nieveK > 0.3f)
+                    {
+                        // grietas: líneas finas que cruzan la pendiente en el hielo inclinado
+                        float dirP = Mathf.Atan2(gy, gx);
+                        float u = x * Mathf.Cos(dirP) + y * Mathf.Sin(dirP);
+                        float grieta = Mathf.Pow(Mathf.Abs(Mathf.Sin(u * 1.7f + ruido * 6f)), 18f) * Mathf.InverseLerp(14f, 30f, pend) * (ruido2 > 0.45f ? 1f : 0f);
+                        col = Color.Lerp(col, new Color(0.55f, 0.66f, 0.76f), grieta * 0.6f);
+                        col = Color.Lerp(col, Color.Lerp(roca, nieve, 0.45f), cauce * 0.5f);
+                    }
+                    else col = Color.Lerp(col, roca * 0.75f, cauce * 0.55f);
+                    col *= (0.9f + ruido2 * 0.2f) * (1f - cauce * 0.18f + arista * 0.08f);
                     c[(Px - 1 - y) * Px + x] = col;
                 }
             tex.SetPixels32(c); tex.Apply(true, true);

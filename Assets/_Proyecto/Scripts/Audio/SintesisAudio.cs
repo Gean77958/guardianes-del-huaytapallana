@@ -291,5 +291,51 @@ namespace Guardianes.Audio
             }
             Empalmar(d, 1f); return d;
         });
-    }
+    
+        /// <summary>Zumbido nasal de alpaca o llama (el "hmmm" con el que se comunican en el rebaño).</summary>
+        public static AudioClip ZumbidoAlpaca(int v) => Crear("sint_zumbido_alpaca_" + v, 1.3f, (d, n) =>
+        {
+            float f0 = 210f + v * 35f, fase = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)FS;
+                float f = f0 * (1f + 0.06f * Mathf.Sin(t * 2f * Mathf.PI * 5.5f) + (v % 2 == 0 ? 0.08f : -0.05f) * t);
+                fase += 2f * Mathf.PI * f / FS;
+                float env = Mathf.Clamp01(t / 0.12f) * Mathf.Clamp01((1.3f - t) / 0.5f);
+                // timbre nasal: armónicos impares fuertes
+                d[i] = (Mathf.Sin(fase) + 0.55f * Mathf.Sin(fase * 3f) + 0.25f * Mathf.Sin(fase * 5f) + 0.1f * Mathf.Sin(fase * 2f)) * env;
+            }
+            return d;
+        });
+
+        /// <summary>Gota de deshielo que cae en un charco.</summary>
+        public static AudioClip Goteo(int v) => Crear("sint_goteo_" + v, 0.35f, (d, n) =>
+        {
+            float f0 = 900f + v * 260f, fase = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)FS;
+                float f = f0 * (1f + 1.4f * Mathf.Exp(-t * 40f));
+                fase += 2f * Mathf.PI * f / FS;
+                d[i] = Mathf.Sin(fase) * Mathf.Exp(-t * 18f);
+            }
+            return d;
+        });
+
+        /// <summary>Aleteo y paso del cóndor: soplo grave de aire que sube y se va.</summary>
+        public static AudioClip Aleteo() => Crear("sint_aleteo", 2.2f, (d, n) =>
+        {
+            var r = new System.Random(7); float lp = 0f, lp2 = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)FS;
+                float ruido = (float)(r.NextDouble() * 2.0 - 1.0);
+                lp += (ruido - lp) * 0.05f; lp2 += (lp - lp2) * 0.08f;
+                float env = Mathf.Sin(Mathf.Clamp01(t / 2.2f) * Mathf.PI);
+                float batida = 0.75f + 0.25f * Mathf.Sin(t * 2f * Mathf.PI * 1.6f);
+                d[i] = lp2 * env * env * batida;
+            }
+            return d;
+        });
+}
 }

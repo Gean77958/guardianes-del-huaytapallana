@@ -20,6 +20,7 @@ namespace Guardianes.EditorTools
             Capas();
             Cielos();
             MaterialesRocas();
+            Hielos();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[Realismo] Texturas, cielos y rocas de Poly Haven aplicados; relieve real listo en Resources.");
@@ -67,7 +68,7 @@ namespace Guardianes.EditorTools
                 if (n.Contains("sendero")) { tex = "rocky_trail"; tile = 4f; }
                 else if (n.Contains("nieve")) { tex = "snow_02"; tile = 7f; }
                 else if (n.Contains("hielo")) { tex = "snow_02"; tile = 9f; tinte = new Vector4(0.82f, 0.93f, 1.05f, 1f); }
-                else if (n.Contains("roca")) { tex = "gray_rocks"; tile = 10f; }   // roca andina gris, sin estratos
+                else if (n.Contains("roca")) { tex = "gray_rocks"; tile = 22f; }   // roca andina gris, piedras grandes (a 10 m parecía empedrado)
                 else if (n.Contains("bofedal") || n.Contains("humedo")) { tex = "mossy_rock"; tile = 6f; tinte = new Vector4(0.85f, 1f, 0.8f, 1f); }
                 else if (n.Contains("ichu") || n.Contains("pajonal") || n.Contains("paja")) { tex = "withered_grass"; tile = 6f; }
                 else if (n.Contains("pasto") || n.Contains("verde")) { tex = "sparse_grass"; tile = 6f; }
@@ -98,6 +99,22 @@ namespace Guardianes.EditorTools
             if (m == null) { m = new Material(Shader.Find("Skybox/Cubemap")); AssetDatabase.CreateAsset(m, ruta); }
             m.SetTexture("_Tex", cube); m.SetFloat("_Exposure", exposicion); m.SetFloat("_Rotation", 0f);
             EditorUtility.SetDirty(m);
+        }
+
+        // ------------------------------------------------------------------ hielo del glaciar con relieve
+        static void Hielos()
+        {
+            var nor = T("snow_02_nor_gl"); var dif = T("snow_02_diff");
+            foreach (var guid in AssetDatabase.FindAssets("t:Material Hielo_", new[] { "Assets/_Proyecto/Ambientacion" }))
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (m == null || !m.HasProperty("_BumpMap")) continue;
+                Undo.RecordObject(m, "Realismo hielo");
+                if (dif != null) { m.SetTexture("_BaseMap", dif); m.SetTextureScale("_BaseMap", new Vector2(0.35f, 0.35f)); }
+                if (nor != null) { m.SetTexture("_BumpMap", nor); m.SetFloat("_BumpScale", 0.8f); m.EnableKeyword("_NORMALMAP"); }
+                m.SetFloat("_Smoothness", m.name.Contains("Azul") ? 0.82f : 0.7f);
+                EditorUtility.SetDirty(m);
+            }
         }
 
         // ------------------------------------------------------------------ materiales de las rocas

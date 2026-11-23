@@ -17,6 +17,7 @@ namespace Guardianes.Audio
         AudioSource viento, agua, susurro, cencerros;
         Vector3 rebano; float proximoRebano;
         AudioLowPassFilter filtroViento;
+        float proximoZumbido, proximoGoteo, proximoCondor, ultimoAleteo = -99f;
         float nivelZona, proximoTrino, proximoSilbido, proximoCrujido, proximaAgua;
         bool aves, glaciar;
         readonly List<Renderer> aguas = new List<Renderer>();
@@ -64,6 +65,18 @@ namespace Guardianes.Audio
             proximoTrino = Time.time + Random.Range(3f, 8f);
             proximoSilbido = Time.time + Random.Range(15f, 30f);
             proximoCrujido = Time.time + Random.Range(8f, 16f);
+        }
+
+        Guardianes.Ambiente.FaunaRebano RebanoCercano(out float dist)
+        {
+            Guardianes.Ambiente.FaunaRebano mejor = null; dist = float.MaxValue;
+            foreach (var f in Guardianes.Ambiente.FaunaRebano.Todos)
+            {
+                if (f == null || f.tipo == Guardianes.Ambiente.FaunaRebano.Tipo.Huallata) continue;
+                float d = (f.transform.position - jugador.position).magnitude;
+                if (d < dist) { dist = d; mejor = f; }
+            }
+            return mejor;
         }
 
         AudioSource Fuente(AudioClip c, bool bucle, float espacial)
@@ -116,9 +129,15 @@ namespace Guardianes.Audio
             {
                 if (Time.time >= proximoRebano)
                 {
-                    proximoRebano = Time.time + Random.Range(70f, 140f);
-                    float a = Random.Range(0f, Mathf.PI * 2f);
-                    rebano = jugador.position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Random.Range(70f, 120f);
+                    // los cencerros suenan donde está de verdad el rebaño más cercano
+                    proximoRebano = Time.time + 4f;
+                    var cerca = RebanoCercano(out float dr);
+                    if (cerca != null) rebano = cerca.transform.position + Vector3.up;
+                    else if (rebano == Vector3.zero)
+                    {
+                        float a = Random.Range(0f, Mathf.PI * 2f);
+                        rebano = jugador.position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Random.Range(70f, 120f);
+                    }
                 }
                 cencerros.transform.position = Vector3.MoveTowards(cencerros.transform.position == Vector3.zero ? rebano : cencerros.transform.position, rebano, Time.deltaTime * 1.2f);
                 // no siempre suenan: el rebaño se mueve, se detiene, vuelve a sonar
@@ -133,6 +152,34 @@ namespace Guardianes.Audio
                 proximoTrino = Time.time + Random.Range(5f, 14f);
                 var p = jugador.position + Random.insideUnitSphere * 30f; p.y = jugador.position.y + Random.Range(1f, 8f);
                 GestorAudio.SfxClipEn(SintesisAudio.Trino(Random.Range(0, 4)), p, 0.35f, 70f);
+            }
+            // alpacas y llamas zumban entre ellas cuando el Guardián se acerca al rebaño
+            if (!glaciar && Time.time >= proximoZumbido)
+            {
+                proximoZumbido = Time.time + Random.Range(3.5f, 9f);
+                var f = RebanoCercano(out float d);
+                if (f != null && d < 30f) GestorAudio.SfxClipEn(SintesisAudio.ZumbidoAlpaca(Random.Range(0, 3)), f.transform.position + Vector3.up * 1.4f, 0.4f, 35f);
+            }
+            // gotas de deshielo cerca del hielo en el glaciar (más seguidas con sol)
+            if (glaciar && Time.time >= proximoGoteo)
+            {
+                proximoGoteo = Time.time + Random.Range(0.6f, 2.5f);
+                var p = jugador.position + new Vector3(Random.Range(-14f, 14f), Random.Range(-1f, 1.5f), Random.Range(-14f, 14f));
+                GestorAudio.SfxClipEn(SintesisAudio.Goteo(Random.Range(0, 4)), p, 0.18f, 20f);
+            }
+            // el cóndor se oye al pasar cerca
+            if (Time.time >= proximoCondor)
+            {
+                proximoCondor = Time.time + 0.5f;
+                foreach (var c in FindObjectsByType<Guardianes.Ambiente.Condor>(FindObjectsSortMode.None))
+                {
+                    float d = (c.transform.position - jugador.position).magnitude;
+                    if (d < 28f && Time.time > ultimoAleteo + 9f)
+                    {
+                        ultimoAleteo = Time.time;
+                        GestorAudio.SfxClipEn(SintesisAudio.Aleteo(), c.transform.position, 0.55f, 60f);
+                    }
+                }
             }
             // silbido del viento entre las rocas
             if (Time.time >= proximoSilbido)

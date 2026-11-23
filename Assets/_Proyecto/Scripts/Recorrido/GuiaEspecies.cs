@@ -33,6 +33,14 @@ namespace Guardianes.Recorrido
                 dato = "Sus alas abiertas miden hasta 3,3 m. Es carroñero: limpia la montaña de restos que podrían causar infecciones. En el Perú está en peligro de extinción.",
                 fuente = "Andina / SERFOR, 2021",
                 buscar = () => Componentes<Condor>() },
+            new Especie { id = "alpaca", nombre = "Alpaca", cientifico = "Vicugna pacos", radio = 22f,
+                dato = "El Perú tiene alrededor de 4,6 millones de alpacas, más del 80 % de las del mundo. En 2025 el país produjo 4 713 toneladas de su fibra, la más fina después de la de vicuña.",
+                fuente = "Midagri, vía Agraria.pe y La República (agosto 2026)",
+                buscar = () => Rebano(FaunaRebano.Tipo.Alpaca) },
+            new Especie { id = "llama", nombre = "Llama", cientifico = "Lama glama", radio = 22f,
+                dato = "Es la más grande de los camélidos andinos. Se domesticó a partir del guanaco y por siglos fue el animal de carga de los Andes. Se le reconoce por sus orejas largas y curvas.",
+                fuente = "Lama glama (Wikipedia)",
+                buscar = () => Rebano(FaunaRebano.Tipo.Llama) },
             new Especie { id = "quenual", nombre = "Queñual", cientifico = "Polylepis", radio = 12f,
                 dato = "Es de los árboles que crecen más alto en el mundo: algunos bosques pasan los 4 800 m. Su corteza en capas lo protege de las heladas y del sol fuerte.",
                 fuente = "Polylepis (Wikipedia)",
@@ -45,7 +53,7 @@ namespace Guardianes.Recorrido
 
         static readonly HashSet<string> vistas = new HashSet<string>();
         readonly List<List<Transform>> objetivos = new List<List<Transform>>();
-        float proximo, finTarjeta;
+        float proximo, finTarjeta, proximaBusqueda;
         CanvasGroup gTarjeta, gContador;
         Text tNombre, tCientifico, tDato, tFuente, tContador;
         readonly Queue<Especie> cola = new Queue<Especie>();
@@ -96,6 +104,13 @@ namespace Guardianes.Recorrido
 
             if (Time.time < proximo) return;
             proximo = Time.time + 0.5f;
+            // los rebaños aparecen unos segundos después de cargar la zona: se vuelven a buscar mientras falten
+            if (Time.time > proximaBusqueda)
+            {
+                proximaBusqueda = Time.time + 4f;
+                for (int i = 0; i < especies.Count && i < objetivos.Count; i++)
+                    if (objetivos[i].Count == 0 && !vistas.Contains(especies[i].id)) objetivos[i].AddRange(especies[i].buscar());
+            }
             var j = RecorridoHUD.Jugador;
             if (j == null) return;
             var p = j.position;
@@ -143,6 +158,11 @@ namespace Guardianes.Recorrido
         }
 
         // ------------------------------------------------------------------ búsqueda
+        static IEnumerable<Transform> Rebano(FaunaRebano.Tipo tipo)
+        {
+            foreach (var f in FaunaRebano.Todos) if (f != null && f.tipo == tipo) yield return f.transform;
+        }
+
         static IEnumerable<Transform> Componentes<T>() where T : Component
         {
             foreach (var c in FindObjectsByType<T>(FindObjectsSortMode.None)) yield return c.transform;
