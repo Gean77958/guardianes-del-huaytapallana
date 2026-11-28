@@ -18,9 +18,9 @@ Videojuego 3D en Unity sobre el retroceso glaciar del nevado Huaytapallana (Huan
 
 ## Enlaces del proyecto
 
-- **GDD (Figma):** [pegar enlace]
-- **Tablero Trello:** [pegar enlace]
-- **Build jugable:** [pegar enlace al final]
+- **GDD (Figma):** https://www.figma.com/board/lKB2WIJBXjNRSHtjMzERI4/GDD---Guardianes-del-Huaytapallana?node-id=0-1&p=f
+- **Tablero Trello:** https://trello.com/b/0HnpdzAJ/guardianes-del-huaytapallana-desarrollo-del-videojuego-3d
+- **Build jugable:** Esta en desarrollo
 
 ## Requisitos técnicos
 
@@ -56,10 +56,10 @@ Solo el dueño edita su escena. Si necesitas algo en la escena del otro, avisa p
 
 | Escena | Dueño |
 |---|---|
-| Menu_Inicio | [definir] |
-| Zona1_Puna | [definir] |
-| Zona2_Laderas | [definir] |
-| Zona3_Glaciar | [definir] |
+| Menu_Inicio | avnce un 80%(Jhovani ) |
+| Zona1_Puna | avnace un 90% (gean)|
+| Zona2_Laderas | avnce un 88% (gean) |
+| Zona3_Glaciar | avance un 90% (Jhovani)|
 
 ## Reglas de trabajo
 
