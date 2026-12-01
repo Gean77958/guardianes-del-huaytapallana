@@ -33,10 +33,13 @@ namespace Guardianes.UI
     /// letra. Los sistemas siguen escribiendo en sus textos y CanvasGroups como siempre.
     ///
     /// Distribución (referencia 1920×1080, margen seguro de 32 px, todo anclado a su esquina o borde):
-    ///   arriba izq.  zona + objetivo actual (fusiona «PRÓXIMO LUGAR» y el objetivo de la misión) y, debajo, la
-    ///                lista de la misión un momento tras cada avance (o con F1)
-    ///   arriba centro salud (barra delgada), motivo del último cambio y avisos
-    ///   arriba der.  minimapa y debajo un panel compacto LUGARES · ESPECIES; luego la tarjeta de especie nueva
+    ///   arriba izq.  la expedición en una línea sin caja (zona · altitud); debajo, el estado del ecosistema (salud) y
+    ///                su motivo; luego la parada (Puna) o la lista de la misión (Laderas, un momento tras cada avance o F1)
+    ///   arriba centro el instrumento de rumbo: cinta de brújula que gira con la cámara, el destino marcado en ella
+    ///                (o una flecha en el borde si queda fuera de la vista) y la tarea con su icono y distancia
+    ///                (fusiona «PRÓXIMO LUGAR» y el objetivo de la misión); los avisos, justo debajo
+    ///   arriba der.  minimapa (al 84 %) y debajo un panel compacto LUGARES · ESPECIES; luego la tarjeta de especie
+    /// Los paneles usan veladuras difuminadas (EstiloExpedicion.Velo), no cajas con borde.
     ///   abajo centro controles (solo los primeros 20 s o con F1), tarjeta de dato, mensaje de depósito e
     ///                indicaciones de tecla apiladas (nunca una encima de otra)
     ///   abajo der.   «LLEVAS» solo cuando se carga algo
@@ -68,7 +71,7 @@ namespace Guardianes.UI
         readonly HashSet<Text> textosAjustados = new HashSet<Text>();
         readonly List<RectTransform> avisosTecla = new List<RectTransform>();
 
-        RectTransform pObjetivo, pProgreso, flechaObj, barraMision, franjaObj; Image rellenoMision;
+        RectTransform pObjetivo, pProgreso, barraMision; Image rellenoMision;
         Text tZona, tObjetivo, tMision, tLugares, tEspecies;
         CanvasGroup gObjetivo, gProgreso;
         IEstadoHUD estado; float proximaBusqueda, finLista; int versionVista = int.MinValue;
@@ -133,7 +136,8 @@ namespace Guardianes.UI
             Meta("controles", controles ? 1f : 0f);
             if (gControlesInterno != null && controles) gControlesInterno.alpha = 1f;   // RecorridoHUD la apaga a los 12 s
             Meta("misionPanel", !d && hayMision && !string.IsNullOrEmpty(estado.Progreso) && (Time.unscaledTime < finLista || f1) ? 1f : 0f);
-            foreach (var k in new[] { "indicacionRecolector", "indicacionMision", "pistaGuia" }) Meta(k, d ? 0f : 1f);
+            foreach (var k in new[] { "indicacionRecolector", "indicacionMision", "indicacionObservar", "pistaGuia" }) Meta(k, d ? 0f : 1f);
+            Meta("sector", d ? 0f : 1f);
 
             // al abrir un diálogo lo demás se oculta al instante (el diálogo entra deslizándose y no debe cruzarse con
             // nada); el resto de cambios se funden suavemente
@@ -142,6 +146,7 @@ namespace Guardianes.UI
             foreach (var x in g.Values)
                 if (x.envoltura != null) x.envoltura.alpha = Hacia(x.envoltura.alpha, x.meta);
             if (gObjetivo != null) gObjetivo.alpha = Hacia(gObjetivo.alpha, d ? 0f : 1f);
+            if (tZona != null && gObjetivo != null) tZona.canvasRenderer.SetAlpha(gObjetivo.alpha);   // la línea de zona se recoge con el rumbo
             if (gProgreso != null) gProgreso.alpha = Hacia(gProgreso.alpha, d ? 0f : 1f);
 
             OcultarNumerosFlotantes();
@@ -164,39 +169,48 @@ namespace Guardianes.UI
             });
             Tomar("especiesContador", Hijo("UI_GuiaEspecies", "Panel", 0), null);
 
-            // arriba al centro: salud delgada, motivo y avisos debajo
+            // columna izquierda: el estado del ecosistema bajo la línea de la expedición, y el motivo debajo
             Tomar("salud", Hijo("Canvas_Mecanicas", "Salud"), r =>
             {
-                Poner(r, new Vector2(0.5f, 1f), new Vector2(0f, -Margen), new Vector2(560f, 52f));
+                Poner(r, new Vector2(0f, 1f), new Vector2(Margen, -YSalud), new Vector2(400f, AltoSalud));
                 var hijos = Hijos(r);
                 if (hijos.Count >= 4)
                 {
-                    Caja(hijos[0], new Vector2(16f, -6f), new Vector2(380f, 22f));
-                    Caja(hijos[1], new Vector2(356f, -6f), new Vector2(188f, 22f));
-                    Caja(hijos[2], new Vector2(16f, 10f), new Vector2(528f, 10f));
-                    Caja(hijos[3], new Vector2(16f, 10f), new Vector2(528f, 10f));
+                    Caja(hijos[0], new Vector2(16f, -8f), new Vector2(368f, 20f));
+                    Caja(hijos[1], new Vector2(16f, -30f), new Vector2(368f, 24f));
+                    Caja(hijos[2], new Vector2(16f, 12f), new Vector2(368f, 8f));
+                    Caja(hijos[3], new Vector2(16f, 12f), new Vector2(368f, 8f));
                 }
+                EstiloExpedicion.Veladura(r.GetComponent<Image>(), 0.55f);
                 Tamanos(r, TPequeno);
             });
             Tomar("motivo", Hijo("Canvas_Mecanicas", "Motivo"), r =>
             {
-                Poner(r, new Vector2(0.5f, 1f), new Vector2(0f, -(Margen + 58f)), new Vector2(560f, 30f));
-                foreach (var t in Textos(r)) Caja((RectTransform)t.transform, new Vector2(14f, -3f), new Vector2(532f, 24f));
+                // más ancho que la columna: los motivos largos («Restos de comida sigue tirado junto a la laguna») caben
+                // en una línea y no bajan sobre la ficha de la parada
+                Poner(r, new Vector2(0f, 1f), new Vector2(Margen, -YMotivo), new Vector2(600f, 30f));
+                foreach (var t in Textos(r))
+                {
+                    Caja((RectTransform)t.transform, new Vector2(14f, -3f), new Vector2(572f, 24f));
+                    t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                }
+                EstiloExpedicion.Veladura(r.GetComponent<Image>(), 0.45f);
                 Tamanos(r, TPequeno);
             });
+            // avisos: centrados bajo el instrumento de rumbo (la «y» la fija ActualizarObjetivo)
             Tomar("aviso", Hijo("Canvas_Recorrido", "Aviso"), r =>
             {
-                Poner(r, new Vector2(0.5f, 1f), new Vector2(0f, -(Margen + 98f)), new Vector2(820f, 60f));
-                foreach (var t in Textos(r)) ((RectTransform)t.transform).sizeDelta = new Vector2(780f, 60f);
+                Poner(r, new Vector2(0.5f, 1f), new Vector2(0f, -(Margen + AltoRumbo + 6f)), new Vector2(760f, 56f));
+                foreach (var t in Textos(r)) ((RectTransform)t.transform).sizeDelta = new Vector2(720f, 56f);
                 Tamanos(r, TMedio);
             });
 
-            // arriba a la derecha: minimapa, progreso compacto (propio) y tarjeta de especie nueva
-            Tomar("minimapa", Hijo("UI_Minimapa", "Borde"), r => r.anchoredPosition = new Vector2(-Margen, -Margen));
+            // arriba a la derecha: minimapa algo más pequeño (no debe competir con el paisaje), progreso y especie nueva
+            Tomar("minimapa", Hijo("UI_Minimapa", "Borde"), r => { r.anchoredPosition = new Vector2(-Margen, -Margen); r.localScale = Vector3.one * EscalaMinimapa; });
             Tomar("especiesTarjeta", Hijo("UI_GuiaEspecies", "Panel", 1), r =>
             {
                 // 300 px de alto: el dato (22 px, hasta 4 líneas) y la fuente (16 px, hasta 2) ya no se pisan
-                Poner(r, new Vector2(1f, 1f), new Vector2(-Margen, -(Margen + 260f + 44f + 72f + 16f)), new Vector2(560f, 300f));
+                Poner(r, new Vector2(1f, 1f), new Vector2(-Margen, -(YProgreso + 72f + 16f)), new Vector2(560f, 300f));
                 var ts = Textos(r);
                 if (ts.Count >= 5) Caja((RectTransform)ts[4].transform, new Vector2(24f, -246f), new Vector2(520f, 44f));
                 if (ts.Count >= 5) ts[4].alignment = TextAnchor.UpperLeft;
@@ -238,7 +252,15 @@ namespace Guardianes.UI
             // indicaciones de tecla: se apilan desde abajo, centradas
             Tomar("indicacionRecolector", Hijo("Canvas_Mecanicas", "Indicacion"), null);
             Tomar("indicacionMision", Hijo("Canvas_MisionDeshielo", "Indicacion_Mision"), null);
+            Tomar("indicacionObservar", Hijo("Canvas_Sectores", "Panel_Observar"), null);   // «Mantén E · Observar cóndor»
             Tomar("pistaGuia", HijoPorPrefijo("UI_Pista_", "Pista"), null);
+
+            // paradas (Puna): columna izquierda, bajo la salud y el hueco del motivo (el tamaño lo pone HUDSectores)
+            Tomar("sector", Hijo("Canvas_Sectores", "Panel_Sector"), r =>
+            {
+                Poner(r, new Vector2(0f, 1f), new Vector2(Margen, -YParada), r.sizeDelta);
+                Tamanos(r, 0);
+            });
             Tomar("visor", Hijo("Canvas_MisionDeshielo", "Visor"), r =>
             {
                 Poner(r, new Vector2(0.5f, 0.5f), new Vector2(0f, 210f), new Vector2(520f, 260f));
@@ -249,7 +271,7 @@ namespace Guardianes.UI
             Tomar("misionPanel", Hijo("Canvas_MisionDeshielo", "Panel_Mision"), r =>
             {
                 // con las líneas a 16 px basta un panel de 200 px: el pie sube y la franja se acorta
-                Poner(r, new Vector2(0f, 1f), new Vector2(Margen, -(Margen + 112f + 12f)), new Vector2(480f, 200f));
+                Poner(r, new Vector2(0f, 1f), new Vector2(Margen, -YParada), new Vector2(480f, 200f));
                 foreach (var h in Hijos(r))
                 {
                     if (h.name == "Franja") h.sizeDelta = new Vector2(h.sizeDelta.x, 200f);
@@ -257,7 +279,7 @@ namespace Guardianes.UI
                 }
             });
             Tomar("misionToast", Hijo("Canvas_MisionDeshielo", "Toast_Bitacora"), r =>
-                Poner(r, new Vector2(0f, 1f), new Vector2(Margen, -(Margen + 112f + 12f + 200f + 8f)), new Vector2(480f, 40f)));
+                Poner(r, new Vector2(0f, 1f), new Vector2(Margen, -(YParada + 200f + 8f)), new Vector2(480f, 40f)));
 
             // el diálogo se queda donde lo pone DialogoGuia (y = 40: ya dentro del margen); solo sus tamaños de letra
             var dlg = HijoPorPrefijo("UI_Dialogo_", "Panel");
@@ -335,68 +357,196 @@ namespace Guardianes.UI
             sc.referenceResolution = new Vector2(1920f, 1080f); sc.matchWidthOrHeight = 0.5f;
             var hud = FindFirstObjectByType<RecorridoHUD>();
 
-            // arriba a la izquierda: zona + objetivo
-            pObjetivo = Panel(cv.transform, "Objetivo", new Vector2(0f, 1f), new Vector2(Margen, -Margen), new Vector2(480f, 112f));
-            gObjetivo = pObjetivo.gameObject.AddComponent<CanvasGroup>();
-            franjaObj = Panel(pObjetivo, "Franja", new Vector2(0f, 1f), Vector2.zero, new Vector2(6f, 112f));
-            franjaObj.GetComponent<Image>().color = Ambar;
-            tZona = Texto(pObjetivo, TPequeno, true, new Vector2(22f, -10f), new Vector2(440f, 22f));
-            tZona.color = Ambar;
+            // arriba a la izquierda: la expedición, en una línea sin caja (dato de contexto, no un panel)
+            tZona = Texto(cv.transform, TPequeno, true, new Vector2(Margen, -Margen), new Vector2(520f, 22f));
+            tZona.color = EstiloExpedicion.Ocre;
             tZona.text = hud != null ? (hud.zona + "   ·   " + hud.altitud).ToUpperInvariant() : "";
-            flechaObj = (RectTransform)Texto(pObjetivo, TMedio, true, new Vector2(22f, -36f), new Vector2(28f, 30f)).transform;
-            var tf = flechaObj.GetComponent<Text>(); tf.text = "▲"; tf.color = Ambar; tf.alignment = TextAnchor.MiddleCenter;
-            flechaObj.anchorMin = flechaObj.anchorMax = new Vector2(0f, 1f); flechaObj.pivot = new Vector2(0.5f, 0.5f);
-            flechaObj.anchoredPosition = new Vector2(36f, -51f);
-            tObjetivo = Texto(pObjetivo, TMedio, true, new Vector2(56f, -36f), new Vector2(410f, 30f));
-            tObjetivo.horizontalOverflow = HorizontalWrapMode.Wrap;
-            tMision = Texto(pObjetivo, TPequeno, false, new Vector2(22f, -74f), new Vector2(440f, 20f));
-            tMision.color = new Color(1f, 1f, 1f, 0.8f);
-            barraMision = Panel(pObjetivo, "Barra", new Vector2(0f, 1f), new Vector2(22f, -98f), new Vector2(436f, 4f));
+
+            // arriba al centro: el instrumento de rumbo (cinta de brújula + objetivo). Es el elemento de orientación
+            // principal: la cinta gira con la cámara, el destino se marca sobre ella y debajo va la tarea con su icono.
+            pObjetivo = Panel(cv.transform, "Rumbo", new Vector2(0.5f, 1f), new Vector2(0f, -(Margen - 8f)), new Vector2(AnchoRumbo, AltoRumbo));
+            EstiloExpedicion.Veladura(pObjetivo.GetComponent<Image>(), 0.5f);
+            gObjetivo = pObjetivo.gameObject.AddComponent<CanvasGroup>();
+            ConstruirCinta(pObjetivo);
+
+            lineaObjetivo = new GameObject("Linea_Objetivo", typeof(RectTransform), typeof(CanvasGroup)).GetComponent<RectTransform>();
+            lineaObjetivo.SetParent(pObjetivo, false);
+            lineaObjetivo.anchorMin = lineaObjetivo.anchorMax = lineaObjetivo.pivot = new Vector2(0.5f, 1f);
+            lineaObjetivo.anchoredPosition = new Vector2(0f, -YLinea); lineaObjetivo.sizeDelta = new Vector2(AnchoRumbo, 32f);
+            gLinea = lineaObjetivo.GetComponent<CanvasGroup>();
+            iconoObjetivo = Icono(lineaObjetivo, "Punto", 26f, EstiloExpedicion.Ocre);
+            tObjetivo = Texto(lineaObjetivo, TMedio, true, Vector2.zero, new Vector2(AnchoRumbo - 60f, 30f));
+            tObjetivo.color = EstiloExpedicion.Crema;
+
+            tMision = Texto(pObjetivo, TPequeno, false, new Vector2(0f, 0f), new Vector2(AnchoRumbo - 80f, 20f));
+            tMision.rectTransform.anchorMin = tMision.rectTransform.anchorMax = tMision.rectTransform.pivot = new Vector2(0.5f, 1f);
+            tMision.rectTransform.anchoredPosition = new Vector2(0f, -(YLinea + 36f));
+            tMision.alignment = TextAnchor.UpperCenter; tMision.color = new Color(1f, 1f, 1f, 0.8f);
+            barraMision = Panel(pObjetivo, "Barra", new Vector2(0.5f, 1f), new Vector2(0f, -(YLinea + 60f)), new Vector2(AnchoRumbo - 120f, 4f));
             barraMision.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.15f);
-            var rr = Panel(barraMision, "Relleno", new Vector2(0f, 0f), Vector2.zero, new Vector2(436f, 4f));
-            rellenoMision = rr.GetComponent<Image>(); rellenoMision.color = new Color(0.45f, 0.78f, 1f);
+            var rr = Panel(barraMision, "Relleno", new Vector2(0f, 0f), Vector2.zero, new Vector2(AnchoRumbo - 120f, 4f));
+            rellenoMision = rr.GetComponent<Image>(); rellenoMision.color = EstiloExpedicion.Glaciar;
             rellenoMision.sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), Vector2.zero);
             rellenoMision.type = Image.Type.Filled; rellenoMision.fillMethod = Image.FillMethod.Horizontal;
 
-            // arriba a la derecha, bajo el minimapa (260 px + su leyenda de 44 px): LUGARES · ESPECIES
-            pProgreso = Panel(cv.transform, "Progreso", new Vector2(1f, 1f), new Vector2(-Margen, -(Margen + 260f + 44f)), new Vector2(260f, 72f));
+            // arriba a la derecha, bajo el minimapa: LUGARES · ESPECIES
+            pProgreso = Panel(cv.transform, "Progreso", new Vector2(1f, 1f), new Vector2(-Margen, -YProgreso), new Vector2(240f, 72f));
+            EstiloExpedicion.Veladura(pProgreso.GetComponent<Image>(), 0.5f);
             gProgreso = pProgreso.gameObject.AddComponent<CanvasGroup>();
-            tLugares = Texto(pProgreso, TPequeno, true, new Vector2(16f, -10f), new Vector2(230f, 24f));
-            tEspecies = Texto(pProgreso, TPequeno, true, new Vector2(16f, -40f), new Vector2(230f, 24f));
+            tLugares = Texto(pProgreso, TPequeno, true, new Vector2(16f, -10f), new Vector2(210f, 24f));
+            tEspecies = Texto(pProgreso, TPequeno, true, new Vector2(16f, -40f), new Vector2(210f, 24f));
+        }
+
+        // ------------------------------------------------------------------ instrumento de rumbo
+        public const float AnchoRumbo = 560f, AltoRumbo = 92f, AnchoCinta = 480f, GradosCinta = 150f, YLinea = 46f;
+        /// Columna izquierda: zona (32), salud (62, 76 de alto), motivo (144, 30) y parada o misión desde y = 182.
+        public const float YSalud = Margen + 30f, AltoSalud = 76f, YMotivo = YSalud + AltoSalud + 6f, YParada = YMotivo + 38f;
+        const float EscalaMinimapa = 0.84f;
+        const float YProgreso = Margen + 260f * EscalaMinimapa + 40f;
+
+        static readonly string[] Rumbos = { "N", "NE", "E", "SE", "S", "SO", "O", "NO" };
+        readonly List<(RectTransform r, float grados)> marcasCinta = new List<(RectTransform, float)>();
+        RectTransform cinta, marcador, lineaObjetivo; Image iconoMarcador, iconoObjetivo; CanvasGroup gLinea;
+        string objetivoVisto, textoBase, tipoVisto; int distanciaVista = int.MinValue; float entradaObjetivo = 1f;
+        /// <summary>Ángulo del destino respecto a la cámara que marca la cinta (+ derecha), o NaN sin destino (pruebas).</summary>
+        public float RumboMarcado { get; private set; } = float.NaN;
+
+        /// Cinta con marcas cada 15° y los ocho rumbos; enmascarada para que solo se vean ±75°.
+        void ConstruirCinta(RectTransform padre)
+        {
+            cinta = new GameObject("Cinta", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+            cinta.SetParent(padre, false);
+            cinta.anchorMin = cinta.anchorMax = cinta.pivot = new Vector2(0.5f, 1f);
+            cinta.anchoredPosition = new Vector2(0f, -8f); cinta.sizeDelta = new Vector2(AnchoCinta, 30f);
+            for (int g = 0; g < 360; g += 15)
+            {
+                bool rumbo = g % 45 == 0;
+                if (rumbo)
+                {
+                    var t = Texto(cinta, TPequeno, true, Vector2.zero, new Vector2(40f, 20f));
+                    t.text = Rumbos[g / 45]; t.alignment = TextAnchor.MiddleCenter;
+                    t.color = g == 0 ? EstiloExpedicion.Ocre : new Color(EstiloExpedicion.Crema.r, EstiloExpedicion.Crema.g, EstiloExpedicion.Crema.b, g % 90 == 0 ? 0.95f : 0.6f);
+                    var rt = t.rectTransform; rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+                    marcasCinta.Add((rt, g));
+                }
+                else
+                {
+                    var m = Panel(cinta, "Marca", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2f, 8f));
+                    m.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.35f);
+                    marcasCinta.Add((m, g));
+                }
+            }
+            // fiel: la dirección en que mira la cámara
+            var fiel = Panel(padre, "Fiel", new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(2f, 8f));
+            fiel.GetComponent<Image>().color = EstiloExpedicion.Crema;
+            // marcador del destino (fuera de la máscara para poder quedarse en el borde)
+            marcador = new GameObject("Marcador", typeof(RectTransform)).GetComponent<RectTransform>();
+            marcador.SetParent(padre, false);
+            marcador.anchorMin = marcador.anchorMax = new Vector2(0.5f, 1f); marcador.pivot = new Vector2(0.5f, 0.5f);
+            marcador.anchoredPosition = new Vector2(0f, -23f); marcador.sizeDelta = new Vector2(18f, 18f);
+            iconoMarcador = Icono(marcador, "Lugar", 18f, EstiloExpedicion.Ocre);
+        }
+
+        static Image Icono(Transform padre, string nombre, float tam, Color c)
+        {
+            var go = new GameObject("Icono", typeof(RectTransform), typeof(Image));
+            var r = (RectTransform)go.transform; r.SetParent(padre, false);
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f); r.sizeDelta = new Vector2(tam, tam);
+            var im = go.GetComponent<Image>(); im.sprite = EstiloExpedicion.Icono(nombre); im.color = c; im.raycastTarget = false; im.preserveAspect = true;
+            return im;
+        }
+
+        /// Cinta y marcador. rel: ángulo del destino respecto a la cámara (+ derecha) o NaN si no hay destino.
+        void ActualizarCinta(float rel, bool cerca)
+        {
+            var cam = Camera.main;
+            if (cam == null || cinta == null) return;
+            var f = cam.transform.forward; f.y = 0f;
+            float rumboCam = f.sqrMagnitude < 1e-4f ? 0f : Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;   // 0 = norte (+Z)
+            float pxGrado = AnchoCinta / GradosCinta;
+            foreach (var (r, grados) in marcasCinta)
+            {
+                if (r == null) continue;
+                float d = Mathf.DeltaAngle(rumboCam, grados);
+                r.anchoredPosition = new Vector2(d * pxGrado, (grados % 45f == 0f) ? 3f : -8f);
+            }
+            RumboMarcado = rel;
+            marcador.gameObject.SetActive(!float.IsNaN(rel));
+            if (float.IsNaN(rel)) return;
+            float x = rel * pxGrado, borde = AnchoCinta * 0.5f + 14f;
+            bool fueraVista = Mathf.Abs(x) > AnchoCinta * 0.5f;
+            marcador.anchoredPosition = new Vector2(fueraVista ? Mathf.Sign(x) * borde : x, -23f);
+            iconoMarcador.sprite = EstiloExpedicion.Icono(fueraVista ? "Flecha" : (tipoVisto ?? "Punto"));   // el mismo icono que la tarea
+            marcador.localRotation = Quaternion.Euler(0f, 0f, fueraVista && x < 0f ? 180f : 0f);
+            float escala = cerca ? 1.3f : 1f;
+            marcador.localScale = Vector3.one * Mathf.Lerp(escala, 1.6f, 1f - entradaObjetivo);   // un pequeño «pop» al cambiar
+            iconoMarcador.color = cerca ? EstiloExpedicion.Crema : EstiloExpedicion.Ocre;
         }
 
         void ActualizarObjetivo(bool hayMision)
         {
             if (tObjetivo == null) return;
-            string obj = null; bool flecha = false; float giro = 0f;
+            string obj = null, tipo = null; float rel = float.NaN; int distancia = -1; bool cerca = false;
             if (hayMision && !string.IsNullOrEmpty(estado.Objetivo))
             {
                 obj = estado.Objetivo;
+                if (estado is RumboExpedicion rumbo) { tipo = rumbo.Tipo; cerca = rumbo.Cerca; }
                 if (estado.TieneDestino && RecorridoHUD.Jugador != null)
                 {
                     var dir = estado.Destino - RecorridoHUD.Jugador.position; dir.y = 0f;
                     var cam = Camera.main != null ? Camera.main.transform : RecorridoHUD.Jugador;
                     var f = cam.forward; f.y = 0f; if (f.sqrMagnitude < 1e-4f) f = Vector3.forward;
-                    giro = -Vector3.SignedAngle(f, dir, Vector3.up); flecha = true;
-                    obj += "  ·  " + Mathf.RoundToInt(dir.magnitude) + " m";
+                    rel = Vector3.SignedAngle(f, dir, Vector3.up);
+                    distancia = Mathf.RoundToInt(dir.magnitude);
                 }
             }
             else if (tBrujula != null && gBrujula != null && gBrujula.alpha > 0.05f && !string.IsNullOrEmpty(tBrujula.text))
             {
+                // sin misión: el «PRÓXIMO LUGAR · 40 m» de RecorridoHUD (su flecha ya trae el ángulo respecto a la cámara)
                 obj = tBrujula.text.Replace("PRÓXIMO LUGAR", "Próximo lugar").Replace("  ·  ", " · ");
-                if (flechaBrujula != null) { giro = flechaBrujula.localEulerAngles.z; flecha = true; }
+                tipo = "Lugar";
+                if (flechaBrujula != null) rel = -Mathf.DeltaAngle(0f, flechaBrujula.localEulerAngles.z);
             }
-            tObjetivo.text = obj ?? "Recorrido completo: sigue el sendero hacia la salida";
-            flechaObj.gameObject.SetActive(flecha);
-            flechaObj.localRotation = Quaternion.Euler(0f, 0f, giro);
+            if (obj == null) { obj = "Recorrido completo: sigue el sendero hacia la salida"; tipo = "Parada"; }
+
+            // el texto y el icono se rehacen solo cuando cambian (no en cada frame)
+            if (obj != objetivoVisto || distancia != distanciaVista)
+            {
+                if (obj != objetivoVisto && objetivoVisto != null) entradaObjetivo = 0f;   // tarea nueva: entra con un fundido
+                objetivoVisto = obj; distanciaVista = distancia;
+                tObjetivo.text = distancia >= 0 ? obj + "   ·   " + distancia + " m" : obj;
+                if (textoBase != tObjetivo.text) { textoBase = tObjetivo.text; ColocarLinea(); }
+            }
+            string nombreIcono = string.IsNullOrEmpty(tipo) ? "Punto" : tipo;
+            if (nombreIcono != tipoVisto) { tipoVisto = nombreIcono; iconoObjetivo.sprite = EstiloExpedicion.Icono(nombreIcono); }
+
+            entradaObjetivo = Mathf.MoveTowards(entradaObjetivo, 1f, Time.unscaledDeltaTime / 0.35f);
+            float e = 1f - Mathf.Pow(1f - entradaObjetivo, 3f);
+            gLinea.alpha = e;
+            lineaObjetivo.anchoredPosition = new Vector2(0f, -YLinea - 8f * (1f - e));
+            ActualizarCinta(rel, cerca);
+
             string prog = hayMision ? estado.Progreso : "";
-            tMision.text = prog;
+            if (tMision.text != prog) tMision.text = prog;
             bool conMision = !string.IsNullOrEmpty(prog);
             barraMision.gameObject.SetActive(conMision);
-            float alto = conMision ? 112f : 80f;   // sin misión el panel no deja hueco
-            pObjetivo.sizeDelta = new Vector2(480f, alto);
-            franjaObj.sizeDelta = new Vector2(6f, alto);
+            float alto = conMision ? AltoRumbo + 30f : AltoRumbo;   // sin misión el instrumento no deja hueco
+            pObjetivo.sizeDelta = new Vector2(AnchoRumbo, alto);
+            // los avisos, justo debajo del instrumento
+            if (g.TryGetValue("aviso", out var av) && av.panel != null) av.panel.anchoredPosition = new Vector2(0f, -(Margen + alto + 6f));
             if (hayMision) rellenoMision.fillAmount = Mathf.MoveTowards(rellenoMision.fillAmount, estado.ProgresoNormalizado, Time.unscaledDeltaTime);
+        }
+
+        /// Icono + texto centrados como un solo grupo.
+        void ColocarLinea()
+        {
+            float w = Mathf.Min(tObjetivo.preferredWidth, AnchoRumbo - 60f), grupo = 26f + 10f + w;
+            var ri = (RectTransform)iconoObjetivo.transform;
+            ri.anchoredPosition = new Vector2(-grupo * 0.5f + 13f, 0f);
+            var rt = tObjetivo.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = new Vector2(-grupo * 0.5f + 36f, 0f); rt.sizeDelta = new Vector2(w + 8f, 30f);
+            tObjetivo.alignment = TextAnchor.MiddleLeft; tObjetivo.horizontalOverflow = HorizontalWrapMode.Overflow;
         }
 
         void ActualizarProgreso()
