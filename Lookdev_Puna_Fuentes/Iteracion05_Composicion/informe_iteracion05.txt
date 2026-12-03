@@ -1,0 +1,74 @@
+Iteración 05 - Composición ambiental de la Puna (orilla sureste de la laguna), 2026-12-02
+
+ESCENA Y ARCHIVOS (todo nuevo, dentro de Assets\_Lookdev_Puna_Iteraciones\Composicion)
+- Escena: Escenas\Jhovani_Sandbox_PunaLookdev_01_Composicion.unity (copia de la de la iteración 04)
+- Terreno: Terreno_Lookdev_Composicion.asset (copia del de la it03), capas LDC_* copiadas, material LDC_Cojin_Distichia,
+  volumen LDC_Volumen_Local, prefab Roca_rock_09_opt, FBX Rocas\rock_09_opt.fbx
+- Scripts: Editor\ComposicionPuna.cs (menús 12 y 13), DiagnosticoComposicion.cs (11), PruebaHalo.cs (14, no guarda),
+  Scripts\MedicionComposicion.cs
+- Blender de la roca: Downloads\Assets_Privados_Guardianes\Composicion_It05
+- Escenas de las it03 y it04, sus terrenos, capas y materiales: sin cambios (md5 y fechas comprobados).
+
+ZONA
+Cuadro de 20 x 20 m centrado en (2, -12): orilla sureste, lóbulo de bofedal, zona de las it03/04 y pajonal seco al sur.
+El borde es una superelipse con ruido y un fundido de ~5 m, no un rectángulo.
+
+CAUSA DE LA OSCURIDAD
+No era la luz. Las pruebas sin agua, sin sombras y con suavidad 0 dieron el mismo brillo en el halo. El halo es la capa
+de pradera húmeda (75-82 % en esos puntos) y la de bofedal, que usan ph_sparse_grass: color medio (79,61,21) frente a
+(172,147,121) del pasto seco. Con remap <= 0,6 quedaban unas 4 veces más oscuras en lineal.
+
+CAMBIOS DE MATERIALES (en las copias LDC_; afectan a todo el anillo de la laguna en esta escena, no solo al cuadro)
+- Pradera húmeda: remap min (0,06 0,06 0,04) max (1,21 1,55 1,2)
+- Bofedal: min (0,04 0,06 0,03) max (0,94 1,55 1,2)
+- Cojín de bofedal: min (0,03 0,04 0,03) max (0,65 0,70 0,90)
+- Lodo de orilla: max (0,44 0,39 0,31), tile 3,5 -> 1,6 (antes parecía empedrado)
+- Lodo saturado: max (0,40 0,35 0,28), suavidad 0,58, tile 2 -> 1,2
+- Cojín: copia del material con tinte (0,60 0,64 0,50) y suavidad 0,7
+
+LUZ LOCAL
+Volume local (caja 22 x 12 x 22 m, fundido 8 m): postExposure 0,25 (el global es 0,15) y sombras +0,04. Sol, cielo y
+volumen global sin tocar. Brillo medio en la vista de jugador (0-255): orilla y pradera 42 (it04) -> 56 solo con
+materiales -> 66 con el volumen; suelo delantero 64 -> 65 -> 76.
+Panorámica (fuera del volumen): halo este 24 -> 44, halo noroeste 50 -> 60, suelo seco 72 -> 74.
+
+SUELO
+Transición por distancia real al agua (no por altura, porque el bofedal está casi a nivel): lodo saturado 0,3-1,2 m
+desde el agua, barro a manchas hasta ~3 m, bofedal con pozas y claros, pradera húmeda, pajonal con manchas pedregosas.
+Proporción dentro del cuadro emergido: pajonal 16 %, pedregoso 3 %, pradera 25 %, bofedal 33 %, barro 3 %,
+cojín 4 %, lodo saturado 16 %.
+
+VEGETACIÓN Y ROCAS
+- Cojines: 25 (5 colonias de 2-5 + 5 sueltos) solo en el bofedal, escala vertical 0,75-1,0, apoyados en la normal y
+  hundidos 2,5 cm, con suelo de cojín debajo y un anillo húmedo alrededor. 26 748 tris.
+- Pajonal: 32 matas de Marram provisional en 6 grupos (68 instancias), solo en lo seco. No es Jarava ichu.
+- Rocas: las 5 rock_09 de la it03 sustituidas en el mismo sitio por una copia optimizada + 2 nuevas en el pajonal
+  (0,35-0,85 m, hundidas 35-50 %).
+  Dato corregido: los 116 400 tris de la it03 sumaban los 4 LOD del FBX de las 5 rocas. Lo que se dibuja de cerca era
+  12 416 por roca (62 080 las 5).
+  Copia optimizada (Decimate en Blender desde el LOD0): 1800 / 600 / 180 tris; coincidencia de silueta con el original
+  98,8 % / 98,0 % / 94,8 % (media de 6 proyecciones). 7 rocas en LOD0: 12 600 tris.
+
+RENDIMIENTO EN PLAY (RTX 4050 Laptop, 1920x888, calidad PC, media de 3 rondas; con/sin los objetos nuevos)
+vista        | ms frame    | gpu ms      | draw calls  | triángulos
+Cercana      | 4,27 / 4,22 | 3,60 / 3,56 |  978 / 681  | 1,05 M / 0,82 M
+Jugador      | 4,08 / 3,94 | 3,13 / 2,92 | 1178 / 693  | 1,35 M / 0,91 M
+Media        | 4,07 / 4,03 | 2,86 / 2,75 | 1137 / 680  | 1,18 M / 0,88 M
+Panorámica   | 4,07 / 4,01 | 2,55 / 2,51 |  941 / 667  | 0,88 M / 0,70 M
+0 avisos o errores. Los objetos nuevos suman +0,04 a +0,14 ms de frame y +274 a +485 draw calls; casi todas las draw
+calls son del Marram (cada instancia con LOD y sombras). El terreno repintado no tiene costo medible aparte.
+
+COMPARACIÓN CON LA IT04
+Mejora clara: el halo negro desaparece, la orilla se lee como pradera húmeda y bofedal, el pajonal da escala desde la
+altura del jugador y los cojines están en el bofedal en lugar de sobre barro pedregoso.
+
+LIMITACIONES PENDIENTES
+1. Los cojines siguen siendo discos con borde limpio; el anillo húmedo pintado (0,23 m por texel) es demasiado grueso
+   para disimular el contacto. Pide el retoque a mano del modelo de la it04.
+2. A media distancia varias matas de Marram quedan sobre la misma curva de humedad y se leen casi como una fila.
+3. El cambio de remap de las capas es de la escena entera (toda la laguna), no solo del cuadro.
+4. El volumen local da un salto de unos +10 puntos de brillo al entrar; es suave por el fundido de 8 m, pero se nota si
+   se compara a propósito.
+5. El barro usa rocky_trail (textura de sendero); de cerca todavía se lee como piedra suelta más que como lodo.
+6. Las draw calls suben por el Marram; con más pajonal el costo crecerá. No se tocó GPU instancing.
+7. Los bordes de la laguna en el lado sur siguen siendo un escalón del relieve: no se modificaron alturas.

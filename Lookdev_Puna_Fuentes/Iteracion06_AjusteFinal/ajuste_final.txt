@@ -1,0 +1,12 @@
+Iteración 06 - ajuste final (2026-12-03 16:32)
+Kunkuna v2 A: 3240 tris, 1732 verts, límites (1.08, 0.15, 1.19), 1 submalla (atlas con recorte por alfa).
+Kunkuna v2 B: 1276 tris, 708 verts, límites (0.61, 0.11, 0.63), 1 submalla (atlas con recorte por alfa).
+Kunkuna v2 C: 3780 tris, 2020 verts, límites (1.77, 0.13, 0.92), 1 submalla (atlas con recorte por alfa).
+Volumen local de la it05 quitado de esta escena (su asset sigue en Composicion). Sol, cielo y volumen global sin cambios.
+TerrainData: copia Assets/_Lookdev_Puna_Iteraciones/AjusteFinal/Terreno_Lookdev_AjusteFinal.asset verificada (objeto distinto, 1025x1025 alturas idénticas a Assets/_Lookdev_Puna_Iteraciones/Composicion/Terreno_Lookdev_Composicion.asset) antes de editar.
+Capa LDF_Barro_Fino.terrainlayer: rocky_trail sustituida por T_Barro_Fino (derivada de rocky_trail sin grava), tile 1.5, remapMax (1.80, 2.00, 2.00, 1.00), suavidad 0.36.
+Capa LDF_Barro_Saturado.terrainlayer: rocky_trail sustituida por T_Barro_Fino (derivada de rocky_trail sin grava), tile 1.1, remapMax (1.35, 1.45, 1.45, 1.00), suavidad 0.62.
+Orilla: 3244 puntos de altura editados en el área (0.23 m entre puntos); tierra rebajada hasta 40 cm y lecho elevado hasta 56 cm cerca del borde. Puntos bajo el agua en la ventana: 5120 antes, 5120 después (la forma de la laguna se conserva; ningún punto cambia de lado). Fuera del área no se tocó nada.
+Suelo: mezclas de capas suavizadas dentro del área (2 pasadas 3x3, ~0,7 m) para un paso más gradual barro - pradera.
+Kunkuna: 25 cojines v1 sustituidos por la v2 (mismo sitio, giro y escala; 0 alejados 0,3-1,8 m del agua tras suavizar la orilla). 57088 tris. El modelo v1 y sus prefabs no se tocaron.
+Marram: las mismas 32 matas (68 instancias, sin añadir ni quitar) redistribuidas en 11 grupos de 1 a 7 con forma, orientación y separación al azar, solo donde la humedad < 0,27; índice de filas 0 (semilla 5100). Sigue siendo Marram provisional, no ichu.

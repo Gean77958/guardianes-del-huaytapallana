@@ -1,0 +1,45 @@
+Iteración 04 - Cojín vegetal del bofedal (2026-12-02)
+
+Representación visual de referencia basada en la morfología documentada de Distichia muscoides (ficha 34 del libro
+del ACR Huaytapallana): planta perenne de bofedal, cojines muy compactos, hojas pequeñas semirrígidas de 3-7 mm, suelos
+húmedos. No es una reproducción botánica exacta. Rasgos que son decisión artística y no dato documentado: tamaño de
+cada almohadilla (0,45 a 1,33 m), altura (8 a 13 cm), color, puntas claras y material pardo entre brotes (tomados de
+la foto de referencia, no de la ficha).
+
+MODELO (Blender, operaciones bpy paso a paso, para revisar y retocar a mano)
+- .blend editable: Downloads\Assets_Privados_Guardianes\Cojin_Distichia\Cojin_Distichia_Ref.blend (+ construir_cojin.py)
+- FBX: misma carpeta \FBX y Assets\_Lookdev_Puna_Iteraciones\Bofedal\Cojin\Modelos
+- A principal: 1512 tris, 785 verts, 0,83 x 0,88 m, alto 13 cm
+- B pequeña: 612 tris, 325 verts, 0,45 x 0,46 m, alto 8 cm
+- C alargada (dos lóbulos unidos): 1728 tris, 897 verts, 1,33 x 0,67 m, alto 10 cm
+- Pivote en la base; faldón enterrado 3 cm; un canal UV planar con escala común (1,4 m = 0..1); 1 submalla
+- Material URP Lit opaco M_Cojin_Distichia_URP, instancing activado, tinte (0.62, 0.66, 0.52)
+- Texturas propias 2048 horneadas de un material procedural (sin fotografías): color, normal, metal/suavidad
+
+MICROPROTOTIPO
+- Escena: Assets\_Lookdev_Puna_Iteraciones\Bofedal\Cojin\Escenas\Jhovani_Sandbox_PunaLookdev_01_Ichu_Cojin.unity
+  (copia; la escena Ichu, el terreno, las capas, Marram e iteración 03 no se tocaron)
+- Cuadro de 5 x 5 m junto al borde del estanque: 13 cojines (A/B/C = 4/7/2), dos colonias de 3-4, 3 pegados al agua,
+  1 aislado, 2 en la transición al suelo húmedo. 13 788 tris. Cobertura aprox. 20 %.
+- No se crearon canales de agua: el terreno no se modificó.
+
+RENDIMIENTO (Play, RTX 4050 Laptop, 1920x888, calidad PC; media de 3 rondas por vista)
+- Draw calls: +51 a +68 por vista con 13 cojines (unas 5 por cojín: forward, DepthNormals y cascadas de sombra)
+- Triángulos: +54 000 a +73 000 (incluye pasadas de sombra)
+- Tiempo de frame: diferencias entre -0,14 y +0,20 ms, dentro del ruido de la medición
+- 0 avisos o errores de consola
+
+EVALUACIÓN
+- ¿Se reconoce como vegetación compacta? De cerca sí: superficie densa de brotes en roseta, color verde con huecos oscuros.
+- ¿Integrado al suelo húmedo? A medias. El borde es un corte limpio contra el terreno, sin halo de lodo ni material
+  muerto; se nota que está apoyado encima.
+- ¿Silueta natural a distancia? A media distancia se leen como manchas verdes planas; en la panorámica casi desaparecen.
+- ¿Variantes distinguibles? A y C sí cuando se juntan en colonia; B sola parece una copia reducida de A.
+- ¿Descargado y colocado o parte del paisaje? Todavía se ve colocado: el contorno de los domos es parecido en todos y
+  falta la transición al suelo.
+
+RECOMENDACIÓN
+Vale la pena continuar, pero no con este modelo tal cual. Lo que falta está en el modelo y no en más cantidad:
+1) retoque a mano en Blender del borde (más irregular, con hendiduras) y del perfil (menos domo, más tapiz);
+2) una franja parda o de lodo en el borde (color de vértice o un segundo material) para fundirlo con el suelo;
+3) volver a medir antes de ampliar. No se extendió a otras zonas.
