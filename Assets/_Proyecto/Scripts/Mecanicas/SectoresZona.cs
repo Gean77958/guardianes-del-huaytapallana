@@ -73,6 +73,20 @@ namespace Guardianes.Mecanicas
 
         public Sector Actual { get; private set; }
         public int Completos { get; private set; }
+
+        /// <summary>
+        /// Parada activa del recorrido guiado: el primer sector sin completar en el orden del array (Pampa de la
+        /// Apacheta → Laguna y bofedal → Mirador del apu). No depende de dónde esté el Guardián, así que no cambia al
+        /// caminar. Solo sirve para guiar (HUD y rumbo): lo que se haga en cualquier sector sigue contando igual.
+        /// Null cuando todos están completos.
+        /// </summary>
+        public Sector ParadaActiva
+        {
+            get { if (sectores != null) foreach (var s in sectores) if (s != null && !s.completo) return s; return null; }
+        }
+
+        /// <summary>Número de la parada (1, 2, 3…) según el orden del array; 0 si no está.</summary>
+        public int NumeroParada(Sector s) { if (sectores != null) for (int i = 0; i < sectores.Length; i++) if (sectores[i] == s) return i + 1; return 0; }
         public event Action<Sector> OnSectorCompleto;
 
         Transform jugador;
@@ -231,7 +245,8 @@ namespace Guardianes.Mecanicas
             if (actual != Actual)
             {
                 Actual = actual;
-                if (actual != null && !actual.completo && !presentados.Contains(actual) && Time.time > proximoAvisoSector && RecorridoHUD.Instancia != null)
+                // solo se presenta la parada activa: entrar de paso en otra no debe dar instrucciones de otra parada
+                if (actual != null && actual == ParadaActiva && !presentados.Contains(actual) && Time.time > proximoAvisoSector && RecorridoHUD.Instancia != null)
                 {
                     presentados.Add(actual);
                     proximoAvisoSector = Time.time + 6f;
