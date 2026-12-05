@@ -1,5 +1,6 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -8,47 +9,58 @@ using UnityEngine.InputSystem;
 #endif
 using Guardianes.Mecanicas;
 using Guardianes.Recorrido;
+using static Guardianes.UI.EstiloLibro;
 
 namespace Guardianes.UI
 {
     /// <summary>
-    /// Cuaderno de expedición: la vista de la bitácora (tecla J) en la Puna de prueba (solo Carlos_ArtTest).
+    /// Cuaderno de expedición: la vista de la bitácora (tecla J) en las escenas que admite EstiloExpedicion.EscenaAdmiteExpedicion.
     ///
     /// Bitacora (compartida con las escenas principales) NO se toca: sigue atendiendo la J, bloqueando el movimiento,
     /// mostrando el cursor, sonando y guardando los lugares de cada zona para la partida. Aquí solo se oculta su lienzo
-    /// y, mientras está abierta, se muestra este cuaderno con los datos reales de la escena, en tres secciones:
-    ///   · EXPEDICIÓN: la ruta de las tres paradas (restaurada / en curso / por abrir), la salud del Huaytapallana y
-    ///     los totales (lugares, residuos bien clasificados, especies registradas).
-    ///   · OBJETIVOS: qué hacer ahora (el mismo objetivo que el rumbo), las cuatro tareas de la parada activa y el
-    ///     avance que ya se lleva en las demás.
-    ///   · DESCUBRIMIENTOS: los lugares (dato, cifra y fuente, como la bitácora) y las especies de la guía.
-    /// No crea datos: lee SectoresZona, PuntoInfo, IndiceSalud, RumboExpedicion y GuiaEspecies (esta última en solo
-    /// lectura, como ya hace GestorHUD para contar especies). Se rehace al abrir y al cambiar de sección, no cada frame.
-    /// Secciones: clic en las pestañas o ← / →. Cerrar: J (como siempre).
+    /// y, mientras está abierta, se muestra este cuaderno con los datos reales de la escena.
+    ///
+    /// Segunda pasada (dirección de arte): libro abierto de campo, con tapa de cuero cosida, lomo central, dos páginas con
+    /// composición propia, pestañas laterales de cuero, rótulos de papel, ilustraciones a tinta, fotografías de campo
+    /// (tomadas en el juego) y sellos de registro. Todo el contenido sigue siendo dinámico:
+    ///   · EXPEDICIÓN: izquierda, las tres zonas como recorrido (estado real: la actual con su parada; las visitadas con
+    ///     los lugares que guarda la Bitácora; el resto, por explorar) y el Puntaje de conservación; derecha, las paradas de
+    ///     la zona, los totales y las especies registradas con fotografía.
+    ///   · SÍNTESIS: izquierda, el índice de sectores con síntesis y su estado; derecha, el sector elegido: hallazgos,
+    ///     tradición, fuentes y la acción REGISTRAR (una sola vez y solo con información y fuente válidas).
+    ///   · DESCUBRIMIENTOS: izquierda, los lugares por parada (dato, cifra y fuente); derecha, la ficha de la especie
+    ///     elegida y la tira de las siete especies de la guía. Sin fotografía auténtica se muestra un emblema a tinta.
+    /// No crea datos: lee SectoresZona, PuntoInfo, IndiceSalud, GuiaEspecies y Bitacora (estas dos en solo lectura).
+    /// Secciones: clic en las pestañas o ← / →. Registrar la síntesis: clic en el botón o Intro. Cerrar: J (como siempre).
     /// </summary>
     public class CuadernoExpedicion : MonoBehaviour
     {
-        public const string Escena = "Carlos_ArtTest";
-        static readonly string[] Secciones = { "EXPEDICIÓN", "OBJETIVOS", "DESCUBRIMIENTOS" };
-        static readonly string[] IconosSeccion = { "Parada", "Lugar", "Observar" };
+        const int PagExpedicion = 0, PagSintesis = 1, PagDescubrimientos = 2;
+        static readonly string[] Secciones = { "EXPEDICIÓN", "SÍNTESIS", "DESCUBRIMIENTOS" };
+        static readonly string[] Titulos = { "Expedición", "Síntesis", "Descubrimientos" };
+        static readonly string[] IconosSeccion = { "Brujula", "Libro", "Hoja" };
 
-        static readonly Vector2 PosContenido = new Vector2(60f, -112f);   // bajo el título de la página
-        /// <summary>Hay un cuaderno abierto en la escena (RumboExpedicion lo comunica al HUD para que se oculte).</summary>
+        // geometría del libro (lienzo de referencia 1920×1080)
+        static readonly Vector2 TamLibro = new Vector2(1440f, 880f);
+        static readonly Vector2 TamPagina = new Vector2(676f, 790f);
+        const float MargenPag = 54f;
+
         public static bool AbiertoAhora { get; private set; }
 
         GameObject raizBitacora; Canvas lienzoBitacora;
         GameObject ui; CanvasGroup gFondo, gCuaderno, gContenido;
-        RectTransform cuaderno, contenido; Text tTituloPagina;
-        readonly List<(Image barra, Text etiqueta, Image icono)> pestanas = new List<(Image, Text, Image)>();
+        RectTransform cuaderno, contenido, izq, der;
+        readonly List<(RectTransform r, Image cuero, Image papel, Image icono, TextMeshProUGUI txt)> pestanas = new List<(RectTransform, Image, Image, Image, TextMeshProUGUI)>();
+        readonly List<int> visibles = new List<int> { PagExpedicion, PagSintesis, PagDescubrimientos };
         int seccion; bool abierto; float tAbrir, tSeccion = 1f;
         float proximaBusqueda;
+        int sectorSel = -1; string especieSel = "";
 
-        /// <summary>El cuaderno está a la vista y la sección actual (para las pruebas).</summary>
         public bool Abierto => abierto;
         public int Seccion => seccion;
         public string TextoPagina { get; private set; } = "";
 
-        // ------------------------------------------------------------------ arranque (solo Carlos_ArtTest)
+        // ------------------------------------------------------------------ arranque
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Registrar()
         {
@@ -59,12 +71,12 @@ namespace Guardianes.UI
 
         static void Crear()
         {
-            if (SceneManager.GetActiveScene().name != Escena) return;
+            if (!EstiloExpedicion.EscenaAdmiteExpedicion(SceneManager.GetActiveScene().name)) return;
             if (FindFirstObjectByType<CuadernoExpedicion>() != null) return;
             new GameObject("CuadernoExpedicion (runtime)").AddComponent<CuadernoExpedicion>();
         }
 
-        void Start() { Construir(); ui.SetActive(false); }
+        void Start() { Construir(); ActualizarPaginas(); ui.SetActive(false); }
 
         // ------------------------------------------------------------------ bucle: sigue el estado de la Bitácora
         void LateUpdate()
@@ -79,7 +91,7 @@ namespace Guardianes.UI
                 raizBitacora = t.gameObject;
                 lienzoBitacora = t.GetComponent<Canvas>();
             }
-            if (lienzoBitacora != null && lienzoBitacora.enabled) lienzoBitacora.enabled = false;   // su vista la sustituye el cuaderno
+            if (lienzoBitacora != null && lienzoBitacora.enabled) lienzoBitacora.enabled = false;
 
             bool debe = raizBitacora.activeSelf;
             if (debe && !abierto) Abrir();
@@ -88,29 +100,59 @@ namespace Guardianes.UI
 
 #if ENABLE_INPUT_SYSTEM
             var k = Keyboard.current;
-            if (k != null && k.rightArrowKey.wasPressedThisFrame) IrA((seccion + 1) % Secciones.Length);
-            if (k != null && k.leftArrowKey.wasPressedThisFrame) IrA((seccion + Secciones.Length - 1) % Secciones.Length);
+            if (k != null && k.rightArrowKey.wasPressedThisFrame) IrA(visibles[(visibles.IndexOf(seccion) + 1) % visibles.Count]);
+            if (k != null && k.leftArrowKey.wasPressedThisFrame) IrA(visibles[(visibles.IndexOf(seccion) + visibles.Count - 1) % visibles.Count]);
+            if (seccion == PagSintesis && k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) RegistrarPrimera();
 #endif
-            // entrada (0,3 s) y cambio de sección (0,25 s), con tiempo sin escala
+            // apertura (0,3 s) y cambio de sección (0,22 s), sin escala de tiempo
             float dt = Time.unscaledDeltaTime;
             tAbrir = Mathf.Min(1f, tAbrir + dt / 0.3f);
             float e = 1f - Mathf.Pow(1f - tAbrir, 3f);
             gFondo.alpha = e; gCuaderno.alpha = e;
-            cuaderno.anchoredPosition = new Vector2(0f, -30f * (1f - e));
-            tSeccion = Mathf.Min(1f, tSeccion + dt / 0.25f);
+            cuaderno.anchoredPosition = new Vector2(0f, -24f * (1f - e));
+            cuaderno.localScale = Vector3.one * Mathf.Lerp(0.97f, 1f, e);
+            tSeccion = Mathf.Min(1f, tSeccion + dt / 0.22f);
             float s = 1f - Mathf.Pow(1f - tSeccion, 3f);
             gContenido.alpha = s;
-            contenido.anchoredPosition = PosContenido + new Vector2(24f * (1f - s), 0f);
+            contenido.anchoredPosition = new Vector2(18f * (1f - s), 0f);
+            for (int p = 0; p < pestanas.Count; p++)
+            {
+                var r = pestanas[p].r; float meta = p == seccion ? 26f : 0f;
+                r.anchoredPosition = new Vector2(Mathf.MoveTowards(r.anchoredPosition.x, meta, dt * 260f), r.anchoredPosition.y);
+            }
         }
 
         void Abrir()
         {
             abierto = AbiertoAhora = true; tAbrir = 0f; ui.SetActive(true);
+            ActualizarPaginas();
             IrA(seccion, false);
         }
 
-        void Cerrar() { abierto = AbiertoAhora = false; ui.SetActive(false); }
+        static bool HaySintesis()
+        {
+            var z = SectoresZona.Instancia;
+            if (z == null || z.sectores == null) return false;
+            foreach (var s in z.sectores) if (s != null && s.TieneSintesis) return true;
+            return false;
+        }
 
+        void ActualizarPaginas()
+        {
+            visibles.Clear();
+            visibles.Add(PagExpedicion);
+            if (HaySintesis()) visibles.Add(PagSintesis);
+            visibles.Add(PagDescubrimientos);
+            for (int p = 0; p < pestanas.Count; p++)
+            {
+                int pos = visibles.IndexOf(p);
+                pestanas[p].r.gameObject.SetActive(pos >= 0);
+                if (pos >= 0) pestanas[p].r.anchoredPosition = new Vector2(pestanas[p].r.anchoredPosition.x, -150f - pos * 96f);
+            }
+            if (!visibles.Contains(seccion)) seccion = PagExpedicion;
+        }
+
+        void Cerrar() { abierto = AbiertoAhora = false; ui.SetActive(false); }
         void OnDestroy() { AbiertoAhora = false; }
 
         void IrA(int i, bool sonar = true)
@@ -120,195 +162,407 @@ namespace Guardianes.UI
             for (int p = 0; p < pestanas.Count; p++)
             {
                 bool activa = p == seccion;
-                pestanas[p].barra.color = activa ? EstiloExpedicion.Ocre : Color.clear;
-                pestanas[p].etiqueta.color = activa ? EstiloExpedicion.Crema : new Color(1f, 1f, 1f, 0.5f);
-                pestanas[p].icono.color = activa ? EstiloExpedicion.Ocre : new Color(1f, 1f, 1f, 0.45f);
+                pestanas[p].papel.enabled = activa; pestanas[p].cuero.enabled = !activa;
+                pestanas[p].icono.color = activa ? EstiloExpedicion.CueroMarron : new Color(0.93f, 0.86f, 0.72f, 0.85f);
+                pestanas[p].txt.color = activa ? Tinta : new Color(0.93f, 0.86f, 0.72f, 0.92f);
             }
-            for (int c = contenido.childCount - 1; c >= 0; c--) Destroy(contenido.GetChild(c).gameObject);
-            tTituloPagina.text = Secciones[seccion];
+            for (int c = izq.childCount - 1; c >= 0; c--) Destroy(izq.GetChild(c).gameObject);
+            for (int c = der.childCount - 1; c >= 0; c--) Destroy(der.GetChild(c).gameObject);
             var sb = new System.Text.StringBuilder();
-            if (seccion == 0) PaginaExpedicion(sb);
-            else if (seccion == 1) PaginaObjetivos(sb);
+            if (seccion == PagExpedicion) PaginaExpedicion(sb);
+            else if (seccion == PagSintesis) PaginaSintesis(sb);
             else PaginaDescubrimientos(sb);
             TextoPagina = Secciones[seccion] + "\n" + sb;
         }
 
-        // ------------------------------------------------------------------ páginas
-        static Color EnPapel(Color c) => Color.Lerp(c, EstiloExpedicion.Tinta, 0.35f);   // los colores de estado, legibles sobre crema
-        static Color TintaA(float a) { var c = EstiloExpedicion.Tinta; c.a = a; return c; }
+        float AnchoUtil => TamPagina.x - MargenPag * 2f;
 
+        // ================================================================== EXPEDICIÓN
         void PaginaExpedicion(System.Text.StringBuilder sb)
         {
             var z = SectoresZona.Instancia;
-            if (z == null || z.sectores == null) { T(contenido, "Sin datos de expedición en esta escena.", 20, false, TintaA(0.6f), 0, -10, 800); return; }
-            var activa = z.ParadaActiva;
-            string lead = activa != null ? "Parada " + z.NumeroParada(activa) + " de " + z.sectores.Length + "  ·  " + activa.nombre : "Expedición completa: las " + z.sectores.Length + " paradas restauradas";
-            T(contenido, lead, 26, true, EstiloExpedicion.Tinta, 0, -6, 860); sb.AppendLine(lead);
-            T(contenido, "La ruta de la Puna, de la apacheta al mirador del apu", 16, false, TintaA(0.6f), 0, -42, 860);
+            var hud = FindFirstObjectByType<RecorridoHUD>();
+            Rotulo(izq, "Expedición", new Vector2(MargenPag - 14f, -46f), 40f);
+            string sub = hud != null ? Capital(hud.zona) + "  ·  " + hud.altitud : "";
+            T(izq, sub, F.Cursiva, 21, TintaA(0.72f), MargenPag, -128f, AnchoUtil);
 
-            // ruta: tres nodos unidos por el sendero
-            float y = -150f, x0 = 110f, paso = 330f;
-            for (int i = 0; i < z.sectores.Length; i++)
+            // ilustración del paisaje a tinta
+            Img(izq, S("Ilus/Montanas"), new Vector2(TamPagina.x * 0.5f, -250f), new Vector2(600f, 220f), TintaA(0.55f), Image.Type.Simple, null, null, true);
+
+            // las tres zonas como recorrido
+            string zonaActual = hud != null ? hud.zona : "";
+            var porZona = LugaresPorZona();
+            string[] zonas = { "Puna", "Laderas", "Glaciar" };
+            float yN = -420f; float x0 = MargenPag + 80f, paso = (AnchoUtil - 160f) / 2f;
+            for (int i = 0; i < 3; i++)
             {
-                var s = z.sectores[i];
                 float x = x0 + i * paso;
-                // tramo de sendero hasta la parada siguiente (entre los dos nodos)
-                if (i < z.sectores.Length - 1) Img(contenido, null, new Vector2(x + paso * 0.5f, y), new Vector2(paso - 90f, 3f), TintaA(s.completo ? 0.45f : 0.18f), false);
-                int hechas = Tareas(s);
-                bool restaurada = s.completo, enCurso = s == activa;
-                var disco = Img(contenido, EstiloExpedicion.Disco, new Vector2(x, y), new Vector2(68f, 68f),
-                    restaurada ? EnPapel(EstiloExpedicion.Ichu) : enCurso ? new Color(EstiloExpedicion.Ocre.r, EstiloExpedicion.Ocre.g, EstiloExpedicion.Ocre.b, 0.22f) : TintaA(0.08f), true);
-                Img(contenido, EstiloExpedicion.Anillo, new Vector2(x, y), new Vector2(74f, 74f), restaurada ? EnPapel(EstiloExpedicion.Ichu) : enCurso ? EnPapel(EstiloExpedicion.Ocre) : TintaA(0.25f), true);
-                Img(contenido, EstiloExpedicion.Icono("Parada"), new Vector2(x, y), new Vector2(34f, 34f), restaurada ? EstiloExpedicion.Crema : enCurso ? EnPapel(EstiloExpedicion.Ocre) : TintaA(0.35f), true);
-                var tn = T(contenido, s.nombre, 18, true, TintaA(enCurso || restaurada ? 1f : 0.55f), x - 150f, y - 50f, 300); tn.alignment = TextAnchor.UpperCenter;
-                string estado = restaurada ? "Restaurada" : enCurso ? "En curso  ·  " + hechas + " de 4 tareas" : (hechas > 0 ? "Por abrir  ·  " + hechas + " de 4 ya listas" : "Por abrir");
-                var te = T(contenido, estado, 16, false, restaurada ? EnPapel(EstiloExpedicion.Ichu) : TintaA(0.6f), x - 150f, y - 74f, 300); te.alignment = TextAnchor.UpperCenter;
-                sb.AppendLine(s.nombre + ": " + estado);
+                bool actual = zonaActual.ToLowerInvariant().Contains(zonas[i].ToLowerInvariant());
+                porZona.TryGetValue(zonas[i], out int vistos);
+                bool visitada = !actual && porZona.ContainsKey(zonas[i]);
+                if (i < 2) Sendero(izq, new Vector2(x + 52f, yN), new Vector2(x + paso - 52f, yN), TintaA(actual || visitada ? 0.6f : 0.28f));
+                var anillo = Img(izq, S("Ico/SelloAnillo"), new Vector2(x, yN), new Vector2(actual ? 96f : 82f, actual ? 96f : 82f),
+                    actual ? OcreTinta : visitada ? MusgoTinta : TintaA(0.32f));
+                if (actual) Img(izq, EstiloExpedicion.Disco, new Vector2(x, yN), new Vector2(76f, 76f), new Color(OcreTinta.r, OcreTinta.g, OcreTinta.b, 0.16f));
+                Img(izq, S("Ico/" + zonas[i]), new Vector2(x, yN), new Vector2(42f, 42f), actual ? Sepia : visitada ? MusgoTinta : TintaA(0.4f), Image.Type.Simple, null, null, true);
+                T(izq, zonas[i], F.Semi, 22, TintaA(actual || visitada ? 1f : 0.55f), x - 110f, yN - 58f, 220f, TextAlignmentOptions.Top);
+                string estado;
+                if (actual && z != null && z.sectores != null)
+                {
+                    var activa = z.ParadaActiva;
+                    estado = activa != null ? "Parada " + z.NumeroParada(activa) + " de " + z.sectores.Length : "Zona completada";
+                }
+                else if (visitada) estado = vistos + (vistos == 1 ? " lugar anotado" : " lugares anotados");
+                else estado = actual ? "En curso" : "Por explorar";
+                T(izq, estado, F.Cursiva, 17, actual ? OcreTinta : TintaA(0.58f), x - 110f, yN - 86f, 220f, TextAlignmentOptions.Top);
+                if (visitada) Img(izq, S("Ico/Check"), new Vector2(x + 32f, yN + 30f), new Vector2(26f, 26f), MusgoTinta);
+                sb.AppendLine(zonas[i] + ": " + estado);
             }
 
-            // salud del Huaytapallana
+            // Puntaje de conservación
             var ind = IndiceSalud.Instancia;
             if (ind != null)
             {
-                float v = ind.Valor;
-                T(contenido, "SALUD DEL HUAYTAPALLANA", 16, true, TintaA(0.55f), 0, -300, 600);
-                string sv = PulsoHuaytapallana.NombreEstado(v) + "   " + (Mathf.Floor(v * 10f) / 10f).ToString("0.#") + " / 100";
-                T(contenido, sv, 26, true, EnPapel(PulsoHuaytapallana.ColorDe(v)), 0, -322, 600); sb.AppendLine("Salud: " + sv);
-                Img(contenido, null, new Vector2(0f, -370f), new Vector2(600f, 10f), TintaA(0.12f), false).rectTransform.pivot = new Vector2(0f, 0.5f);
-                var rr = Img(contenido, null, new Vector2(0f, -370f), new Vector2(600f * v / 100f, 10f), EnPapel(PulsoHuaytapallana.ColorDe(v)), false); rr.rectTransform.pivot = new Vector2(0f, 0.5f);
-                for (int m = 1; m <= 3; m++) Img(contenido, null, new Vector2(600f * m / 4f, -370f), new Vector2(2f, 14f), TintaA(0.4f), false);
-                T(contenido, "Sube al recoger y clasificar bien los residuos y al restaurar paradas; baja con los errores y la basura junto a la laguna.", 16, false, TintaA(0.6f), 0, -386, 880);
+                float v = ind.Valor, y = -600f;
+                Img(izq, S("Ico/SelloAnillo"), new Vector2(MargenPag + 42f, y - 30f), new Vector2(84f, 84f), MusgoTinta);
+                Img(izq, S("Ico/Hoja"), new Vector2(MargenPag + 42f, y - 30f), new Vector2(34f, 34f), MusgoTinta, Image.Type.Simple, null, null, true);
+                T(izq, "Puntaje de conservación", F.Semi, 22, Tinta, MargenPag + 104f, y, 360f);
+                string sv = (Mathf.Floor(v * 10f) / 10f).ToString("0.#") + " / 100";
+                var tv = T(izq, sv, F.Semi, 22, Tinta, MargenPag + 104f, y - 34f, AnchoUtil - 104f, TextAlignmentOptions.TopRight);
+                float anchoBarra = AnchoUtil - 104f - 120f;
+                var fondo = Img(izq, EstiloExpedicion.Relleno, new Vector2(MargenPag + 104f, y - 50f), new Vector2(anchoBarra, 12f), TintaA(0.12f), Image.Type.Sliced, null, new Vector2(0f, 0.5f));
+                Img(izq, EstiloExpedicion.Relleno, new Vector2(MargenPag + 104f, y - 50f), new Vector2(anchoBarra * Mathf.Clamp01(v / 100f), 12f),
+                    Color.Lerp(PulsoHuaytapallana.ColorDe(v), Tinta, 0.28f), Image.Type.Sliced, null, new Vector2(0f, 0.5f));
+                sb.AppendLine("Puntaje de conservación: " + sv);
+                T(izq, "Sube al clasificar bien los residuos, restaurar sectores, descubrir hallazgos y completar misiones; baja con los errores de clasificación y los residuos que quedan junto a la laguna.",
+                    F.Cursiva, 16, TintaA(0.62f), MargenPag, y - 86f, AnchoUtil);
+            }
+
+            // ---- página derecha: paradas de la zona, totales y especies registradas
+            T(der, "Progreso de la zona", F.Semi, 30, Tinta, MargenPag, -60f, AnchoUtil);
+            EstiloExpedicion.LineaTinta(der, new Vector2(MargenPag, -106f), 220f, new Color(Sepia.r, Sepia.g, Sepia.b, 0.8f));
+            if (z == null || z.sectores == null)
+            {
+                T(der, "Sin datos de expedición en esta escena.", F.Cursiva, 20, TintaA(0.6f), MargenPag, -136f, AnchoUtil);
+                return;
+            }
+            float yp = -134f;
+            var activaZ = z.ParadaActiva;
+            for (int i = 0; i < z.sectores.Length; i++)
+            {
+                var s = z.sectores[i];
+                bool hecha = s.completo, enCurso = s == activaZ;
+                Img(der, S(hecha ? "Ico/Check" : "Ico/Casilla"), new Vector2(MargenPag + 16f, yp - 16f), new Vector2(hecha ? 30f : 24f, hecha ? 30f : 24f), hecha ? MusgoTinta : TintaA(enCurso ? 0.75f : 0.4f));
+                T(der, "Parada " + (i + 1) + "  ·  " + s.nombre, enCurso ? F.Semi : F.Texto, 21, TintaA(hecha || enCurso ? 1f : 0.6f), MargenPag + 46f, yp, 360f);
+                string estado = hecha ? "restaurada" : enCurso ? "en curso" : "por abrir";
+                T(der, estado, F.Cursiva, 18, hecha ? MusgoTinta : enCurso ? OcreTinta : TintaA(0.5f), MargenPag + 46f, yp, AnchoUtil - 46f, TextAlignmentOptions.TopRight);
+                sb.AppendLine(s.nombre + ": " + estado);
+                yp -= 42f;
             }
 
             // totales
             int lugares = 0, lugaresTot = 0, bien = 0, bienTot = 0;
             foreach (var s in z.sectores) { lugares += s.HitosVistos; lugaresTot += s.HitosTotal; bien += s.ResiduosBien; bienTot += s.ResiduosTotal; }
-            Estadistica(0, lugares + " / " + lugaresTot, "lugares descubiertos", "Lugar");
-            Estadistica(1, bien + " / " + bienTot, "residuos bien clasificados", "Acopio");
-            Estadistica(2, GuiaEspecies.Registradas + " / " + Especies().Count, "especies registradas", "Observar");
+            var esp = Especies();
+            yp -= 22f;
+            EstiloExpedicion.LineaTinta(der, new Vector2(MargenPag, yp), AnchoUtil, TintaA(0.18f));
+            Estadistica(0, yp - 18f, lugares + " / " + lugaresTot, "lugares\ndescubiertos", "Lugar");
+            Estadistica(1, yp - 18f, bien + " / " + bienTot, "residuos bien\nclasificados", "Acopio");
+            Estadistica(2, yp - 18f, GuiaEspecies.Registradas + " / " + esp.Count, "especies\nregistradas", "Observar");
             sb.AppendLine("Lugares " + lugares + "/" + lugaresTot + " | Bien clasificados " + bien + "/" + bienTot + " | Especies " + GuiaEspecies.Registradas);
+            yp -= 150f;
+
+            // descubrimientos recientes: solo especies registradas con fotografía de campo
+            T(der, "Especies registradas", F.Semi, 24, Tinta, MargenPag, yp, AnchoUtil);
+            Img(der, S("Ilus/Ichu"), new Vector2(TamPagina.x - 120f, -TamPagina.y + 120f), new Vector2(190f, 190f), TintaA(0.28f), Image.Type.Simple, null, null, true);
+            var conFoto = new List<DatoEspecie>();
+            foreach (var e in esp) if (e.vista && EstiloExpedicion.FotoEspecie(e.id) != null) conFoto.Add(e);
+            if (conFoto.Count == 0)
+            {
+                T(der, GuiaEspecies.Registradas > 0 ? "Las especies anotadas aún no tienen fotografía de campo." : "Aún no has registrado especies. Acércate a observarlas.",
+                    F.Cursiva, 18, TintaA(0.55f), MargenPag, yp - 40f, AnchoUtil);
+            }
+            else
+            {
+                int n = Mathf.Min(3, conFoto.Count);
+                for (int i = 0; i < n; i++)
+                {
+                    var e = conFoto[i]; float x = MargenPag + 92f + i * 192f, y = yp - 150f;
+                    Foto(der, EstiloExpedicion.FotoEspecie(e.id), new Vector2(x, y), new Vector2(170f, 150f), (i - 1) * 2.5f, true);
+                    T(der, e.nombre, F.Semi, 17, Tinta, x - 90f, y - 86f, 180f, TextAlignmentOptions.Top);
+                }
+            }
         }
 
-        void Estadistica(int i, string cifra, string que, string icono)
+        /// «ZONA 1 · PUNA» → «Zona 1 · Puna» (solo presentación).
+        static string Capital(string s) => System.Globalization.CultureInfo.GetCultureInfo("es-PE").TextInfo.ToTitleCase((s ?? "").ToLowerInvariant());
+
+        void Estadistica(int i, float y, string cifra, string que, string icono)
         {
-            float x = i * 300f, y = -470f;
-            Img(contenido, EstiloExpedicion.Icono(icono), new Vector2(x + 18f, y - 22f), new Vector2(30f, 30f), EnPapel(EstiloExpedicion.Ocre), true);
-            T(contenido, cifra, 30, true, EstiloExpedicion.Tinta, x + 46f, y - 2f, 240);
-            T(contenido, que, 16, false, TintaA(0.6f), x + 46f, y - 40f, 240);
+            float ancho = AnchoUtil / 3f, x = MargenPag + i * ancho;
+            Img(der, EstiloExpedicion.Icono(icono), new Vector2(x + 18f, y - 20f), new Vector2(28f, 28f), OcreTinta, Image.Type.Simple, null, null, true);
+            T(der, cifra, F.Semi, 30, Tinta, x + 42f, y, ancho - 42f);
+            T(der, que, F.Cursiva, 16, TintaA(0.6f), x + 42f, y - 42f, ancho - 42f);
         }
 
-        void PaginaObjetivos(System.Text.StringBuilder sb)
+        /// Lugares anotados por zona en esta partida (Bitacora, solo lectura). Clave: nombre de zona.
+        static Dictionary<string, int> LugaresPorZona()
+        {
+            var d = new Dictionary<string, int>();
+            var f = typeof(Bitacora).GetField("porZona", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            if (f?.GetValue(null) is IDictionary dic)
+                foreach (DictionaryEntry kv in dic) d[kv.Key as string ?? ""] = kv.Value is ICollection c ? c.Count : 0;
+            return d;
+        }
+
+        // ================================================================== SÍNTESIS
+        void PaginaSintesis(System.Text.StringBuilder sb)
         {
             var z = SectoresZona.Instancia;
-            var rumbo = z != null ? z.GetComponent<RumboExpedicion>() : null;
-            T(contenido, "AHORA", 16, true, EnPapel(EstiloExpedicion.Ocre), 0, -4, 300);
-            string obj = rumbo != null && !string.IsNullOrEmpty(rumbo.Objetivo) ? rumbo.Objetivo : (z != null && z.ParadaActiva == null ? "Expedición completa: sigue el sendero hacia la salida" : "Explora la Puna");
-            string tipo = rumbo != null && !string.IsNullOrEmpty(rumbo.Tipo) ? rumbo.Tipo : "Parada";
-            Img(contenido, EstiloExpedicion.Icono(tipo), new Vector2(18f, -46f), new Vector2(32f, 32f), EnPapel(EstiloExpedicion.Ocre), true);
-            T(contenido, obj, 26, true, EstiloExpedicion.Tinta, 46, -30, 820); sb.AppendLine("Ahora: " + obj);
-            if (z == null || z.sectores == null) return;
+            Rotulo(izq, "Síntesis", new Vector2(MargenPag - 14f, -46f), 40f);
+            if (z == null || z.sectores == null) { T(izq, "Sin datos de expedición en esta escena.", F.Cursiva, 20, TintaA(0.6f), MargenPag, -136f, AnchoUtil); return; }
+            T(izq, "Aquí se anota lo que dicen los lugares de cada sector, con su fuente. Se registra una sola vez.", F.Cursiva, 18, TintaA(0.65f), MargenPag, -128f, AnchoUtil);
 
-            var s = z.ParadaActiva ?? z.sectores[z.sectores.Length - 1];
-            T(contenido, "PARADA " + z.NumeroParada(s) + "  ·  " + s.nombre.ToUpperInvariant(), 18, true, EstiloExpedicion.Tinta, 0, -96, 860);
-            bool condor = s.especie == EspecieSector.Condor;
-            Tarea(0, "Lugar", "Descubrir los lugares de la parada", s.HitosVistos, s.HitosTotal, sb);
-            Tarea(1, "Residuo", "Recoger los residuos de la parada", s.ResiduosRecogidos, s.ResiduosTotal, sb);
-            Tarea(2, "Acopio", "Clasificarlos bien en un acopio", s.ResiduosBien, s.ResiduosTotal, sb);
-            Tarea(3, "Observar", "Observar: " + SectoresZona.Nombre(s.especie).ToLowerInvariant() + (condor ? " (en el cielo, mantén E)" : ""), s.EspecieOk ? 1 : 0, 1, sb);
-
-            float y = -96f - 30f - 4 * 56f - 26f;
-            T(contenido, "LAS DEMÁS PARADAS", 16, true, TintaA(0.55f), 0, y, 600);
-            y -= 26f;
-            foreach (var o in z.sectores)
+            // índice de sectores con síntesis
+            var lista = new List<int>();
+            for (int i = 0; i < z.sectores.Length; i++) if (z.sectores[i] != null && z.sectores[i].TieneSintesis) lista.Add(i);
+            if (!lista.Contains(sectorSel))
             {
-                if (o == s) continue;
-                string est = o.completo ? "restaurada" : Tareas(o) + " de 4 tareas listas";
-                T(contenido, o.nombre, 18, true, TintaA(o.completo ? 1f : 0.7f), 0, y, 420);
-                T(contenido, est, 18, false, o.completo ? EnPapel(EstiloExpedicion.Ichu) : TintaA(0.6f), 430, y, 420);
-                sb.AppendLine(o.nombre + ": " + est);
-                y -= 28f;
+                sectorSel = lista[0];
+                foreach (var i in lista) if (z.sectores[i].HitosOk && !z.sectores[i].SintesisRegistrada) { sectorSel = i; break; }
+                if (!z.sectores[sectorSel].HitosOk) foreach (var i in lista) if (z.sectores[i].SintesisRegistrada) { sectorSel = i; break; }
             }
-            T(contenido, "Lo que hagas en otra parada se conserva; el rumbo te guía por orden: Pampa, Laguna y Mirador.", 16, false, TintaA(0.55f), 0, y - 8f, 880);
+            float y = -206f;
+            foreach (var i in lista)
+            {
+                var s = z.sectores[i]; bool sel = i == sectorSel, registrada = s.SintesisRegistrada;
+                var fila = EstiloLibro.Rect(izq, "Sector_" + s.nombre, new Vector2(0f, 1f), new Vector2(MargenPag - 16f, y), new Vector2(AnchoUtil + 32f, 112f), new Vector2(0f, 1f));
+                var fondo = fila.gameObject.AddComponent<Image>(); fondo.color = sel ? new Color(Sepia.r, Sepia.g, Sepia.b, 0.10f) : new Color(1f, 1f, 1f, 0.001f);
+                int indice = i; fila.gameObject.AddComponent<Button>().onClick.AddListener(() => { sectorSel = indice; IrA(seccion, true); });
+                if (sel) Img(fila, null, new Vector2(3f, -56f), new Vector2(5f, 96f), OcreTinta);
+                T(fila, s.nombre, F.Semi, 26, Tinta, 22f, -16f, 380f);
+                string estado = registrada ? "Síntesis registrada" : s.HitosOk ? "Lista para registrar" : "Sin reunir";
+                T(fila, estado, F.Cursiva, 18, registrada ? MusgoTinta : s.HitosOk ? OcreTinta : TintaA(0.5f), 22f, -54f, 380f);
+                T(fila, "Lugares " + s.HitosVistos + " / " + s.HitosTotal, F.Texto, 17, TintaA(0.55f), 22f, -80f, 380f);
+                if (registrada) Sello(fila, "REGISTRADA", new Color(MusgoTinta.r, MusgoTinta.g, MusgoTinta.b, 0.85f), 104f, -12f, new Vector2(AnchoUtil - 60f, -56f));
+                else if (s.HitosOk) Img(fila, S("Ico/Flecha"), new Vector2(AnchoUtil - 30f, -56f), new Vector2(30f, 30f), OcreTinta);
+                sb.AppendLine(s.nombre + ": " + estado);
+                y -= 124f;
+            }
+            Img(izq, S("Ilus/Juncos"), new Vector2(TamPagina.x * 0.5f, -TamPagina.y + 120f), new Vector2(420f, 200f), TintaA(0.4f), Image.Type.Simple, null, null, true);
+
+            // ---- página derecha: el sector elegido
+            var se = z.sectores[sectorSel];
+            T(der, se.nombre, F.Semi, 34, Tinta, MargenPag, -58f, AnchoUtil);
+            EstiloExpedicion.LineaTinta(der, new Vector2(MargenPag, -106f), 200f, new Color(Sepia.r, Sepia.g, Sepia.b, 0.8f));
+            float yd = -128f;
+            if (!se.HitosOk)
+            {
+                T(der, "Aún no reúnes todos los hallazgos de este sector.", F.Cursiva, 21, TintaA(0.6f), MargenPag, yd, AnchoUtil);
+                T(der, "Descubre sus " + se.HitosTotal + " lugares para poder escribir su síntesis.", F.Texto, 18, TintaA(0.5f), MargenPag, yd - 40f, AnchoUtil);
+                Img(der, S("Ilus/Rama"), new Vector2(TamPagina.x * 0.5f, -470f), new Vector2(220f, 360f), TintaA(0.3f), Image.Type.Simple, null, null, true);
+                return;
+            }
+            if (!se.SintesisValida(out string motivo))
+            {
+                T(der, "Síntesis no disponible: " + motivo + ". No se puede registrar.", F.Cursiva, 19, Color.Lerp(EstiloExpedicion.Arcilla, Tinta, 0.35f), MargenPag, yd, AnchoUtil);
+                sb.AppendLine("No disponible: " + motivo);
+                return;
+            }
+            yd = Bloque("Hallazgos", se.sintesis, se.LugaresDeHechos(), se.sintesisValidada, yd, sb);
+            if (se.HayTradicion)
+            {
+                if (se.TradicionValida(out string motivoT)) yd = Bloque("Tradición", se.registroCultural, se.LugaresDeTradicion(), se.registroCulturalValidado, yd, sb);
+                else { T(der, "Tradición no disponible: " + motivoT + ".", F.Cursiva, 17, Color.Lerp(EstiloExpedicion.Arcilla, Tinta, 0.35f), MargenPag, yd, AnchoUtil); yd -= 32f; }
+            }
+            if (se.SintesisRegistrada)
+                Sello(der, "REGISTRADA", new Color(MusgoTinta.r, MusgoTinta.g, MusgoTinta.b, 0.88f), 150f, -14f, new Vector2(TamPagina.x - 120f, -70f));
+            else BotonRegistrar(se, Mathf.Min(yd - 10f, -TamPagina.y + 120f), sb);
         }
 
-        void Tarea(int i, string icono, string texto, int hecho, int total, System.Text.StringBuilder sb)
+        float Bloque(string etiqueta, string texto, List<PuntoInfo> lugares, bool validado, float y, System.Text.StringBuilder sb)
         {
-            float y = -96f - 30f - i * 56f;
-            bool ok = total > 0 && hecho >= total;
-            Img(contenido, null, new Vector2(430f, y - 50f), new Vector2(880f, 1f), TintaA(0.1f), false);
-            Img(contenido, EstiloExpedicion.Icono(icono), new Vector2(18f, y - 24f), new Vector2(28f, 28f), ok ? EnPapel(EstiloExpedicion.Ichu) : EnPapel(EstiloExpedicion.Ocre), true);
-            T(contenido, texto, 20, !ok, TintaA(ok ? 0.5f : 1f), 46, y - 12f, 640);
-            string cifra = total > 1 ? hecho + " / " + total : (ok ? "" : "pendiente");
-            var tc = T(contenido, ok ? (cifra.Length > 0 ? cifra + "   ✓" : "✓  hecho") : cifra, 20, true, ok ? EnPapel(EstiloExpedicion.Ichu) : EstiloExpedicion.Tinta, 640, y - 12f, 220);
-            tc.alignment = TextAnchor.UpperRight;
-            sb.AppendLine((ok ? "[x] " : "[ ] ") + texto + " " + cifra);
+            T(der, etiqueta.ToUpperInvariant(), F.Grabado, 17, OcreTinta, MargenPag, y, 260f).characterSpacing = 3f;
+            if (!validado) T(der, "borrador · pendiente de validar", F.Cursiva, 16, TintaA(0.5f), MargenPag, y, AnchoUtil, TextAlignmentOptions.TopRight);
+            y -= 30f;
+            var tt = T(der, texto.Trim(), F.Texto, 19, Tinta, MargenPag, y, AnchoUtil);
+            y -= Alto(tt) + 10f;
+            sb.AppendLine(etiqueta.ToUpperInvariant() + ": " + texto.Trim().Replace("\n", " "));
+            foreach (var h in lugares)
+            {
+                Img(der, S("Ico/Libro"), new Vector2(MargenPag + 10f, y - 11f), new Vector2(18f, 18f), TintaA(0.5f), Image.Type.Simple, null, null, true);
+                string f = h.titulo + ": " + h.fuente;
+                var tf = T(der, f, F.Cursiva, 16, TintaA(0.58f), MargenPag + 28f, y, AnchoUtil - 28f);
+                y -= Alto(tf) + 4f;
+                sb.AppendLine("  Fuente · " + f);
+            }
+            return y - 18f;
         }
 
+        void BotonRegistrar(Sector s, float y, System.Text.StringBuilder sb)
+        {
+            var r = EstiloLibro.Rect(der, "Registrar_" + s.nombre, new Vector2(0f, 1f), new Vector2(MargenPag, y), new Vector2(AnchoUtil, 64f), new Vector2(0f, 1f));
+            var im = r.gameObject.AddComponent<Image>(); im.sprite = S("Libro/Pestana"); im.type = Image.Type.Sliced; im.pixelsPerUnitMultiplier = 1.4f;
+            var sector = s;
+            r.gameObject.AddComponent<Button>().onClick.AddListener(() => Registrar(sector));
+            Img(r, S("Ico/Libro"), new Vector2(44f, -32f), new Vector2(28f, 28f), new Color(0.93f, 0.86f, 0.72f), Image.Type.Simple, null, null, true);
+            T(r, "Registrar síntesis", F.Semi, 22, new Color(0.95f, 0.90f, 0.78f), 78f, -16f, 300f);
+            T(r, "Intro", F.Sans, 16, new Color(0.95f, 0.90f, 0.78f, 0.7f), 0f, -21f, AnchoUtil - 40f, TextAlignmentOptions.TopRight);
+            sb.AppendLine("[REGISTRAR] " + s.nombre);
+        }
+
+        void Registrar(Sector s)
+        {
+            var z = SectoresZona.Instancia;
+            if (z == null || !z.RegistrarSintesis(s)) return;
+            Guardianes.Audio.GestorAudio.Sfx("ui_click", 0.5f, 0f);
+            IrA(seccion, false);
+        }
+
+        /// Intro: registra el sector que se está viendo si se puede; si no, el primero disponible (como antes).
+        void RegistrarPrimera()
+        {
+            var z = SectoresZona.Instancia;
+            if (z == null || z.sectores == null) return;
+            if (sectorSel >= 0 && sectorSel < z.sectores.Length)
+            {
+                var s = z.sectores[sectorSel];
+                if (s != null && s.TieneSintesis && s.SintesisDisponible && s.SintesisValida(out _)) { Registrar(s); return; }
+            }
+            foreach (var s in z.sectores)
+                if (s != null && s.TieneSintesis && s.SintesisDisponible && s.SintesisValida(out _)) { Registrar(s); return; }
+        }
+
+        // ================================================================== DESCUBRIMIENTOS
         void PaginaDescubrimientos(System.Text.StringBuilder sb)
         {
             var z = SectoresZona.Instancia;
-            // lugares, agrupados por parada (la misma información que la bitácora: título, cifra, dato y fuente)
+            Rotulo(izq, "Descubrimientos", new Vector2(MargenPag - 14f, -46f), 40f);
             int vistos = 0, total = 0;
             if (z != null && z.sectores != null) foreach (var s in z.sectores) { vistos += s.HitosVistos; total += s.HitosTotal; }
-            T(contenido, "LUGARES   " + vistos + " / " + total, 16, true, EnPapel(EstiloExpedicion.Ocre), 0, -4, 420);
-            float y = -30f;
+            T(izq, "Lugares", F.Semi, 24, Tinta, MargenPag, -132f, 300f);
+            T(izq, vistos + " / " + total, F.Semi, 22, OcreTinta, MargenPag, -134f, AnchoUtil, TextAlignmentOptions.TopRight);
+            float y = -176f;
             if (z != null && z.sectores != null)
                 foreach (var s in z.sectores)
                 {
-                    T(contenido, s.nombre.ToUpperInvariant(), 16, true, TintaA(0.5f), 0, y, 420); y -= 22f;
+                    var ts = T(izq, s.nombre.ToUpperInvariant(), F.Grabado, 15, TintaA(0.55f), MargenPag, y, 400f); ts.characterSpacing = 3f;
+                    y -= 28f;
                     foreach (var h in s.hitos)
                     {
                         if (h == null) continue;
                         if (h.descubierto)
                         {
-                            T(contenido, h.titulo, 18, true, EstiloExpedicion.Tinta, 0, y, 300);
-                            var tc = T(contenido, h.cifra, 18, true, EnPapel(EstiloExpedicion.Ocre), 300, y, 130); tc.alignment = TextAnchor.UpperRight;
-                            var tx = T(contenido, h.texto, 16, false, TintaA(0.7f), 0, y - 22f, 430);
-                            tx.verticalOverflow = VerticalWrapMode.Truncate; tx.rectTransform.sizeDelta = new Vector2(430f, 40f);
-                            // la fuente en su propia línea: los datos del juego son verificados y deben citarla
+                            Img(izq, S("Ico/Punto"), new Vector2(MargenPag + 6f, y - 13f), new Vector2(9f, 9f), OcreTinta);
+                            T(izq, h.titulo, F.Semi, 19, Tinta, MargenPag + 22f, y, AnchoUtil - 160f);
+                            if (!string.IsNullOrEmpty(h.cifra)) T(izq, h.cifra, F.Semi, 18, OcreTinta, MargenPag, y, AnchoUtil, TextAlignmentOptions.TopRight);
+                            var tx = T(izq, h.texto, F.Texto, 16, TintaA(0.75f), MargenPag + 22f, y - 26f, AnchoUtil - 22f);
+                            tx.maxVisibleLines = 2; tx.overflowMode = TextOverflowModes.Ellipsis; tx.rectTransform.sizeDelta = new Vector2(AnchoUtil - 22f, 44f);
+                            float dy = Mathf.Min(Alto(tx), 44f) + 30f;
                             if (!string.IsNullOrEmpty(h.fuente))
                             {
-                                var tf = T(contenido, "Fuente: " + h.fuente, 16, false, TintaA(0.45f), 0, y - 62f, 430);
-                                tf.verticalOverflow = VerticalWrapMode.Truncate; tf.horizontalOverflow = HorizontalWrapMode.Overflow; tf.rectTransform.sizeDelta = new Vector2(430f, 20f);
-                                tf.fontStyle = FontStyle.Italic;
+                                var tf = T(izq, "Fuente: " + h.fuente, F.Cursiva, 15, TintaA(0.52f), MargenPag + 22f, y - dy, AnchoUtil - 22f);
+                                tf.maxVisibleLines = 1; tf.overflowMode = TextOverflowModes.Ellipsis;
+                                dy += 22f;
                             }
-                            y -= 86f; sb.AppendLine("Lugar: " + h.titulo + " (" + h.fuente + ")");
+                            y -= dy + 10f; sb.AppendLine("Lugar: " + h.titulo + " (" + h.fuente + ")");
                         }
-                        else { T(contenido, "Lugar por descubrir", 18, false, TintaA(0.35f), 0, y, 430); y -= 26f; }
+                        else
+                        {
+                            Img(izq, S("Ico/Casilla"), new Vector2(MargenPag + 7f, y - 12f), new Vector2(14f, 14f), TintaA(0.3f));
+                            T(izq, "Lugar por descubrir", F.Cursiva, 18, TintaA(0.5f), MargenPag + 22f, y, AnchoUtil - 22f);
+                            y -= 32f;
+                        }
                     }
-                    y -= 4f;
+                    y -= 8f;
                 }
 
-            // especies de la guía
+            Img(izq, S("Ilus/Brujula"), new Vector2(TamPagina.x - 150f, -TamPagina.y + 150f), new Vector2(200f, 200f), TintaA(0.22f), Image.Type.Simple, null, null, true);
+            // ---- página derecha: ficha de la especie elegida + tira de la guía
             var esp = Especies();
-            T(contenido, "ESPECIES   " + GuiaEspecies.Registradas + " / " + esp.Count, 16, true, EnPapel(EstiloExpedicion.Ocre), 470, -4, 420);
-            float ye = -30f;
-            foreach (var e in esp)
+            int reg = 0; foreach (var e in esp) if (e.vista) reg++;
+            if (string.IsNullOrEmpty(especieSel) || !esp.Exists(e => e.id == especieSel && e.vista))
             {
+                especieSel = "";
+                foreach (var e in esp) if (e.vista && EstiloExpedicion.FotoEspecie(e.id) != null) { especieSel = e.id; break; }
+                if (especieSel == "") foreach (var e in esp) if (e.vista) { especieSel = e.id; break; }
+            }
+            T(der, "Especies", F.Semi, 24, Tinta, MargenPag, -60f, 300f);
+            T(der, reg + " / " + esp.Count, F.Semi, 22, OcreTinta, MargenPag, -62f, AnchoUtil, TextAlignmentOptions.TopRight);
+            EstiloExpedicion.LineaTinta(der, new Vector2(MargenPag, -98f), AnchoUtil, TintaA(0.18f));
+
+            var sel = esp.Find(e => e.id == especieSel);
+            if (string.IsNullOrEmpty(especieSel))
+            {
+                T(der, "Aún no has registrado especies.", F.Semi, 26, TintaA(0.7f), MargenPag, -150f, AnchoUtil);
+                T(der, "Acércate a observar la fauna y la flora de la Puna para anotarlas aquí.", F.Cursiva, 19, TintaA(0.55f), MargenPag, -192f, AnchoUtil);
+                Img(der, S("Ilus/Ichu"), new Vector2(TamPagina.x * 0.5f, -430f), new Vector2(300f, 300f), TintaA(0.3f), Image.Type.Simple, null, null, true);
+            }
+            else FichaEspecie(sel, sb);
+
+            // tira de las siete especies (clic para ver su ficha; las no registradas no revelan su nombre)
+            float yT = -TamPagina.y + 124f, paso = AnchoUtil / esp.Count;
+            for (int i = 0; i < esp.Count; i++)
+            {
+                var e = esp[i]; float x = MargenPag + paso * (i + 0.5f);
+                var celda = EstiloLibro.Rect(der, "Especie_" + e.id, new Vector2(0f, 1f), new Vector2(x, yT), new Vector2(paso - 4f, 116f), new Vector2(0.5f, 0.5f));
+                var fondo = celda.gameObject.AddComponent<Image>(); fondo.color = e.id == especieSel ? new Color(Sepia.r, Sepia.g, Sepia.b, 0.12f) : new Color(1f, 1f, 1f, 0.001f);
+                var foto = e.vista ? EstiloExpedicion.FotoEspecie(e.id) : null;
+                if (foto != null) Foto(celda, foto, new Vector2(0f, 16f), new Vector2(66f, 58f), (i % 2 == 0 ? -2f : 2f), false, new Vector2(0.5f, 0.5f));
+                else Emblema(celda, e.vista ? IconoEspecie(e.id) : "Punto", new Vector2(0f, 14f), 60f, e.vista ? Sepia : TintaA(0.22f), new Vector2(0.5f, 0.5f));
+                var tn = T(celda, e.vista ? e.nombre : "Por registrar", e.vista ? F.Semi : F.Cursiva, 14, TintaA(e.vista ? 0.9f : 0.5f), 0f, -78f, paso - 2f, TextAlignmentOptions.Top);
+                tn.maxVisibleLines = 2; tn.lineSpacing = -14f;
                 if (e.vista)
                 {
-                    T(contenido, e.nombre, 18, true, EstiloExpedicion.Tinta, 470, ye, 420);
-                    T(contenido, e.cientifico, 16, false, TintaA(0.55f), 470, ye - 22f, 420).fontStyle = FontStyle.Italic;
-                    var tx = T(contenido, e.dato, 16, false, TintaA(0.7f), 470, ye - 42f, 420);
-                    tx.verticalOverflow = VerticalWrapMode.Truncate; tx.rectTransform.sizeDelta = new Vector2(420f, 60f);
-                    ye -= 108f; sb.AppendLine("Especie: " + e.nombre);
+                    string id = e.id;
+                    celda.gameObject.AddComponent<Button>().onClick.AddListener(() => { especieSel = id; IrA(seccion, true); });
                 }
-                else
-                {
-                    T(contenido, "Especie por registrar", 18, false, TintaA(0.35f), 470, ye, 420);
-                    T(contenido, "Acércate a observarla para anotarla aquí.", 16, false, TintaA(0.3f), 470, ye - 22f, 420);
-                    ye -= 54f;
-                }
+                if (e.vista) sb.AppendLine("Especie: " + e.nombre);
             }
         }
 
+        void FichaEspecie(DatoEspecie e, System.Text.StringBuilder sb)
+        {
+            var foto = EstiloExpedicion.FotoEspecie(e.id);
+            float yTop = -124f;
+            float xTexto;
+            if (foto != null)
+            {
+                Foto(der, foto, new Vector2(MargenPag + 150f, yTop - 120f), new Vector2(300f, 236f), -2.5f, true);
+                var clip = Img(der, S("Libro/Clip"), new Vector2(MargenPag + 40f, yTop + 8f), new Vector2(30f, 85f), Color.white);
+                clip.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 8f);
+                xTexto = MargenPag + 326f;
+            }
+            else
+            {
+                Emblema(der, IconoEspecie(e.id), new Vector2(MargenPag + 110f, yTop - 100f), 170f, Sepia);
+                T(der, "sin fotografía de campo", F.Cursiva, 15, TintaA(0.5f), MargenPag, yTop - 196f, 220f, TextAlignmentOptions.Top);
+                xTexto = MargenPag + 250f;
+            }
+            float anchoT = TamPagina.x - MargenPag - xTexto;
+            var tn = T(der, e.nombre, F.Negrita, 36, Tinta, xTexto, yTop - 12f, anchoT);
+            float y = yTop - 12f - Alto(tn) - 2f;
+            T(der, e.cientifico, F.Cursiva, 21, TintaA(0.7f), xTexto, y, anchoT);
+            y -= 38f;
+            EstiloExpedicion.LineaTinta(der, new Vector2(xTexto, y), 120f, new Color(Sepia.r, Sepia.g, Sepia.b, 0.8f));
+            Sello(der, "REGISTRADA", new Color(MusgoTinta.r, MusgoTinta.g, MusgoTinta.b, 0.85f), 116f, -12f, new Vector2(TamPagina.x - MargenPag - 50f, y - 70f));
+
+            float yD = yTop - 276f;
+            var td = T(der, e.dato, F.Texto, 19, TintaA(0.9f), MargenPag, yD, AnchoUtil);
+            td.maxVisibleLines = 7; td.overflowMode = TextOverflowModes.Ellipsis; td.rectTransform.sizeDelta = new Vector2(AnchoUtil, 190f);
+            float yF = yD - Mathf.Min(Alto(td), 190f) - 16f;
+            if (!string.IsNullOrEmpty(e.fuente))
+            {
+                Img(der, S("Ico/Libro"), new Vector2(MargenPag + 11f, yF - 11f), new Vector2(20f, 20f), TintaA(0.55f), Image.Type.Simple, null, null, true);
+                var tf = T(der, "Fuente: " + e.fuente, F.Cursiva, 16, TintaA(0.6f), MargenPag + 30f, yF, AnchoUtil - 30f);
+                tf.maxVisibleLines = 2; tf.overflowMode = TextOverflowModes.Ellipsis;
+            }
+            sb.AppendLine("Ficha: " + e.nombre + " (" + e.fuente + ")");
+        }
+
         // ------------------------------------------------------------------ datos
-        static int Tareas(Sector s) =>
-            (s.HitosOk ? 1 : 0) + (s.ResiduosRecogidos >= s.ResiduosTotal ? 1 : 0) + (s.ResiduosOk ? 1 : 0) + (s.EspecieOk ? 1 : 0);
+        struct DatoEspecie { public string id, nombre, cientifico, dato, fuente; public bool vista; }
 
-        struct DatoEspecie { public string nombre, cientifico, dato; public bool vista; }
-
-        /// Las especies de la Guía y si ya se registraron (sus listas son privadas: se leen sin modificarlas).
         static List<DatoEspecie> Especies()
         {
             var l = new List<DatoEspecie>();
@@ -320,7 +574,7 @@ namespace Guardianes.UI
             {
                 var t = o.GetType();
                 string Campo(string n) => t.GetField(n)?.GetValue(o) as string ?? "";
-                l.Add(new DatoEspecie { nombre = Campo("nombre"), cientifico = Campo("cientifico"), dato = Campo("dato"), vista = vistas != null && vistas.Contains(Campo("id")) });
+                l.Add(new DatoEspecie { id = Campo("id"), nombre = Campo("nombre"), cientifico = Campo("cientifico"), dato = Campo("dato"), fuente = Campo("fuente"), vista = vistas != null && vistas.Contains(Campo("id")) });
             }
             return l;
         }
@@ -333,75 +587,74 @@ namespace Guardianes.UI
             var c = ui.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 61;
             var sc = ui.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 0.5f;
 
-            // fondo: el paisaje queda detrás, oscurecido (no se tapa del todo)
-            var fondo = Rect(ui.transform, "Fondo", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000f, 4000f));
-            fondo.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.04f, 0.03f, 0.62f);
+            var fondo = EstiloLibro.Rect(ui.transform, "Fondo", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000f, 4000f));
+            fondo.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.04f, 0.03f, 0.66f);
             gFondo = fondo.gameObject.AddComponent<CanvasGroup>();
 
-            cuaderno = Rect(ui.transform, "Cuaderno", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1320f, 860f));
+            cuaderno = EstiloLibro.Rect(ui.transform, "Cuaderno", new Vector2(0.5f, 0.5f), Vector2.zero, TamLibro);
             gCuaderno = cuaderno.gameObject.AddComponent<CanvasGroup>();
 
-            // lomo / tapa: tierra, con el título y las pestañas
-            var lomo = Rect(cuaderno, "Lomo", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(330f, 860f));
-            lomo.pivot = new Vector2(0f, 0.5f);
-            EstiloExpedicion.Placa(lomo.gameObject.AddComponent<Image>(), new Color(EstiloExpedicion.Tierra.r, EstiloExpedicion.Tierra.g, EstiloExpedicion.Tierra.b, 0.97f));
-            Img(lomo, EstiloExpedicion.Icono("Parada"), new Vector2(60f, -60f), new Vector2(46f, 46f), EstiloExpedicion.Ocre, true, new Vector2(0f, 1f));
-            T(lomo, "CUADERNO DE\nEXPEDICIÓN", 26, true, EstiloExpedicion.Crema, 40, -96, 270).lineSpacing = 0.95f;
+            // pestañas laterales (detrás de la tapa: asoman por el canto derecho)
+            var raizPestanas = EstiloLibro.Rect(cuaderno, "Pestanas", new Vector2(1f, 1f), new Vector2(-60f, 0f), new Vector2(300f, TamLibro.y), new Vector2(0f, 1f));
+            for (int i = 0; i < Secciones.Length; i++) Pestana(raizPestanas, i);
+
+            // sombra proyectada y tapa de cuero cosida
+            var sombra = Img(cuaderno, EstiloExpedicion.Velo, new Vector2(0f, -18f), TamLibro + new Vector2(90f, 90f), new Color(0f, 0f, 0f, 0.55f), Image.Type.Simple, new Vector2(0.5f, 0.5f));
+            var tapa = Img(cuaderno, S("Libro/Tapa"), Vector2.zero, TamLibro, Color.white, Image.Type.Sliced, new Vector2(0.5f, 0.5f));
+            tapa.pixelsPerUnitMultiplier = 1.15f;
+            // correa con broche en el canto izquierdo
+            Img(cuaderno, S("Libro/Correa"), new Vector2(-TamLibro.x * 0.5f + 14f, 0f), new Vector2(104f, 150f), Color.white, Image.Type.Simple, new Vector2(0.5f, 0.5f));
+            // título grabado en el cuero, sobre las páginas
             var hud = FindFirstObjectByType<RecorridoHUD>();
-            T(lomo, hud != null ? (hud.zona + "\n" + hud.altitud).ToUpperInvariant() : "", 16, true, EstiloExpedicion.Ocre, 40, -166, 270);
-            for (int i = 0; i < Secciones.Length; i++) Pestana(lomo, i);
-            T(lomo, "J  cerrar\n←  →  secciones", 16, false, new Color(1f, 1f, 1f, 0.45f), 40, -780, 270).lineSpacing = 1.1f;
+            var tt = T(cuaderno, "CUADERNO DE EXPEDICIÓN", F.Grabado, 22, new Color(0.86f, 0.70f, 0.42f, 0.92f), 0f, -14f, TamLibro.x, TextAlignmentOptions.Top);
+            tt.characterSpacing = 6f;
 
-            // página: papel crema con el título de la sección y su contenido
-            var pagina = Rect(cuaderno, "Pagina", new Vector2(0f, 0.5f), new Vector2(322f, 0f), new Vector2(998f, 840f));
-            pagina.pivot = new Vector2(0f, 0.5f);
-            EstiloExpedicion.Placa(pagina.gameObject.AddComponent<Image>(), EstiloExpedicion.CremaPapel, false);
-            tTituloPagina = T(pagina, "", 30, true, EstiloExpedicion.Tinta, 60, -40, 860);
-            Img(pagina, null, new Vector2(60f, -88f), new Vector2(80f, 3f), EstiloExpedicion.Ocre, false, new Vector2(0f, 1f)).rectTransform.pivot = new Vector2(0f, 0.5f);
-            contenido = Rect(pagina, "Contenido", new Vector2(0f, 1f), PosContenido, new Vector2(880f, 700f));
-            contenido.pivot = new Vector2(0f, 1f);
+            // páginas: papel (en mosaico) + marco con el lomo, el canto y el envejecimiento (9-slice)
+            var pagIzq = Pagina("PaginaIzq", new Vector2(-TamPagina.x * 0.5f, -18f), "Libro/PaginaIzq");
+            var pagDer = Pagina("PaginaDer", new Vector2(TamPagina.x * 0.5f, -18f), "Libro/PaginaDer");
+            // lomo central
+            Img(cuaderno, EstiloExpedicion.Degradado, new Vector2(0f, -18f), new Vector2(10f, TamPagina.y), new Color(0.12f, 0.08f, 0.04f, 0.55f), Image.Type.Simple, new Vector2(0.5f, 0.5f));
+            // cinta marcadora que cuelga del lomo
+            var cinta = Img(cuaderno, EstiloExpedicion.Recurso("Marcador"), new Vector2(26f, -TamLibro.y * 0.5f + 40f), new Vector2(26f, 74f), Color.Lerp(EstiloExpedicion.Ocre, EstiloExpedicion.CueroMarron, 0.25f), Image.Type.Simple, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f));
+
+            contenido = EstiloLibro.Rect(cuaderno, "Contenido", new Vector2(0.5f, 0.5f), Vector2.zero, TamLibro);
             gContenido = contenido.gameObject.AddComponent<CanvasGroup>();
+            izq = EstiloLibro.Rect(contenido, "Izquierda", new Vector2(0.5f, 0.5f), pagIzq.anchoredPosition, TamPagina); izq.gameObject.AddComponent<RectMask2D>();
+            der = EstiloLibro.Rect(contenido, "Derecha", new Vector2(0.5f, 0.5f), pagDer.anchoredPosition, TamPagina); der.gameObject.AddComponent<RectMask2D>();
+            // el contenido se ancla arriba a la izquierda de cada página
+            foreach (var p in new[] { izq, der }) { p.pivot = new Vector2(0.5f, 0.5f); }
+
+            // ayudas de control bajo el libro
+            var ayuda = T(ui.transform, "<b>J</b>  cerrar      <b>←  →</b>  secciones      <b>Intro</b>  registrar síntesis      <b>Clic</b>  elegir", F.Sans, 18,
+                new Color(0.93f, 0.88f, 0.78f, 0.75f), 0f, 0f, 1200f, TextAlignmentOptions.Center);
+            ayuda.rectTransform.anchorMin = ayuda.rectTransform.anchorMax = ayuda.rectTransform.pivot = new Vector2(0.5f, 0f);
+            ayuda.rectTransform.anchoredPosition = new Vector2(0f, 26f);
+            ayuda.transform.SetParent(cuaderno.parent, true);
+            var ga = ayuda.gameObject.AddComponent<CanvasGroup>(); ga.blocksRaycasts = false;
         }
 
-        void Pestana(RectTransform lomo, int i)
+        RectTransform Pagina(string n, Vector2 pos, string marco)
         {
-            var r = Rect(lomo, "Pestana_" + i, new Vector2(0f, 1f), new Vector2(0f, -240f - i * 72f), new Vector2(330f, 60f));
-            r.pivot = new Vector2(0f, 1f);
-            var fondo = r.gameObject.AddComponent<Image>(); fondo.color = new Color(1f, 1f, 1f, 0.001f);   // recibe el clic
-            int indice = i;
-            r.gameObject.AddComponent<Button>().onClick.AddListener(() => IrA(indice));
-            var barra = Img(r, null, new Vector2(0f, -30f), new Vector2(4f, 40f), Color.clear, false, new Vector2(0f, 1f));
-            barra.rectTransform.pivot = new Vector2(0f, 0.5f);
-            var icono = Img(r, EstiloExpedicion.Icono(IconosSeccion[i]), new Vector2(56f, -30f), new Vector2(26f, 26f), Color.white, true, new Vector2(0f, 1f));
-            var t = T(r, Secciones[i], 20, true, Color.white, 84, -18, 240);
-            pestanas.Add((barra, t, icono));
+            var r = EstiloLibro.Rect(cuaderno, n, new Vector2(0.5f, 0.5f), pos, TamPagina);
+            var papel = r.gameObject.AddComponent<Image>(); EstiloExpedicion.Papel(papel);
+            papel.raycastTarget = true;   // el libro recibe los clics (no atraviesan al juego)
+            var m = Img(r, S(marco), Vector2.zero, TamPagina, Color.white, Image.Type.Sliced, new Vector2(0.5f, 0.5f));
+            m.pixelsPerUnitMultiplier = 1f;
+            return r;
         }
 
-        // ------------------------------------------------------------------ piezas
-        static RectTransform Rect(Transform padre, string n, Vector2 ancla, Vector2 pos, Vector2 tam)
+        void Pestana(RectTransform raiz, int i)
         {
-            var r = new GameObject(n, typeof(RectTransform)).GetComponent<RectTransform>(); r.SetParent(padre, false);
-            r.anchorMin = r.anchorMax = r.pivot = ancla; r.anchoredPosition = pos; r.sizeDelta = tam; return r;
-        }
-
-        /// Texto anclado arriba a la izquierda del padre (x, y en px desde esa esquina).
-        static Text T(Transform padre, string s, int tam, bool negrita, Color c, float x, float y, float ancho)
-        {
-            var go = new GameObject("Texto", typeof(RectTransform), typeof(Text)); var r = (RectTransform)go.transform; r.SetParent(padre, false);
-            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f); r.anchoredPosition = new Vector2(x, y); r.sizeDelta = new Vector2(ancho, tam * 1.4f);
-            var t = go.GetComponent<Text>(); t.font = GestorFuente.Fuente(negrita); t.fontSize = tam; t.color = c; t.text = s; t.supportRichText = true;
-            t.fontStyle = negrita && !GestorFuente.TieneNegrita ? FontStyle.Bold : FontStyle.Normal;
-            t.alignment = TextAnchor.UpperLeft; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow; t.raycastTarget = false;
-            return t;
-        }
-
-        /// Imagen centrada en (x, y) desde la esquina superior izquierda del padre (o el ancla dada).
-        static Image Img(Transform padre, Sprite sp, Vector2 pos, Vector2 tam, Color c, bool aspecto, Vector2? ancla = null)
-        {
-            var go = new GameObject("Imagen", typeof(RectTransform), typeof(Image)); var r = (RectTransform)go.transform; r.SetParent(padre, false);
-            r.anchorMin = r.anchorMax = ancla ?? new Vector2(0f, 1f); r.pivot = new Vector2(0.5f, 0.5f); r.anchoredPosition = pos; r.sizeDelta = tam;
-            var im = go.GetComponent<Image>(); im.sprite = sp; im.color = c; im.raycastTarget = false; im.preserveAspect = aspecto;
-            return im;
+            var r = EstiloLibro.Rect(raiz, "Pestana_" + i, new Vector2(0f, 1f), new Vector2(0f, -150f - i * 96f), new Vector2(258f, 76f), new Vector2(0f, 1f));
+            var cuero = r.gameObject.AddComponent<Image>(); cuero.sprite = S("Libro/Pestana"); cuero.type = Image.Type.Sliced; cuero.pixelsPerUnitMultiplier = 1.2f;
+            var papel = Img(r, S("Libro/PestanaPapel"), new Vector2(129f, -38f), new Vector2(258f, 76f), Color.white, Image.Type.Sliced);
+            papel.pixelsPerUnitMultiplier = 1.2f; papel.enabled = false;
+            var btn = r.gameObject.AddComponent<Button>(); btn.targetGraphic = cuero;
+            int indice = i; btn.onClick.AddListener(() => IrA(indice));
+            var icono = Img(r, S("Ico/" + IconosSeccion[i]), new Vector2(86f, -38f), new Vector2(26f, 26f), Color.white, Image.Type.Simple, null, null, true);
+            var t = T(r, Titulos[i], F.Semi, 18, Color.white, 106f, -25f, 150f);
+            t.enableWordWrapping = false; t.overflowMode = TextOverflowModes.Ellipsis;
+            pestanas.Add((r, cuero, papel, icono, t));
         }
     }
 }

@@ -1,3 +1,4 @@
+#if GUARDIANES_LOOKDEV_PRIVADO   // Requiere Guardianes.EditorTools.LookdevPuna01 (herramienta privada que no está en el repositorio). Sin esa clase el proyecto no compila.
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -144,3 +145,5 @@ namespace Guardianes.Privado
         }
     }
 }
+
+#endif

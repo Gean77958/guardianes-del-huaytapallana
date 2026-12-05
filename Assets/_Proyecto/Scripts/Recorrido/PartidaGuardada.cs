@@ -102,12 +102,12 @@ namespace Guardianes.Recorrido
             catch (Exception) { return null; }
         }
 
-        /// <summary>Texto corto para el botón del menú: "Zona 2 · Laderas · índice 52".</summary>
+        /// <summary>Texto corto para el botón del menú: "Zona 2 · Laderas · Puntaje de conservación 52".</summary>
         public static string Resumen()
         {
             var d = Leer();
             if (d == null) return "";
-            return NombreZona(d.escena) + "  ·  índice " + d.indice.ToString("0");
+            return NombreZona(d.escena) + "  ·  Puntaje de conservación " + d.indice.ToString("0");
         }
 
         public static string NombreZona(string escena)

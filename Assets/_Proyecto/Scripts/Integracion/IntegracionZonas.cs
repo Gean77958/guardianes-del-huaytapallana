@@ -35,7 +35,16 @@ namespace Guardianes.Integracion
         }
 
         // =================================================================== sectores
-        struct DefSector { public string nombre, alCompletar; public EspecieSector[] especies; }
+        struct DefSector
+        {
+            public string nombre, alCompletar; public EspecieSector[] especies;
+            /// Síntesis de hallazgos (modalidad A), una línea por hecho con su fuente. Vacía = el sector queda sin síntesis (modalidad B).
+            public string sintesis;
+            /// Títulos de los lugares que respaldan la síntesis: solo se entrega si el sector tiene exactamente esos lugares.
+            public string[] hitosEsperados;
+            /// Marcar solo con texto, alcance y fuente verificados y asociados a esos lugares.
+            public bool sintesisValidada;
+        }
 
         static DefSector[] Definicion(string zona)
         {
@@ -63,10 +72,36 @@ namespace Guardianes.Integracion
             {
                 new DefSector { nombre = "Pajonal", especies = new[] { EspecieSector.Vicuna, EspecieSector.Quenual, EspecieSector.Condor },
                     alCompletar = "El ichu sujeta el suelo y guarda la humedad de la puna." },
+                // Pajonal: sus lugares son El apu de los huancas y la Apacheta (tradición andina). No hay una fuente ecológica
+                // que los respalde ni una tradición cultural validada: sin síntesis (modalidad B).
+                // Bofedal: Laguna de origen glaciar, Bofedal y Queñual. Un hecho por lugar, cada uno con su fuente y su alcance.
                 new DefSector { nombre = "Bofedal", especies = new[] { EspecieSector.Quenual, EspecieSector.Vicuna, EspecieSector.Condor },
-                    alCompletar = "El bofedal es una esponja: guarda el agua de lluvia y del deshielo y la suelta poco a poco." },
+                    alCompletar = "El bofedal es una esponja: guarda el agua de lluvia y del deshielo y la suelta poco a poco.",
+                    hitosEsperados = new[] { "Laguna de origen glaciar", "Bofedal", "Queñual, sembrador de agua" },
+                    sintesisValidada = true,
+                    sintesis =
+                        // Laguna de origen glaciar · Autoridad Nacional del Agua, 16/01/2019 («Reanudan coordinaciones para delimitar faja marginal del río Shullcas»)
+                        "El río Shullcas nace de las descargas de las lagunas Chuspicocha y Lasuntay, ubicadas al pie del nevado Huaytapallana. " +
+                        "Sus aguas tienen usos poblacionales y agrícolas en la jurisdicción. (ANA, 16/01/2019)\n" +
+                        // Bofedal · Ross et al. (2023), Hydrological Processes 37(8), e14940, doi:10.1002/hyp.14940. Campo: cuenca Vilcanota-Urubamba (sur del Perú); no son mediciones del Huaytapallana
+                        "Los bofedales son humedales altoandinos que pueden almacenar agua y contribuir al flujo de los cursos de agua durante la estación seca. " +
+                        "Su comportamiento hidrológico depende de las características de cada cuenca, como el suelo, la vegetación y la topografía. " +
+                        "(Ross et al., 2023, Hydrological Processes 37(8); estudio en la cuenca Vilcanota-Urubamba)\n" +
+                        // Queñual · Sánchez Carrión y Palomino Cadenas (2025), South Sustainability 6(2), doi:10.21142/ss-0602-2025-e129. Información general de bosques de Polylepis
+                        "Los bosques andinos de Polylepis cumplen funciones importantes para la conservación: contribuyen al control de la erosión, " +
+                        "la regulación del agua, la biodiversidad y el almacenamiento de carbono. La fragmentación, la tala y la quema amenazan estos ecosistemas. " +
+                        "(Sánchez Carrión y Palomino Cadenas, 2025, South Sustainability 6(2); información general sobre bosques de Polylepis)" },
+                // Abra del apu: Más calor en el valle y Mirador del Huaytapallana. La síntesis recoge solo el dato glaciar del mirador;
+                // el dato de temperatura del otro lugar no se usa (su simplificación no se presenta como síntesis).
                 new DefSector { nombre = "Abra del apu", especies = new[] { EspecieSector.Condor, EspecieSector.Vicuna },
-                    alCompletar = "Desde aquí el agua de la puna empieza su camino hacia el Shullcas." },
+                    alCompletar = "Desde aquí el agua de la puna empieza su camino hacia el Shullcas.",
+                    hitosEsperados = new[] { "Más calor en el valle", "Mirador del Huaytapallana" },
+                    sintesisValidada = true,
+                    sintesis =
+                        // Mirador del Huaytapallana · Bulege-Gutiérrez y Custodio (2020), Tecnología y ciencias del agua 11(2), doi:10.24850/j-tyca-2020-02-06 (datos de Zubieta y Lagos, 1976–2006). Dato histórico
+                        "Entre 1976 y 2006, la superficie glaciar de la cordillera Huaytapallana disminuyó de 35,6 a 14,5 km², una reducción de alrededor del 59 % en ese periodo. " +
+                        "Es un dato histórico, no la superficie glaciar actual. " +
+                        "(Bulege-Gutiérrez y Custodio, 2020, Tecnología y ciencias del agua 11(2), con datos de Zubieta y Lagos)" },
             };
         }
 
@@ -87,7 +122,11 @@ namespace Guardianes.Integracion
             }
 
             var sectores = new Sector[n];
-            for (int i = 0; i < n; i++) sectores[i] = new Sector { nombre = defs[i].nombre, hitos = grupos[i], alCompletar = defs[i].alCompletar };
+            for (int i = 0; i < n; i++)
+            {
+                sectores[i] = new Sector { nombre = defs[i].nombre, hitos = grupos[i], alCompletar = defs[i].alCompletar };
+                EntregarSintesis(sectores[i], defs[i]);
+            }
             // especie: la primera de la lista que tenga ejemplares observables dentro del sector
             for (int i = 0; i < n; i++)
             {
@@ -100,6 +139,26 @@ namespace Guardianes.Integracion
             var sz = go.AddComponent<SectoresZona>();
             sz.sectores = sectores;
             sz.recompensa = 5f;
+        }
+
+        /// <summary>
+        /// Pasa la síntesis de la definición al sector (Sector.TieneSintesis lo deja en modalidad A). El reparto de hitos va por
+        /// orden de nombre, así que solo se entrega si el sector tiene exactamente los lugares que la respaldan; si no, el sector
+        /// queda sin síntesis (modalidad B) y se avisa en consola, para no atar un texto a lugares que no corresponden.
+        /// </summary>
+        static void EntregarSintesis(Sector s, DefSector d)
+        {
+            if (string.IsNullOrWhiteSpace(d.sintesis)) return;
+            var titulos = s.hitos.Where(h => h != null).Select(h => h.titulo).ToArray();
+            bool coincide = d.hitosEsperados != null && titulos.Length == d.hitosEsperados.Length && d.hitosEsperados.All(x => titulos.Contains(x));
+            if (!coincide)
+            {
+                Debug.LogWarning("[IntegracionZonas] El sector '" + s.nombre + "' no tiene los lugares esperados para su síntesis (" +
+                                 string.Join(" · ", titulos) + "): queda sin síntesis.");
+                return;
+            }
+            s.sintesis = d.sintesis;
+            s.sintesisValidada = d.sintesisValidada;   // registroCulturalValidado no se toca: no hay tradición cultural validada
         }
 
         static bool HayEjemplar(EspecieSector e, Sector[] sectores, int idx)

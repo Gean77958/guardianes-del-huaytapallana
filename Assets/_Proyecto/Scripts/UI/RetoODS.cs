@@ -234,7 +234,7 @@ namespace Guardianes.UI
             int n = preguntas.Count;
             string nivel = aciertosZona == n ? "¡Experto del apu!" : aciertosZona >= n - 1 ? "Muy bien, guardián" : "Sigue aprendiendo del apu";
             int neto = aciertosZona * 2 - (n - aciertosZona) * (Dificultad.Experto ? 2 : 1);
-            tPregunta.text = nivel + "\n<size=34>Acertaste " + aciertosZona + " de " + n + " (índice " + (neto >= 0 ? "+" : "") + neto + ")</size>";
+            tPregunta.text = nivel + "\n<size=34>Acertaste " + aciertosZona + " de " + n + " (Puntaje de conservación " + (neto >= 0 ? "+" : "") + neto + ")</size>";
             tExplicacion.text = "Los datos del reto están en tu bitácora (J), con su fuente.";
             tSiguiente.text = "CONTINUAR";
             Audio.GestorAudio.Sfx(aciertosZona >= n - 1 ? "hito_descubierto" : "aviso", 0.8f, 0f);

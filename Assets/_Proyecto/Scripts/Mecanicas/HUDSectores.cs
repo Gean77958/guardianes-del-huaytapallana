@@ -8,11 +8,15 @@ namespace Guardianes.Mecanicas
     /// Ficha de la parada activa (<see cref="SectoresZona.ParadaActiva"/>: fija hasta completarla, aunque el Guardián
     /// camine por otro sector). Columna izquierda del HUD, bajo la salud.
     ///
-    /// En lugar de una lista de texto, cuatro «sellos» de progreso —uno por requisito real de la parada— con su icono:
-    /// lugares (gema del hito), residuos recogidos (bolsa), bien clasificados (contenedor) y la especie (ojo). Cada sello
-    /// es un anillo que se llena con el avance: pendiente (solo la pista), en progreso (ocre) y completado (ichu, con
-    /// un pequeño «pop» al completarse). Debajo, la cifra y qué es. La cabecera dice qué parada es y su nombre.
-    /// La tarea prioritaria y la dirección están en el instrumento de rumbo (GestorHUD + RumboExpedicion).
+    /// En lugar de una lista de texto, cuatro «sellos» de progreso con su icono, según la modalidad del sector
+    /// (<see cref="Sector.TieneSintesis"/>, por sus datos):
+    ///  · Con síntesis: obligatorios los lugares (gema del hito) y la síntesis de hallazgos (pendiente, lista para registrar,
+    ///    hecha); opcionales, más tenues y sin «pop», los residuos bien clasificados (contenedor) y la fauna (ojo).
+    ///  · Sin síntesis: los cuatro requisitos de siempre, todos obligatorios: lugares, residuos recogidos, residuos bien
+    ///    clasificados y la especie.
+    /// Cada sello es un anillo que se llena con el avance: pendiente (solo la pista), en progreso (ocre) y completado (ichu).
+    /// Debajo, la cifra y qué es. La cabecera dice qué parada es y su nombre. La dirección está en el instrumento de rumbo
+    /// (GestorHUD + RumboExpedicion).
     /// Lo crea <see cref="SectoresZona"/>. Texto con la fuente por defecto: GestorFuente lo cambia a Inter.
     /// </summary>
     public class HUDSectores : MonoBehaviour
@@ -35,7 +39,9 @@ namespace Guardianes.Mecanicas
         // sellos de progreso
         class Sello { public RectTransform raiz; public Image relleno, disco, icono; public Text cifra, que; public float meta, completoEn = -10f; }
         readonly Sello[] sellos = new Sello[4];
-        static readonly string[] IconosSello = { "Lugar", "Residuo", "Acopio", "Observar" };
+        // modalidad con síntesis: Lugar · Parada (síntesis) · Acopio · Observar. Sin síntesis: Lugar · Residuo · Acopio · Observar
+        static string IconoSello(int i, bool conSintesis) => i == 0 ? "Lugar" : i == 1 ? (conSintesis ? "Parada" : "Residuo") : i == 2 ? "Acopio" : "Observar";
+        bool conSintesis = true;   // modalidad del sector que se muestra (fija los iconos, los textos y qué sellos son opcionales)
 
         // resalte breve de la tarea recién completada y fundido de la cabecera al cambiar de parada
         readonly bool[] hechas = new bool[4];
@@ -130,7 +136,7 @@ namespace Guardianes.Mecanicas
             s.relleno = Imagen(s.raiz, EstiloExpedicion.Anillo, 56f, EstiloExpedicion.Ocre);
             s.relleno.type = Image.Type.Filled; s.relleno.fillMethod = Image.FillMethod.Radial360;
             s.relleno.fillOrigin = (int)Image.Origin360.Top; s.relleno.fillClockwise = true; s.relleno.fillAmount = 0f;
-            s.icono = Imagen(s.raiz, EstiloExpedicion.Icono(IconosSello[i]), 24f, EstiloExpedicion.Crema);
+            s.icono = Imagen(s.raiz, EstiloExpedicion.Icono(IconoSello(i, true)), 24f, EstiloExpedicion.Crema);
             s.cifra = Texto(panel, 16, FontStyle.Bold, new Vector2(cx - PasoSello * 0.5f, -124f), new Vector2(PasoSello, 20f));
             s.cifra.alignment = TextAnchor.UpperCenter;
             s.que = Texto(panel, 16, FontStyle.Normal, new Vector2(cx - PasoSello * 0.5f, -142f), new Vector2(PasoSello, 18f));
@@ -197,23 +203,47 @@ namespace Guardianes.Mecanicas
             if (s == null) return;
 
             if (s != paradaVista) entradaCabecera = 0f;   // parada nueva: la cabecera entra con un fundido
-            tParada.text = "<color=" + (s.completo ? Ichu : Ocre) + ">PARADA " + z.NumeroParada(s) + " DE " + z.sectores.Length + (s.completo ? "  ·  RESTAURADA" : "") + "</color>";
+            bool modalidad = s.TieneSintesis;
+            if (modalidad != conSintesis || paradaVista == null)
+            {
+                // cambia la modalidad: iconos del segundo sello y estado de «hecho» vuelven a empezar sin «pop»
+                conSintesis = modalidad;
+                for (int i = 0; i < 4; i++) sellos[i].icono.sprite = EstiloExpedicion.Icono(IconoSello(i, conSintesis));
+                hechasIniciadas = false;
+            }
+            tParada.text = "<color=" + (s.completo ? Ichu : Ocre) + ">PARADA " + z.NumeroParada(s) + " DE " + z.sectores.Length +
+                           (s.completo ? (conSintesis ? "  ·  COMPLETADA" : "  ·  RESTAURADA") : "") + "</color>";
             tTitulo.text = s.nombre.ToUpperInvariant();
 
-            bool condor = s.especie == EspecieSector.Condor;
             Fijar(0, s.HitosTotal > 0 ? (float)s.HitosVistos / s.HitosTotal : 1f, s.HitosVistos + "/" + s.HitosTotal, "lugares");
-            Fijar(1, s.ResiduosTotal > 0 ? (float)s.ResiduosRecogidos / s.ResiduosTotal : 1f, s.ResiduosRecogidos + "/" + s.ResiduosTotal, "recogidos");
-            Fijar(2, s.ResiduosTotal > 0 ? (float)s.ResiduosBien / s.ResiduosTotal : 1f, s.ResiduosBien + "/" + s.ResiduosTotal, "clasificados");
-            Fijar(3, s.EspecieOk ? 1f : 0f, s.EspecieOk ? "visto" : (condor ? "en el cielo" : "por ver"), SectoresZona.Nombre(s.especie).Replace(" andino", "").ToLowerInvariant());
+            if (conSintesis)
+            {
+                // obligatorios: lugares y síntesis. Opcionales (más tenues): residuos bien clasificados y fauna.
+                Fijar(1, s.SintesisRegistrada ? 1f : (s.HitosOk ? 0.5f : 0f), s.SintesisRegistrada ? "hecha" : (s.HitosOk ? "lista" : "pendiente"), "síntesis");
+                Fijar(2, s.ResiduosTotal > 0 ? (float)s.ResiduosBien / s.ResiduosTotal : 0f, s.ResiduosBien > 0 ? s.ResiduosBien + "/" + s.ResiduosTotal : "opcional", "residuos");
+                Fijar(3, s.EspecieOk ? 1f : 0f, s.EspecieOk ? "visto" : "opcional", SectoresZona.Nombre(s.especie).Replace(" andino", "").ToLowerInvariant());
+            }
+            else
+            {
+                // sin síntesis: los cuatro requisitos de siempre, todos obligatorios
+                bool condor = s.especie == EspecieSector.Condor;
+                Fijar(1, s.ResiduosTotal > 0 ? (float)s.ResiduosRecogidos / s.ResiduosTotal : 1f, s.ResiduosRecogidos + "/" + s.ResiduosTotal, "recogidos");
+                Fijar(2, s.ResiduosTotal > 0 ? (float)s.ResiduosBien / s.ResiduosTotal : 1f, s.ResiduosBien + "/" + s.ResiduosTotal, "clasificados");
+                Fijar(3, s.EspecieOk ? 1f : 0f, s.EspecieOk ? "visto" : (condor ? "en el cielo" : "por ver"), SectoresZona.Nombre(s.especie).Replace(" andino", "").ToLowerInvariant());
+            }
             Resaltar(s);
             paradaVista = s;
 
             string puntos = "";
             for (int i = 0; i < z.sectores.Length; i++) puntos += i < z.Completos ? "●" : "○";
-            tPie.text = "Sectores restaurados: " + z.Completos + "/" + z.sectores.Length + "  <color=" + Ichu + ">" + puntos + "</color>";
-            TextoActual = tParada.text + "\n" + tTitulo.text + "\n" +
-                          "Lugares " + sellos[0].cifra.text + " | Recogidos " + sellos[1].cifra.text + " | Clasificados " + sellos[2].cifra.text +
-                          " | Observar " + sellos[3].que.text + " " + sellos[3].cifra.text + "\n" + tPie.text;
+            tPie.text = (conSintesis ? "Sectores completados: " : "Sectores restaurados: ") + z.Completos + "/" + z.sectores.Length + "  <color=" + Ichu + ">" + puntos + "</color>";
+            TextoActual = conSintesis
+                ? tParada.text + "\n" + tTitulo.text + "\n" +
+                  "Lugares " + sellos[0].cifra.text + " | Síntesis " + sellos[1].cifra.text + " | Residuos (opcional) " + sellos[2].cifra.text +
+                  " | Fauna (opcional) " + sellos[3].que.text + " " + sellos[3].cifra.text + "\n" + tPie.text
+                : tParada.text + "\n" + tTitulo.text + "\n" +
+                  "Lugares " + sellos[0].cifra.text + " | Recogidos " + sellos[1].cifra.text + " | Clasificados " + sellos[2].cifra.text +
+                  " | Observar " + sellos[3].que.text + " " + sellos[3].cifra.text + "\n" + tPie.text;
         }
 
         void Fijar(int i, float p, string cifra, string que)
@@ -231,7 +261,7 @@ namespace Guardianes.Mecanicas
             for (int i = 0; i < 4; i++)
             {
                 bool ok = sellos[i].meta >= 1f;
-                if (!nueva && ok && !hechas[i]) { lineaResaltada = i; finResalte = Time.unscaledTime + SegundosResalte; sellos[i].completoEn = Time.unscaledTime; Confirmar(i, s); }
+                if (!nueva && ok && !hechas[i] && (!conSintesis || i < 2)) { lineaResaltada = i; finResalte = Time.unscaledTime + SegundosResalte; sellos[i].completoEn = Time.unscaledTime; Confirmar(i, s); }
                 hechas[i] = ok;
             }
             if (nueva) { hechasIniciadas = true; foreach (var x in sellos) x.relleno.fillAmount = x.meta; }   // sin animar el estado inicial
@@ -241,10 +271,10 @@ namespace Guardianes.Mecanicas
         /// que nadie más usa), bajo, para no tapar el sonido de la acción que la completó.
         void Confirmar(int i, Sector s)
         {
-            string[] textos = { "Lugares de la parada descubiertos", "Residuos de la parada recogidos", "Residuos bien clasificados",
-                                SectoresZona.Nombre(s.especie) + " observado" };
+            string[] textos = { "Lugares de la parada descubiertos", conSintesis ? "Síntesis de hallazgos registrada" : "Residuos de la parada recogidos",
+                                "Residuos bien clasificados", SectoresZona.Nombre(s.especie) + " observado" };
             tHecho.text = "✓  " + textos[i];
-            var ic = rHecho.Find("Icono_Hecho"); if (ic != null) ic.GetComponent<Image>().sprite = EstiloExpedicion.Icono(IconosSello[i]);
+            var ic = rHecho.Find("Icono_Hecho"); if (ic != null) ic.GetComponent<Image>().sprite = EstiloExpedicion.Icono(IconoSello(i, conSintesis));
             inicioHecho = Time.unscaledTime;
             Guardianes.Audio.GestorAudio.Sfx("indice_sube", 0.45f, 0f);
         }
@@ -272,6 +302,14 @@ namespace Guardianes.Mecanicas
                 var ci = EstiloExpedicion.Crema; ci.a = empezado ? 1f : 0.5f; s.icono.color = ci;
                 s.cifra.color = hecho ? EstiloExpedicion.Ichu : (empezado ? EstiloExpedicion.Crema : new Color(1f, 1f, 1f, 0.55f));
                 s.que.color = new Color(1f, 1f, 1f, 0.55f);
+                if (conSintesis && System.Array.IndexOf(sellos, s) >= 2)   // con síntesis, residuos y fauna son opcionales: más discretos
+                {
+                    var c1 = s.relleno.color; c1.a *= 0.55f; s.relleno.color = c1;
+                    var c2 = s.icono.color; c2.a *= 0.6f; s.icono.color = c2;
+                    var c3 = s.cifra.color; c3.a *= 0.7f; s.cifra.color = c3;
+                    var c4 = s.que.color; c4.a *= 0.8f; s.que.color = c4;
+                    var c5 = s.disco.color; c5.a *= 0.6f; s.disco.color = c5;
+                }
                 float t = (Time.unscaledTime - s.completoEn) / 0.4f;   // pop: 1 → 1,18 → 1 en 0,4 s
                 s.raiz.localScale = Vector3.one * (t >= 0f && t < 1f ? 1f + 0.18f * Mathf.Sin(t * Mathf.PI) : 1f);
             }

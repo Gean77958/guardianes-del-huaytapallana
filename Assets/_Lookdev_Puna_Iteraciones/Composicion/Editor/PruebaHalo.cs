@@ -1,3 +1,4 @@
+#if GUARDIANES_LOOKDEV_PRIVADO   // Requiere Guardianes.EditorTools.LookdevPuna01 (herramienta privada que no está en el repositorio). Sin esa clase el proyecto no compila.
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -7,10 +8,10 @@ using UnityEngine.SceneManagement;
 
 namespace Guardianes.Privado
 {
-    /// <summary>Iteración 05: prueba de solo lectura del halo oscuro de la laguna. Cambia cosas en memoria, renderiza y lo deshace; no guarda.</summary>
+    /// <summary>IteraciÃ³n 05: prueba de solo lectura del halo oscuro de la laguna. Cambia cosas en memoria, renderiza y lo deshace; no guarda.</summary>
     public static class PruebaHalo
     {
-        [MenuItem("Guardianes/Arte/Microprototipo Ichu (privado)/14. Composición: prueba del halo oscuro (no guarda)", priority = 43)]
+        [MenuItem("Guardianes/Arte/Microprototipo Ichu (privado)/14. ComposiciÃ³n: prueba del halo oscuro (no guarda)", priority = 43)]
         static void Probar()
         {
             string log = Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs/Lookdev_Puna_01_Composicion/prueba_halo"));
@@ -48,3 +49,5 @@ namespace Guardianes.Privado
         }
     }
 }
+
+#endif

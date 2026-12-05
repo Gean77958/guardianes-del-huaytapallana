@@ -1,3 +1,4 @@
+#if GUARDIANES_LOOKDEV_PRIVADO   // Requiere Guardianes.EditorTools.LookdevPuna01 (herramienta privada que no está en el repositorio). Sin esa clase el proyecto no compila.
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -13,7 +14,7 @@ namespace Guardianes.Privado
 {
     /// <summary>
     /// Microprototipo de "ichu" con Marram Grass (Quixel Megascans, Fab Standard License, Ammophila arenaria).
-    /// Todo vive en Assets/_Lookdev_Puna_Iteraciones (excluido solo en este equipo vía .git/info/exclude).
+    /// Todo vive en Assets/_Lookdev_Puna_Iteraciones (excluido solo en este equipo vÃ­a .git/info/exclude).
     /// Trabaja sobre una COPIA de Jhovani_Sandbox_PunaLookdev_01; no toca la escena original, zonas,
     /// materiales compartidos, scripts de gameplay ni packages.
     /// </summary>
@@ -32,11 +33,11 @@ namespace Guardianes.Privado
         static string Log => Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs/Lookdev_Puna_01_Ichu"));
 
         // ------------------------------------------------------------------ 1. recurso
-        [MenuItem(MENU + "1. Preparar recurso (importación, material URP, LOD)", priority = 0)]
+        [MenuItem(MENU + "1. Preparar recurso (importaciÃ³n, material URP, LOD)", priority = 0)]
         static void Preparar()
         {
             if (!ExcluidoDeGit()) return;
-            var sb = new StringBuilder("Preparación del recurso\n");
+            var sb = new StringBuilder("PreparaciÃ³n del recurso\n");
             // texturas
             Tex("T_Marram_Mid_BaseColor_Opacidad.png", ti => { ti.sRGBTexture = true; ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.5f; });
             Tex("T_Marram_Mid_Mask_URP.png", ti => { ti.sRGBTexture = false; ti.alphaSource = TextureImporterAlphaSource.FromInput; });
@@ -54,7 +55,7 @@ namespace Guardianes.Privado
                 mi.addCollider = false; mi.isReadable = false; mi.globalScale = 1f; mi.useFileScale = true;
                 mi.SaveAndReimport();
             }
-            // comprobación de escala y pivote contra Blender
+            // comprobaciÃ³n de escala y pivote contra Blender
             foreach (var v in VARS)
             {
                 var go = AssetDatabase.LoadAssetAtPath<GameObject>($"{DIR}/Modelos/Marram_Var{v}_LOD0.fbx");
@@ -62,7 +63,7 @@ namespace Guardianes.Privado
                 sb.AppendLine($"Var{v} LOD0: alto {b.size.y:F3} m (Blender {ALTO[v]:F3}), ancho {b.size.x:F2} x {b.size.z:F2}, base y={b.min.y:F3}, centro xz=({b.center.x:F2},{b.center.z:F2})");
                 if (Mathf.Abs(b.size.y - ALTO[v]) > 0.05f * ALTO[v])
                 {
-                    Debug.LogError($"[Ichu] Escala u orientación inesperada en Var{v}: alto {b.size.y:F3} m, esperado {ALTO[v]:F3}. Me detengo.");
+                    Debug.LogError($"[Ichu] Escala u orientaciÃ³n inesperada en Var{v}: alto {b.size.y:F3} m, esperado {ALTO[v]:F3}. Me detengo.");
                     Escribir("preparacion.txt", sb.ToString()); return;
                 }
             }
@@ -86,9 +87,9 @@ namespace Guardianes.Privado
             mat.SetOverrideTag("RenderType", "TransparentCutout"); mat.renderQueue = (int)RenderQueue.AlphaTest;
             mat.enableInstancing = true; mat.doubleSidedGI = true;
             EditorUtility.SetDirty(mat);
-            sb.AppendLine("Material: URP Lit, opaco con Alpha Clipping 0,5, doble cara, GPU instancing activado. Base = color + opacidad; Metallic/Smoothness = máscara (A = Gloss); Oclusión = máscara (G = AO); Normal.");
+            sb.AppendLine("Material: URP Lit, opaco con Alpha Clipping 0,5, doble cara, GPU instancing activado. Base = color + opacidad; Metallic/Smoothness = mÃ¡scara (A = Gloss); OclusiÃ³n = mÃ¡scara (G = AO); Normal.");
 
-            // prefabs por variación con LODGroup (LOD0-LOD2, sin billboard)
+            // prefabs por variaciÃ³n con LODGroup (LOD0-LOD2, sin billboard)
             foreach (var v in VARS)
             {
                 var root = new GameObject($"Marram_Var{v}");
@@ -127,7 +128,7 @@ namespace Guardianes.Privado
         {
             string ex = Path.GetFullPath(Path.Combine(Application.dataPath, "../.git/info/exclude"));
             if (File.Exists(ex) && File.ReadAllText(ex).Contains("Assets/_Lookdev_Puna_Iteraciones")) return true;
-            Debug.LogError("[Ichu] Assets/_Lookdev_Puna_Iteraciones no está excluido en .git/info/exclude. Me detengo para no exponer el recurso comercial.");
+            Debug.LogError("[Ichu] Assets/_Lookdev_Puna_Iteraciones no estÃ¡ excluido en .git/info/exclude. Me detengo para no exponer el recurso comercial.");
             return false;
         }
 
@@ -148,7 +149,7 @@ namespace Guardianes.Privado
 
             var terrenos = lookdev.GetComponentsInChildren<Terrain>(true);
             var t = terrenos.OrderBy(x => x.terrainData.size.x).First();     // terreno cercano (240 m)
-            var sb = new StringBuilder("Construcción del microprototipo\n");
+            var sb = new StringBuilder("ConstrucciÃ³n del microprototipo\n");
 
             // el pajonal provisional de detalles de terreno se apaga SOLO en esta copia (propiedad de la escena)
             foreach (var tt in terrenos) { tt.drawTreesAndFoliage = false; EditorUtility.SetDirty(tt); }
@@ -159,7 +160,7 @@ namespace Guardianes.Privado
             var gr = lookdev.transform.Find("Rocas");
             if (gr) foreach (var r in gr.GetComponentsInChildren<Renderer>()) rocas.Add(r.bounds);
 
-            // elegir un sector seco y llano de 10 x 10 m dentro del núcleo
+            // elegir un sector seco y llano de 10 x 10 m dentro del nÃºcleo
             Vector3 c = Vector3.zero; float mejor = float.MaxValue;
             for (float cx = -26; cx <= 26; cx += 2) for (float cz = -26; cz <= 26; cz += 2)
             {
@@ -176,7 +177,7 @@ namespace Guardianes.Privado
                 float score = (hmax - hmin) + 0.03f * Vector2.Distance(new Vector2(cx, cz), new Vector2(4f, 8f));
                 if (score < mejor) { mejor = score; c = new Vector3(cx, 0, cz); }
             }
-            if (mejor == float.MaxValue) { Debug.LogError("[Ichu] No encontré un sector seco y llano sin rocas"); return; }
+            if (mejor == float.MaxValue) { Debug.LogError("[Ichu] No encontrÃ© un sector seco y llano sin rocas"); return; }
             c.y = Suelo(t, c);
             sb.AppendLine($"Sector elegido: centro ({c.x:F1}, {c.z:F1}), humedad < 0,12, sin rocas a menos de 7 m del centro.");
 
@@ -186,7 +187,7 @@ namespace Guardianes.Privado
             if (pre.Values.Any(p => p == null)) { Debug.LogError("[Ichu] Faltan prefabs: ejecuta el paso 1"); return; }
 
             var rnd = new System.Random(20261201);
-            // A baja, B media, C alta. densidad en matas/m2 y distancia mínima entre matas
+            // A baja, B media, C alta. densidad en matas/m2 y distancia mÃ­nima entre matas
             var areas = new[] { ("A_Baja", -3.4f, 0.35f, 1.15f), ("B_Media", 0f, 0.9f, 0.72f), ("C_Alta", 3.4f, 1.8f, 0.48f) };
             var conteo = new Dictionary<string, (int matas, int inst, long t0, long t1, long t2)>();
             var objetivos = new Dictionary<string, Vector3>();
@@ -197,7 +198,7 @@ namespace Guardianes.Privado
                 while (pts.Count < objetivo && intentos++ < 6000)
                 {
                     float x = ax + (float)(rnd.NextDouble() * 3.6 - 1.8), z = (float)(rnd.NextDouble() * 10 - 5);
-                    // borde irregular entre áreas y con el exterior: nada de rectángulos nítidos
+                    // borde irregular entre Ã¡reas y con el exterior: nada de rectÃ¡ngulos nÃ­tidos
                     float borde = 0.35f * (Mathf.PerlinNoise(x * 0.9f + 11f, z * 0.9f) - 0.5f) * 2f;
                     if (Mathf.Abs(x - ax) > 1.65f + borde || Mathf.Abs(z) > 4.9f + borde) continue;
                     // manchas: las matas se agrupan donde el suelo les favorece
@@ -237,10 +238,10 @@ namespace Guardianes.Privado
                     }
                 }
                 conteo[nombre] = (pts.Count, inst, t0, t1, t2);
-                // mata más cercana al borde sur del área: objetivo de la vista cercana
+                // mata mÃ¡s cercana al borde sur del Ã¡rea: objetivo de la vista cercana
                 var frente = pts.Where(q => Mathf.Abs(q.x - ax) < 1.0f).OrderBy(q => q.y).FirstOrDefault();
                 objetivos[nombre] = new Vector3(c.x + frente.x, 0, c.z + frente.y);
-                sb.AppendLine($"{nombre}: {pts.Count} matas ({pts.Count / 33f:F2}/m2), {inst} instancias de variación; triángulos si todo estuviera en LOD0 {t0}, LOD1 {t1}, LOD2 {t2}");
+                sb.AppendLine($"{nombre}: {pts.Count} matas ({pts.Count / 33f:F2}/m2), {inst} instancias de variaciÃ³n; triÃ¡ngulos si todo estuviera en LOD0 {t0}, LOD1 {t1}, LOD2 {t2}");
             }
 
             // muestra: mata individual frente a mata agrupada, al sur del sector
@@ -249,7 +250,7 @@ namespace Guardianes.Privado
             var comp = new (string v, Vector3 d, float alto, float giro)[] { ("A", Vector3.zero, 0.85f, 10f), ("D", new Vector3(0.10f, 0, 0.06f), 0.70f, 130f), ("E", new Vector3(-0.09f, 0, 0.05f), 0.75f, 250f), ("B", new Vector3(0.03f, 0, -0.10f), 0.55f, 70f), ("G", new Vector3(-0.06f, 0, -0.08f), 0.60f, 300f) };
             foreach (var e in comp) Colocar(pre[e.v], muestra, t, c + new Vector3(1.0f, 0, -7.2f) + e.d, e.alto / ALTO[e.v], e.giro);
 
-            // vistas de evaluación
+            // vistas de evaluaciÃ³n
             var gc = new GameObject("Camaras_Ichu").transform; gc.SetParent(raiz.transform, false);
             Vista(gc, t, "00_Individual_vs_Agrupada", c + new Vector3(0, 0, -10.6f), 1.1f, c + new Vector3(0, 0, -7.2f), 0.45f, 42f);
             foreach (var (nombre, ax, _, _) in areas)
@@ -262,7 +263,7 @@ namespace Guardianes.Privado
             }
             Vista(gc, t, "99_Sector_Panoramica", c + new Vector3(10f, 0, 22f), 12f, c, 0f, 42f);
 
-            // cámara de medición en Play (se activa sola al entrar en Play en esta copia)
+            // cÃ¡mara de mediciÃ³n en Play (se activa sola al entrar en Play en esta copia)
             var med = new GameObject("Medicion_Play"); med.transform.SetParent(raiz.transform, false);
             var mc = med.AddComponent<Camera>(); mc.depth = 10; mc.nearClipPlane = 0.05f; mc.farClipPlane = 12000f; mc.tag = "Untagged";
             mc.GetUniversalAdditionalCameraData().renderPostProcessing = true; mc.enabled = false;
@@ -289,7 +290,7 @@ namespace Guardianes.Privado
         }
 
         // ------------------------------------------------------------------ 3. capturas
-        [MenuItem(MENU + "3. Capturas y geometría", priority = 2)]
+        [MenuItem(MENU + "3. Capturas y geometrÃ­a", priority = 2)]
         static void Capturas()
         {
             var esc = SceneManager.GetActiveScene();
@@ -300,16 +301,16 @@ namespace Guardianes.Privado
             foreach (Transform c in raiz.transform.Find("Camaras_Ichu"))
                 Render(c.GetComponent<Camera>(), Path.Combine(Log, c.name.Replace("Vista_", "") + ".png"));
 
-            var sb = new StringBuilder("Geometría y materiales del microprototipo\n");
+            var sb = new StringBuilder("GeometrÃ­a y materiales del microprototipo\n");
             var mats = new HashSet<Material>(); int lg = 0;
             foreach (var g in raiz.GetComponentsInChildren<LODGroup>()) { lg++; foreach (var l in g.GetLODs()) foreach (var r in l.renderers) foreach (var m in r.sharedMaterials) mats.Add(m); }
-            sb.AppendLine($"LODGroups (instancias de variación): {lg}");
+            sb.AppendLine($"LODGroups (instancias de variaciÃ³n): {lg}");
             sb.AppendLine($"Materiales distintos: {mats.Count} -> {string.Join(", ", mats.Select(m => m.name + " [" + m.shader.name + ", instancing " + m.enableInstancing + "]"))}");
             foreach (var v in VARS)
             {
                 var p = AssetDatabase.LoadAssetAtPath<GameObject>($"{DIR}/Prefabs/Marram_Var{v}.prefab");
                 var lods = p.GetComponent<LODGroup>().GetLODs();
-                sb.AppendLine($"Var{v}: LOD0 {TrisLOD(lods[0])} / LOD1 {TrisLOD(lods[1])} / LOD2 {TrisLOD(lods[2])} triángulos");
+                sb.AppendLine($"Var{v}: LOD0 {TrisLOD(lods[0])} / LOD1 {TrisLOD(lods[1])} / LOD2 {TrisLOD(lods[2])} triÃ¡ngulos");
             }
             Escribir("geometria.txt", sb.ToString());
             Debug.Log("[Ichu] CAPTURAS_OK " + Log);
@@ -350,3 +351,5 @@ namespace Guardianes.Privado
         }
     }
 }
+
+#endif

@@ -8,6 +8,7 @@ namespace Guardianes.Jugador
     ///  Stick izq. mover · Stick der. mirar · L3 o LT correr · A/Cruz saltar y avanzar diálogo
     ///  Y/Triángulo recoger-depositar · X/Cuadrado hablar con el guía · Cruceta ←/→ cambiar residuo
     ///  Cruceta ↑ minimapa · Cruceta ↓ KPIs · LB/RB alejar-acercar · Start pausa · Select/View bitácora
+    ///  RT (mantener) HUD completo, igual que F1 en teclado (Entrada.Ayuda)
     /// </summary>
     public static class Mando
     {

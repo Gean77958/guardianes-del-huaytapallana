@@ -51,7 +51,7 @@ namespace Guardianes.Jugador
             anterior = Boton("Anterior", "<Keyboard>/1", "<Keyboard>/numpad1", "<Gamepad>/dpad/left");
             siguiente = Boton("Siguiente", "<Keyboard>/2", "<Keyboard>/numpad2", "<Gamepad>/dpad/right");
             objetivos = Boton("Objetivos", "<Keyboard>/o");
-            ayuda = Boton("Ayuda", "<Keyboard>/f1");
+            ayuda = Boton("Ayuda", "<Keyboard>/f1", "<Gamepad>/rightTrigger");   // HUD completo mientras se mantiene: F1 (teclado) o RT (mando)
             opcion1 = Boton("Opcion1", "<Keyboard>/1", "<Keyboard>/numpad1", "<Gamepad>/buttonWest");
             opcion2 = Boton("Opcion2", "<Keyboard>/2", "<Keyboard>/numpad2", "<Gamepad>/buttonSouth");
             opcion3 = Boton("Opcion3", "<Keyboard>/3", "<Keyboard>/numpad3", "<Gamepad>/buttonEast");

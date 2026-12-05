@@ -22,11 +22,23 @@ namespace Guardianes.Mecanicas
         public EspecieSector especie;
         [TextArea(2, 3)] public string alCompletar;
 
+        [Header("Síntesis de hallazgos (la registra el jugador desde el cuaderno)")]
+        [Tooltip("Hechos del sector, uno por línea, tomados solo de los textos de sus lugares. El cuaderno muestra debajo la fuente de cada lugar. Si falta el texto de la síntesis, o el texto o la fuente de un lugar, no se puede registrar.")]
+        [TextArea(3, 8)] public string sintesis;
+        [Tooltip("Lugares de este sector que son tradición cultural (subconjunto de Hitos). Se muestran aparte, sin mezclarse con los hechos ambientales.")]
+        public PuntoInfo[] hitosTradicion;
+        [Tooltip("Tradición cultural del sector (opcional). Va en su propio bloque y no es requisito para completar el sector.")]
+        [TextArea(2, 5)] public string registroCultural;
+        [Tooltip("Marcar solo cuando el texto y su fuente estén validados. En falso, el cuaderno los muestra como borrador.")]
+        public bool sintesisValidada, registroCulturalValidado;
+
         [NonSerialized] public readonly List<Residuo> residuos = new List<Residuo>();
         [NonSerialized] public readonly HashSet<Residuo> bienClasificados = new HashSet<Residuo>();
         [NonSerialized] public readonly List<Transform> ejemplares = new List<Transform>();
         [NonSerialized] public bool especieVista, completo;
         [NonSerialized] public string especieDetalle = "";   // qué ejemplar se observó y a qué distancia (diagnóstico)
+        [NonSerialized] public bool sintesisRegistrada, sintesisAvisada, sintesisAdvertida;
+        [NonSerialized] public float avisarSintesisEn = -1f;
 
         public int HitosTotal => hitos != null ? hitos.Length : 0;
         public int HitosVistos { get { int n = 0; if (hitos != null) foreach (var h in hitos) if (h != null && h.descubierto) n++; return n; } }
@@ -37,14 +49,85 @@ namespace Guardianes.Mecanicas
         public bool HitosOk => HitosVistos >= HitosTotal;
         public bool ResiduosOk => ResiduosBien >= ResiduosTotal;
         public bool EspecieOk => especie == EspecieSector.Ninguna || especieVista;
-        public bool Listo => HitosOk && ResiduosOk && EspecieOk;
+        /// <summary>
+        /// El sector tiene síntesis configurada: alguno de sus datos de síntesis está rellenado (texto, lugares de tradición,
+        /// registro cultural o marca de validado). Se decide solo con los datos del sector, no con la escena. Un sector con
+        /// la síntesis a medias (p. ej. lugares de tradición pero sin texto) cuenta como configurado, y su síntesis no
+        /// válida lo deja sin completar: nunca pasa a la modalidad sin síntesis por estar incompleta.
+        /// </summary>
+        public bool TieneSintesis => !string.IsNullOrWhiteSpace(sintesis) || !string.IsNullOrWhiteSpace(registroCultural) ||
+                                     (hitosTradicion != null && hitosTradicion.Length > 0) || sintesisValidada || registroCulturalValidado;
+        /// <summary>
+        /// Modalidad A (con síntesis): todos sus lugares descubiertos y la síntesis registrada; los residuos y la fauna son
+        /// opcionales. Modalidad B (sin síntesis): el criterio de siempre: lugares, residuos bien clasificados y especie.
+        /// </summary>
+        public bool Listo => TieneSintesis ? HitosOk && sintesisRegistrada : HitosOk && ResiduosOk && EspecieOk;
+        /// <summary>Registrada desde el cuaderno. Un sector ya completo (p. ej. restaurado de una partida guardada) cuenta como registrado. Solo con síntesis.</summary>
+        public bool SintesisRegistrada => TieneSintesis && (sintesisRegistrada || completo);
+        /// <summary>Con síntesis configurada: todos los lugares descubiertos y la síntesis aún sin registrar.</summary>
+        public bool SintesisDisponible => TieneSintesis && HitosOk && !SintesisRegistrada;
+        public bool HayTradicion => !string.IsNullOrWhiteSpace(registroCultural);
+
+        public bool EsTradicion(PuntoInfo h)
+        {
+            if (h == null || hitosTradicion == null) return false;
+            foreach (var x in hitosTradicion) if (x == h) return true;
+            return false;
+        }
+
+        /// <summary>Los lugares que respaldan los hechos de la síntesis: los del sector que no son tradición cultural.</summary>
+        public List<PuntoInfo> LugaresDeHechos()
+        {
+            var l = new List<PuntoInfo>();
+            if (hitos != null) foreach (var h in hitos) if (h != null && !EsTradicion(h)) l.Add(h);
+            return l;
+        }
+
+        /// <summary>Los lugares de tradición cultural del sector.</summary>
+        public List<PuntoInfo> LugaresDeTradicion()
+        {
+            var l = new List<PuntoInfo>();
+            if (hitos != null) foreach (var h in hitos) if (h != null && EsTradicion(h)) l.Add(h);
+            return l;
+        }
+
+        /// <summary>La síntesis se puede registrar: tiene texto y cada lugar que la respalda tiene texto y fuente.</summary>
+        public bool SintesisValida(out string motivo)
+        {
+            motivo = "";
+            if (string.IsNullOrWhiteSpace(sintesis)) { motivo = "no tiene texto"; return false; }
+            var lugares = LugaresDeHechos();
+            if (lugares.Count == 0) { motivo = "ningún lugar la respalda"; return false; }
+            foreach (var h in lugares)
+            {
+                if (string.IsNullOrWhiteSpace(h.texto)) { motivo = "el lugar «" + h.titulo + "» no tiene texto"; return false; }
+                if (string.IsNullOrWhiteSpace(h.fuente)) { motivo = "el lugar «" + h.titulo + "» no tiene fuente"; return false; }
+            }
+            return true;
+        }
+
+        /// <summary>El bloque de tradición se puede mostrar: tiene texto y cada lugar de tradición tiene fuente.</summary>
+        public bool TradicionValida(out string motivo)
+        {
+            motivo = "";
+            if (!HayTradicion) { motivo = "no hay registro cultural"; return false; }
+            var lugares = LugaresDeTradicion();
+            if (lugares.Count == 0) { motivo = "ningún lugar de tradición lo respalda"; return false; }
+            foreach (var h in lugares)
+                if (string.IsNullOrWhiteSpace(h.fuente)) { motivo = "el lugar «" + h.titulo + "» no tiene fuente"; return false; }
+            return true;
+        }
     }
 
     /// <summary>
-    /// Misiones por sector (prototipo de Carlos_ArtTest). Un sector se completa al descubrir sus hitos, recoger y
-    /// clasificar bien todos sus residuos y observar su especie. Al completarlo: +recompensa al índice de salud (una sola
-    /// vez), aviso y sonido. Si un residuo del sector va al contenedor equivocado (−2, regla de siempre), vuelve a quedar
-    /// en el suelo junto a ese contenedor para separarlo bien: la misión nunca queda imposible.
+    /// Misiones por sector. Hay dos modalidades, según los datos de cada sector (<see cref="Sector.TieneSintesis"/>):
+    ///  · A, con síntesis: se completa al descubrir todos sus lugares y registrar su síntesis de hallazgos en el cuaderno (una
+    ///    sola vez, con la información y la fuente de sus lugares). Clasificar residuos y observar fauna son opcionales.
+    ///  · B, sin síntesis (los sectores que arma IntegracionZonas): el criterio de siempre. Se completa al descubrir sus lugares,
+    ///    clasificar bien todos sus residuos y observar su especie.
+    /// Al completarlo, en ambas: +recompensa al índice de salud (una sola vez), aviso y sonido. Los residuos siguen sumando o
+    /// restando al índice como siempre. Si un residuo va al contenedor equivocado (−2, regla de siempre), vuelve al suelo junto
+    /// a ese contenedor para separarlo bien: la misión nunca queda imposible.
     /// Reutiliza PuntoInfo.descubierto, Residuo, RecolectorResiduos.OnClasificado, IndiceSalud.Sumar,
     /// RecorridoHUD.MostrarAviso y los componentes de fauna. El panel lo dibuja <see cref="HUDSectores"/>.
     /// </summary>
@@ -53,8 +136,12 @@ namespace Guardianes.Mecanicas
         public static SectoresZona Instancia { get; private set; }
 
         public Sector[] sectores;
-        [Tooltip("Puntos de índice de salud al restaurar un sector.")]
+        [Tooltip("Puntos que suma al Puntaje de conservación al restaurar un sector.")]
         public float recompensa = 5f;
+
+        [Header("Síntesis de hallazgos")]
+        [Tooltip("Segundos que se espera, tras descubrir el último lugar, para avisar de que la síntesis está lista: da tiempo a leer su tarjeta.")]
+        public float esperaAvisoSintesis = 10f;
 
         [Header("Cóndor: observación intencional")]
         [Tooltip("Distancia máxima (3D) desde el Guardián para poder observarlo.")]
@@ -88,6 +175,27 @@ namespace Guardianes.Mecanicas
         /// <summary>Número de la parada (1, 2, 3…) según el orden del array; 0 si no está.</summary>
         public int NumeroParada(Sector s) { if (sectores != null) for (int i = 0; i < sectores.Length; i++) if (sectores[i] == s) return i + 1; return 0; }
         public event Action<Sector> OnSectorCompleto;
+        /// <summary>Todos los lugares de un sector descubiertos: la síntesis ya se puede registrar (una vez por sector).</summary>
+        public event Action<Sector> OnSintesisDisponible;
+        /// <summary>El jugador registró la síntesis de un sector (una vez por sector).</summary>
+        public event Action<Sector> OnSintesisRegistrada;
+
+        /// <summary>
+        /// Registra la síntesis de un sector (la llama el cuaderno). Solo una vez por sector y solo con todos sus lugares
+        /// descubiertos. Si falta información o fuente no se registra: lo dice en la consola y devuelve falso.
+        /// </summary>
+        public bool RegistrarSintesis(Sector s)
+        {
+            if (s == null || s.completo || s.sintesisRegistrada || !s.TieneSintesis || !s.HitosOk) return false;
+            if (!s.SintesisValida(out string motivo))
+            {
+                Debug.LogWarning("[SectoresZona] No se registra la síntesis del sector '" + s.nombre + "': " + motivo + ".");
+                return false;
+            }
+            s.sintesisRegistrada = true;
+            OnSintesisRegistrada?.Invoke(s);
+            return true;
+        }
 
         Transform jugador;
         RecolectorResiduos recolector;
@@ -118,6 +226,7 @@ namespace Guardianes.Mecanicas
             }
             Ejemplares();
             if (GetComponent<HUDSectores>() == null) gameObject.AddComponent<HUDSectores>();
+            RumboExpedicion.Asegurar(this);   // las zonas arman sus sectores al cargar: el rumbo no debe depender del orden de arranque
         }
 
         /// <summary>Sector del hito más cercano a esa posición (en planta).</summary>
@@ -216,7 +325,8 @@ namespace Guardianes.Mecanicas
             r.gameObject.SetActive(true);
             if (RecorridoHUD.Instancia != null)
                 RecorridoHUD.Instancia.MostrarAviso("Residuo mal separado: quedó junto al contenedor. Recógelo y llévalo al de " +
-                                                    Categorias.Nombre(tipo.categoria).ToUpperInvariant() + " para restaurar el sector " + s.nombre + ".", 5f);
+                                                    Categorias.Nombre(tipo.categoria).ToUpperInvariant() +
+                                                    (s.TieneSintesis ? "." : " para restaurar el sector " + s.nombre + "."), 5f);
         }
 
         void Update()
@@ -250,8 +360,10 @@ namespace Guardianes.Mecanicas
                 {
                     presentados.Add(actual);
                     proximoAvisoSector = Time.time + 6f;
-                    RecorridoHUD.Instancia.MostrarAviso("Sector " + actual.nombre + ": descubre " + actual.HitosTotal + " lugares, recoge y clasifica " +
-                                                        actual.ResiduosTotal + " residuos y observa " + Nombre(actual.especie).ToLowerInvariant() + ".", 5f);
+                    RecorridoHUD.Instancia.MostrarAviso(actual.TieneSintesis
+                        ? "Sector " + actual.nombre + ": explora y observa el paisaje."
+                        : "Sector " + actual.nombre + ": descubre " + actual.HitosTotal + " lugares, recoge y clasifica " +
+                          actual.ResiduosTotal + " residuos y observa " + Nombre(actual.especie).ToLowerInvariant() + ".", 5f);
                 }
             }
 
@@ -259,7 +371,9 @@ namespace Guardianes.Mecanicas
 
             foreach (var s in sectores)
             {
-                if (s.completo) continue;
+                // sin síntesis (B) un sector completo ya no mira la fauna, como siempre; con síntesis (A) la fauna es
+                // opcional: se registra aunque el sector ya esté completo y nunca bloquea nada
+                if (s.completo && !s.TieneSintesis) continue;
                 // el cóndor no se registra por cercanía: hay que verlo y observarlo a propósito (ObservarCondor)
                 if (!s.especieVista && s.especie != EspecieSector.Ninguna && s.especie != EspecieSector.Condor)
                 {
@@ -272,12 +386,53 @@ namespace Guardianes.Mecanicas
                         if (d.sqrMagnitude > r * r) continue;
                         s.especieVista = true;
                         s.especieDetalle = t.name + " a " + d.magnitude.ToString("0") + " m";
-                        if (RecorridoHUD.Instancia != null && !s.Listo)
+                        if (RecorridoHUD.Instancia != null && (s.TieneSintesis || !s.Listo))
                             RecorridoHUD.Instancia.MostrarAviso("Sector " + s.nombre + ": observaste " + Nombre(s.especie).ToLowerInvariant() + ".", 3f);
                         break;
                     }
                 }
+                if (s.completo) continue;
+                if (s.TieneSintesis) ActualizarSintesis(s);
                 if (s.Listo) Completar(s);
+            }
+        }
+
+        // ------------------------------------------------------------------ síntesis de hallazgos
+        /// Con todos los lugares descubiertos, avisa una sola vez (discreto, cuando ya se leyó la tarjeta del último) de que la
+        /// síntesis se puede registrar en el cuaderno. Si no se puede registrar (falta información o fuente) no avisa: lo dice
+        /// una vez en la consola.
+        void ActualizarSintesis(Sector s)
+        {
+            if (!s.HitosOk || s.sintesisRegistrada) return;
+            if (!s.sintesisAvisada)
+            {
+                s.sintesisAvisada = true;
+                if (!s.SintesisValida(out string motivo))
+                {
+                    if (!s.sintesisAdvertida)
+                    {
+                        s.sintesisAdvertida = true;
+                        Debug.LogWarning("[SectoresZona] La síntesis del sector '" + s.nombre + "' no está disponible: " + motivo + ". No se podrá registrar.");
+                    }
+                    return;
+                }
+                if (FindFirstObjectByType<Guardianes.UI.CuadernoExpedicion>() == null)
+                {
+                    // hay síntesis configurada pero esta escena no tiene cuaderno donde registrarla: se dice en la consola, sin mandar al jugador a un cuaderno que no existe
+                    s.sintesisAdvertida = true;
+                    Debug.LogWarning("[SectoresZona] El sector '" + s.nombre + "' tiene síntesis configurada pero esta escena no tiene CuadernoExpedicion: no se podrá registrar ni completar.");
+                    return;
+                }
+                s.avisarSintesisEn = Time.time + esperaAvisoSintesis;
+                OnSintesisDisponible?.Invoke(s);
+                return;
+            }
+            if (s.avisarSintesisEn > 0f && Time.time >= s.avisarSintesisEn)
+            {
+                s.avisarSintesisEn = -1f;
+                if (RecorridoHUD.Instancia != null)
+                    RecorridoHUD.Instancia.MostrarAviso("Ya reuniste los hallazgos de " + s.nombre + ". Abre tu cuaderno" +
+                                                        (Mando.Conectado ? "" : " (J)") + " para registrar la síntesis.", 6f, RecorridoHUD.PrioImportante);
             }
         }
 
@@ -286,7 +441,7 @@ namespace Guardianes.Mecanicas
         {
             IndicacionObservar = ""; CondorEnVista = false;
             Sector objetivo = null;
-            foreach (var s in sectores) if (!s.completo && !s.especieVista && s.especie == EspecieSector.Condor) { objetivo = s; break; }
+            foreach (var s in sectores) if ((s.TieneSintesis || !s.completo) && !s.especieVista && s.especie == EspecieSector.Condor) { objetivo = s; break; }
             var cam = Camera.main;
             if (objetivo == null || cam == null) { ProgresoObservar = 0f; return; }
             var t = CondorVisible(objetivo, cam, p, out float dist);
@@ -300,7 +455,7 @@ namespace Guardianes.Mecanicas
             ProgresoObservar = 0f; IndicacionObservar = "";
             objetivo.especieVista = true;
             objetivo.especieDetalle = t.name + " observado en pantalla a " + dist.ToString("0") + " m";
-            if (RecorridoHUD.Instancia != null && !objetivo.Listo)
+            if (RecorridoHUD.Instancia != null && (objetivo.TieneSintesis || !objetivo.Listo))
                 RecorridoHUD.Instancia.MostrarAviso("Sector " + objetivo.nombre + ": observaste el cóndor andino planeando sobre la puna.", 3f);
         }
 
@@ -354,10 +509,10 @@ namespace Guardianes.Mecanicas
             Completos++;
             Guardianes.UI.Rangos.Sumar(25);
             if (IndiceSalud.Instancia != null) IndiceSalud.Instancia.Sumar(recompensa, "Sector " + s.nombre + " restaurado");
-            string texto = "¡Sector " + s.nombre + " restaurado! +" + recompensa.ToString("0") + " al índice." +
+            string texto = "¡Sector " + s.nombre + " restaurado! +" + recompensa.ToString("0") + " al Puntaje de conservación." +
                            (string.IsNullOrEmpty(s.alCompletar) ? "" : " " + s.alCompletar);
             if (Completos == sectores.Length) texto += "  Restauraste los " + sectores.Length + " sectores de la zona.";
-            if (RecorridoHUD.Instancia != null) RecorridoHUD.Instancia.MostrarAviso(texto, 6f);
+            if (RecorridoHUD.Instancia != null) RecorridoHUD.Instancia.MostrarAviso(texto, 6f, RecorridoHUD.PrioImportante);
             Guardianes.Audio.GestorAudio.Sfx("hito_descubierto", 0.9f, 0f);
             OnSectorCompleto?.Invoke(s);
         }

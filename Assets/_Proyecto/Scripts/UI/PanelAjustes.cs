@@ -1,68 +1,83 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Guardianes.Audio;
+using F = Guardianes.UI.EstiloLibro.F;
+using M = Guardianes.UI.EstiloMenus;
 
 namespace Guardianes.UI
 {
     /// <summary>
-    /// Ventana de Ajustes armada por código (sirve en el menú y en la pausa): volumen general, música,
-    /// ambiente y efectos, pantalla completa y calidad gráfica. Todo se guarda en PlayerPrefs.
+    /// Ventana de Ajustes armada por código (sirve en el menú y en la pausa), presentada como un cuaderno de expedición:
+    /// SONIDO (general, música, ambiente, efectos) · PANTALLA (pantalla completa, calidad gráfica) · JUEGO (dificultad).
+    /// Mismos valores y persistencia que antes: GestorAudio.Vol*, Screen.fullScreen, QualitySettings + PlayerPrefs "calidad",
+    /// Dificultad.Experto; al cerrar se llama a PlayerPrefs.Save().
     /// Uso: PanelAjustes.Abrir();
     /// </summary>
     public static class PanelAjustes
     {
         static GameObject abierto;
-        static readonly Color Oro = new Color(0.95f, 0.75f, 0.2f);
-        static readonly Color Fondo = new Color(0.04f, 0.05f, 0.08f, 0.97f);
 
         public static bool EstaAbierto => abierto != null;
 
         public static void Abrir(Action alCerrar = null)
         {
             if (abierto != null) return;
-            var cv = new GameObject("UI_Ajustes", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            var c = cv.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 80;
-            var sc = cv.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 0.5f;
-            abierto = cv;
+            M.AsegurarEventSystem();
+            var cv = M.Lienzo("UI_Ajustes", 80);
+            abierto = cv.gameObject;
+            var raiz = cv.transform;
 
-            var velo = Caja(cv.transform, "Velo", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000, 4000), new Color(0, 0, 0, 0.55f));
-            var p = Caja(cv.transform, "Panel", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 800), Fondo);
-            Caja(p, "Franja", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(760, 10), Oro);
-            Texto(p, "AJUSTES", 54, true, Oro, new Vector2(0, -40), new Vector2(700, 70), TextAnchor.MiddleCenter);
+            var velo = M.Pleno(raiz, "Velo").gameObject.AddComponent<Image>(); velo.color = new Color(0.02f, 0.05f, 0.06f, 0.84f);
+            var libro = M.Libro(raiz, new Vector2(1440f, 820f), out var izq, out var der);
+            libro.gameObject.AddComponent<AparecerUI>().desde = new Vector2(0f, -40f);
+            float pw = izq.sizeDelta.x, ancho = pw - 108f;
+            var controles = new List<Selectable>();
 
-            float y = -140;
-            Deslizador(p, "General", y, GestorAudio.VolGeneral, v => GestorAudio.VolGeneral = v); y -= 86;
-            Deslizador(p, "Música", y, GestorAudio.VolMusica, v => GestorAudio.VolMusica = v); y -= 86;
-            Deslizador(p, "Ambiente", y, GestorAudio.VolAmbiente, v => GestorAudio.VolAmbiente = v); y -= 86;
-            Deslizador(p, "Efectos", y, GestorAudio.VolEfectos, v => { GestorAudio.VolEfectos = v; GestorAudio.Sfx("ui_hover", 0.8f, 0f); }); y -= 100;
+            // ---------- página izquierda: sonido
+            M.Encabezado(izq, "Ajustes", "Ajustes");
+            M.Seccion(izq, "SONIDO", new Vector2(54f, -124f), ancho);
+            float y = -146f;
+            controles.Add(M.Deslizador(izq, "Sonido", "General", new Vector2(54f, y), ancho, GestorAudio.VolGeneral, v => GestorAudio.VolGeneral = v)); y -= 74f;
+            controles.Add(M.Deslizador(izq, "Musica", "Música", new Vector2(54f, y), ancho, GestorAudio.VolMusica, v => GestorAudio.VolMusica = v)); y -= 74f;
+            controles.Add(M.Deslizador(izq, "Ico/Hoja", "Ambiente", new Vector2(54f, y), ancho, GestorAudio.VolAmbiente, v => GestorAudio.VolAmbiente = v)); y -= 74f;
+            controles.Add(M.Deslizador(izq, "Efectos", "Efectos", new Vector2(54f, y), ancho, GestorAudio.VolEfectos, v => { GestorAudio.VolEfectos = v; GestorAudio.Sfx("ui_hover", 0.8f, 0f); }));
+            var ichu = EstiloLibro.S("Ilus/Ichu");
+            if (ichu != null) { var im = M.Img(izq, ichu, new Vector2(0f, 0f), new Vector2(150f, 130f), new Vector2(200f, 200f), M.A(EstiloLibro.Sepia, 0.55f)); im.preserveAspect = true; }
 
-            Text tPantalla = null, tCalidad = null;
-            tPantalla = Boton(p, Pantalla(), new Vector2(-185, y), new Vector2(340, 64), new Color(0.75f, 0.88f, 1f), () =>
+            // ---------- página derecha: pantalla y juego
+            M.Encabezado(der, "Pantalla", "Pantalla y juego");
+            M.Seccion(der, "PANTALLA", new Vector2(54f, -124f), ancho);
+            bool completa = Screen.fullScreen;
+            controles.Add(M.Casilla(der, "Pantalla", "Pantalla completa", new Vector2(54f, -146f), ancho, () => completa, () =>
             {
-                Screen.fullScreen = !Screen.fullScreen;
-                tPantalla.text = Screen.fullScreen ? "VENTANA" : "PANTALLA COMPLETA";
-            });
-            tCalidad = Boton(p, Calidad(), new Vector2(185, y), new Vector2(340, 64), new Color(0.75f, 0.88f, 1f), () =>
+                completa = !completa;
+                Screen.fullScreen = completa;
+            }));
+            controles.Add(M.Selector(der, "Calidad", "Calidad gráfica", new Vector2(54f, -220f), ancho, Calidad, d =>
             {
-                int n = QualitySettings.names.Length;
-                QualitySettings.SetQualityLevel((QualitySettings.GetQualityLevel() + 1) % Mathf.Max(1, n), true);
+                int n = Mathf.Max(1, QualitySettings.names.Length);
+                QualitySettings.SetQualityLevel(((QualitySettings.GetQualityLevel() + d) % n + n) % n, true);
                 PlayerPrefs.SetInt("calidad", QualitySettings.GetQualityLevel());
-                tCalidad.text = Calidad();
-            });
-            Text tDif = null;
-            tDif = Boton(p, "DIFICULTAD: " + Dificultad.Nombre, new Vector2(0, y - 80), new Vector2(710, 64), new Color(0.75f, 0.88f, 1f), () =>
-            {
-                Dificultad.Experto = !Dificultad.Experto;
-                tDif.text = "DIFICULTAD: " + Dificultad.Nombre;
-            });
-            Texto(p, "Experto: el aliento dura menos, los errores restan el doble, cargas menos residuos\ny hay que acercarse más a cada lugar. Se aplica al entrar a la siguiente zona.",
-                  16, false, new Color(1, 1, 1, 0.5f), new Vector2(0, y - 150), new Vector2(700, 44), TextAnchor.MiddleCenter);
-            Boton(p, "VOLVER", new Vector2(0, -704), new Vector2(360, 62), Oro, () => Cerrar(alCerrar));
-            Texto(p, "Los cambios se guardan solos", 18, false, new Color(1, 1, 1, 0.45f), new Vector2(0, -772), new Vector2(700, 24), TextAnchor.MiddleCenter);
+            }));
 
-            var anim = p.gameObject.AddComponent<AparecerUI>();
-            anim.desde = new Vector2(0, -40);
+            M.Seccion(der, "JUEGO", new Vector2(54f, -326f), ancho);
+            controles.Add(M.Selector(der, "Ico/Huella", "Dificultad", new Vector2(54f, -348f), ancho, () => Dificultad.Nombre, d => { Dificultad.Experto = !Dificultad.Experto; }));
+            var exp = M.Texto(der, "Experto: el aliento dura menos, los errores restan el doble, cargas menos residuos y hay que acercarse más a cada lugar. Se aplica al entrar a la siguiente zona.",
+                              F.Cursiva, 18f, EstiloLibro.Sepia, new Vector2(0f, 1f), new Vector2(84f, -428f), new Vector2(ancho - 40f, 90f), TextAlignmentOptions.TopLeft);
+
+            var guardado = M.Texto(der, "Los cambios se guardan solos.", F.Cursiva, 18f, M.A(EstiloLibro.Sepia, 0.85f), new Vector2(0f, 0f),
+                                   new Vector2(60f, 70f), new Vector2(300f, 30f), TextAlignmentOptions.MidlineLeft);
+            guardado.rectTransform.pivot = new Vector2(0f, 0.5f);
+            var volver = M.Boton(der, "Volver", "Volver", new Vector2(1f, 0f), new Vector2(-150f, 70f), new Vector2(250f, 64f), () => Cerrar(alCerrar), false, 24f);
+            controles.Add(volver);
+            M.Encadenar(controles);
+
+            cv.gameObject.AddComponent<CerrarConVolver>().alCerrar = alCerrar;
+            cv.gameObject.AddComponent<SeleccionInicial>().objetivo = controles[0].gameObject;
         }
 
         public static void Cerrar(Action alCerrar = null)
@@ -73,12 +88,11 @@ namespace Guardianes.UI
             alCerrar?.Invoke();
         }
 
-        static string Pantalla() => Screen.fullScreen ? "VENTANA" : "PANTALLA COMPLETA";
         static string Calidad()
         {
             var n = QualitySettings.names;
             int q = QualitySettings.GetQualityLevel();
-            return "CALIDAD: " + (q >= 0 && q < n.Length ? n[q].ToUpperInvariant() : q.ToString());
+            return q >= 0 && q < n.Length ? n[q] : q.ToString();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -91,62 +105,26 @@ namespace Guardianes.UI
             }
         }
 
-        // ------------------------------------------------------------------ piezas
-        static void Deslizador(Transform p, string etiqueta, float y, float valor, Action<float> alCambiar)
+        /// Cierra con Esc o B. En las zonas, Esc ya lo gestiona la pausa (RecorridoHUD), así que aquí solo se atiende B.
+        class CerrarConVolver : MonoBehaviour
         {
-            Texto(p, etiqueta, 26, true, Color.white, new Vector2(-300, y), new Vector2(260, 40), TextAnchor.MiddleLeft, new Vector2(0.5f, 1f), new Vector2(0f, 0.5f));
-            var tVal = Texto(p, Mathf.RoundToInt(valor * 100) + " %", 24, false, new Color(1, 1, 1, 0.75f), new Vector2(330, y), new Vector2(90, 40), TextAnchor.MiddleRight, new Vector2(0.5f, 1f), new Vector2(1f, 0.5f));
-
-            var raiz = new GameObject("Slider_" + etiqueta, typeof(RectTransform));
-            var r = (RectTransform)raiz.transform; r.SetParent(p, false);
-            r.anchorMin = r.anchorMax = new Vector2(0.5f, 1f); r.pivot = new Vector2(0.5f, 0.5f);
-            r.anchoredPosition = new Vector2(70, y); r.sizeDelta = new Vector2(340, 24);
-
-            var fondo = Caja(r, "Fondo", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(340, 10), new Color(1, 1, 1, 0.18f));
-            fondo.anchorMin = new Vector2(0, 0.5f); fondo.anchorMax = new Vector2(1, 0.5f); fondo.sizeDelta = new Vector2(0, 10);
-
-            var area = new GameObject("Relleno_Area", typeof(RectTransform)); var ra = (RectTransform)area.transform; ra.SetParent(r, false);
-            ra.anchorMin = new Vector2(0, 0.5f); ra.anchorMax = new Vector2(1, 0.5f); ra.sizeDelta = new Vector2(0, 10); ra.anchoredPosition = Vector2.zero;
-            var relleno = Caja(ra, "Relleno", new Vector2(0, 0.5f), Vector2.zero, Vector2.zero, Oro);
-            relleno.anchorMin = new Vector2(0, 0); relleno.anchorMax = new Vector2(0, 1); relleno.sizeDelta = Vector2.zero;
-
-            var areaM = new GameObject("Manija_Area", typeof(RectTransform)); var rm = (RectTransform)areaM.transform; rm.SetParent(r, false);
-            rm.anchorMin = Vector2.zero; rm.anchorMax = Vector2.one; rm.offsetMin = new Vector2(12, 0); rm.offsetMax = new Vector2(-12, 0);
-            var manija = Caja(rm, "Manija", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26, 26), Color.white);
-            manija.anchorMin = manija.anchorMax = new Vector2(0, 0.5f);
-
-            var s = raiz.AddComponent<Slider>();
-            s.fillRect = relleno; s.handleRect = manija; s.targetGraphic = manija.GetComponent<Image>();
-            s.direction = Slider.Direction.LeftToRight; s.minValue = 0; s.maxValue = 1; s.value = valor;
-            s.onValueChanged.AddListener(v => { alCambiar(v); tVal.text = Mathf.RoundToInt(v * 100) + " %"; });
+            public Action alCerrar; bool enZona;
+            void Start() { enZona = FindFirstObjectByType<Guardianes.Recorrido.RecorridoHUD>() != null; }
+            void Update()
+            {
+#if ENABLE_INPUT_SYSTEM
+                var k = UnityEngine.InputSystem.Keyboard.current; var g = UnityEngine.InputSystem.Gamepad.current;
+                bool esc = !enZona && k != null && k.escapeKey.wasPressedThisFrame;
+                bool b = g != null && g.buttonEast.wasPressedThisFrame;
+                if (esc || b) Cerrar(alCerrar);
+#endif
+            }
         }
 
-        static RectTransform Caja(Transform padre, string n, Vector2 ancla, Vector2 pos, Vector2 tam, Color c)
+        class SeleccionInicial : MonoBehaviour
         {
-            var go = new GameObject(n, typeof(RectTransform), typeof(Image)); var r = (RectTransform)go.transform; r.SetParent(padre, false);
-            r.anchorMin = r.anchorMax = r.pivot = ancla; r.anchoredPosition = pos; r.sizeDelta = tam; go.GetComponent<Image>().color = c; return r;
-        }
-
-        static Text Texto(Transform padre, string s, int tam, bool negrita, Color c, Vector2 pos, Vector2 caja, TextAnchor al,
-                          Vector2? ancla = null, Vector2? pivote = null)
-        {
-            var go = new GameObject("Texto", typeof(RectTransform), typeof(Text)); var r = (RectTransform)go.transform; r.SetParent(padre, false);
-            r.anchorMin = r.anchorMax = ancla ?? new Vector2(0.5f, 1f); r.pivot = pivote ?? new Vector2(0.5f, 1f);
-            r.anchoredPosition = pos; r.sizeDelta = caja;
-            var t = go.GetComponent<Text>(); t.font = GestorFuente.Fuente(negrita); t.text = s; t.fontSize = tam; t.color = c; t.alignment = al;
-            t.fontStyle = GestorFuente.TieneNegrita || !negrita ? FontStyle.Normal : FontStyle.Bold;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow; t.raycastTarget = false;
-            return t;
-        }
-
-        static Text Boton(Transform padre, string s, Vector2 pos, Vector2 tam, Color c, UnityEngine.Events.UnityAction accion)
-        {
-            var go = new GameObject("Boton_" + s, typeof(RectTransform), typeof(Image), typeof(Button)); var r = (RectTransform)go.transform; r.SetParent(padre, false);
-            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1f); r.anchoredPosition = pos; r.sizeDelta = tam;
-            go.GetComponent<Image>().color = c; go.GetComponent<Button>().onClick.AddListener(accion);
-            go.AddComponent<SonidoBoton>();
-            var t = Texto(r, s, 24, true, new Color(0.06f, 0.07f, 0.1f), Vector2.zero, tam, TextAnchor.MiddleCenter);
-            return t;
+            public GameObject objetivo;
+            IEnumerator Start() { yield return null; M.Seleccionar(objetivo); }
         }
     }
 }

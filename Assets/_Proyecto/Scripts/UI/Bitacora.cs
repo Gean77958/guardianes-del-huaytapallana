@@ -23,6 +23,13 @@ namespace Guardianes.UI
         static readonly List<string> ordenZonas = new List<string>();
         public static void Reiniciar() { porZona.Clear(); ordenZonas.Clear(); }
 
+        /// <summary>Abre la bitácora (y con ella el cuaderno de expedición) igual que la tecla J. La usa el botón Cuaderno de la pausa.</summary>
+        public static void AbrirDesdePausa()
+        {
+            var b = FindFirstObjectByType<Bitacora>();
+            if (b != null && b.ui != null && !b.ui.activeSelf) b.Alternar();
+        }
+
         [System.Serializable] class EntradaJson { public string titulo, cifra, texto, fuente; }
         [System.Serializable] class ZonaJson { public string zona; public List<EntradaJson> entradas = new List<EntradaJson>(); }
         [System.Serializable] class TodoJson { public List<ZonaJson> zonas = new List<ZonaJson>(); }

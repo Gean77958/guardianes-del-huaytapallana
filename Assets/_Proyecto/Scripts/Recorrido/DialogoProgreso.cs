@@ -77,8 +77,8 @@ namespace Guardianes.Recorrido
             var ind = IndiceSalud.Instancia;
             if (ind != null)
             {
-                if (ind.Valor >= 75f) l.Add("Se nota: el índice del apu está en " + ind.Valor.ToString("0") + ". Así da gusto subir.");
-                else if (ind.Valor < 35f) l.Add("Me preocupa: el índice del apu bajó a " + ind.Valor.ToString("0") + ". Cada residuo bien separado ayuda.");
+                if (ind.Valor >= 75f) l.Add("Se nota: tu Puntaje de conservación está en " + ind.Valor.ToString("0") + ". Así da gusto subir.");
+                else if (ind.Valor < 35f) l.Add("Ojo: tu Puntaje de conservación bajó a " + ind.Valor.ToString("0") + ". Cada residuo bien separado suma.");
             }
 
             l.Add(Elegir(mateo ? DatosMateo : rosa ? DatosRosa : DatosAna, k));

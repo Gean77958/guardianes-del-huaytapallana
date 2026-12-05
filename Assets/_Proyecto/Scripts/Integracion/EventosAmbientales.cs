@@ -134,7 +134,7 @@ namespace Guardianes.Integracion
 
         void Aviso(string texto, float seg = 5f)
         {
-            if (RecorridoHUD.Instancia != null) RecorridoHUD.Instancia.MostrarAviso(texto, seg);
+            if (RecorridoHUD.Instancia != null) RecorridoHUD.Instancia.MostrarAviso(texto, seg, RecorridoHUD.PrioAmbiente);
         }
 
         Vector3 Alrededor(float dMin, float dMax)

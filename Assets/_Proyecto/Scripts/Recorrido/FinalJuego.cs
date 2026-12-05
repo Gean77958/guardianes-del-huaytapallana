@@ -10,8 +10,9 @@ namespace Guardianes.Recorrido
 {
     /// <summary>
     /// Mirador final (Zona 3). Cuando el Guardián llega con todos los hitos descubiertos, muestra la pantalla
-    /// final: estado del apu según el índice de salud, resumen de la partida y 3 acciones reales para cuidar
-    /// el agua. Botones para volver al inicio o salir.
+    /// final: el resultado de la expedición según el Puntaje de conservación (que mide el desempeño del jugador, no el
+    /// estado ecológico del Huaytapallana), resumen de la partida y 3 acciones reales para cuidar el agua. El paisaje no
+    /// cambia con el puntaje. Botones para volver al inicio o salir.
     /// </summary>
     public class FinalJuego : MonoBehaviour
     {
@@ -64,63 +65,12 @@ namespace Guardianes.Recorrido
             StartCoroutine(Consecuencias());
         }
 
-        /// Antes del resumen, la montaña cambia según cómo la cuidó el jugador: agua, luz, plantas y fauna.
+        /// Cierre de la expedición antes del resumen: una órbita lenta de la cámara alrededor del mirador con una frase.
+        /// No toca la luz, la niebla, el agua, la vegetación ni la fauna: el entorno queda como lo define la escena. El
+        /// Puntaje de conservación mide el desempeño del jugador en el juego, no el estado ecológico del Huaytapallana,
+        /// así que no cambia el paisaje (antes tiñó agua y plantas, cambió sol y niebla y añadió o apagó fauna según él).
         IEnumerator Consecuencias()
         {
-            float indice = IndiceSalud.Instancia != null ? IndiceSalud.Instancia.Valor : 50f;
-            int nivel = indice >= 70f ? 2 : indice >= 40f ? 1 : 0;
-            if (Guardianes.Integracion.ClimaZona.Instancia != null) Guardianes.Integracion.ClimaZona.Instancia.enabled = false;
-            var sol = RenderSettings.sun;
-            if (sol == null) foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) { sol = l; break; }
-            float i0 = sol != null ? sol.intensity : 1f; Color c0 = sol != null ? sol.color : Color.white;
-            float n0 = RenderSettings.fogDensity; Color f0 = RenderSettings.fogColor; Color a0 = RenderSettings.ambientLight;
-            Color colSol = nivel == 2 ? new Color(1f, 0.9f, 0.74f) : nivel == 1 ? c0 : new Color(0.72f, 0.72f, 0.74f);
-            float intSol = nivel == 2 ? i0 * 1.2f : nivel == 1 ? i0 : i0 * 0.65f;
-            float niebla = nivel == 2 ? n0 * 0.4f : nivel == 1 ? n0 : Mathf.Max(n0 * 2.5f, 0.004f);
-            Color colNiebla = nivel == 0 ? new Color(0.5f, 0.48f, 0.45f) : f0;
-            Color colAgua = nivel == 2 ? new Color(0.25f, 0.62f, 0.78f, 0.85f) : nivel == 1 ? new Color(0.3f, 0.5f, 0.6f, 0.85f) : new Color(0.38f, 0.34f, 0.24f, 0.92f);
-            Color tintePlanta = nivel == 2 ? new Color(0.85f, 1.1f, 0.8f) : nivel == 1 ? Color.white : new Color(0.85f, 0.72f, 0.5f);
-
-            // agua: un material propio por renderer para no tocar los assets
-            var aguas = new System.Collections.Generic.List<(Material m, Color de, string prop)>();
-            foreach (var a in FindObjectsByType<Guardianes.Ambiente.AguaAnimada>(FindObjectsSortMode.None))
-                foreach (var r in a.GetComponentsInChildren<Renderer>())
-                {
-                    var m = r.material; string prop = m.HasProperty("_BaseColor") ? "_BaseColor" : m.HasProperty("_Color") ? "_Color" : null;
-                    if (prop != null) aguas.Add((m, m.GetColor(prop), prop));
-                }
-            // vegetación: un tinte por bloque de propiedades
-            var plantas = new System.Collections.Generic.List<(Renderer r, Color c)>();
-            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
-            {
-                string nm = r.name.ToLowerInvariant();
-                if (nm.Contains("ichu") || nm.Contains("planta") || nm.Contains("pasto") || nm.Contains("grass") || nm.Contains("bush") || nm.Contains("leave") || nm.Contains("copa") || nm.Contains("yareta") || nm.Contains("cojin"))
-                {
-                    var sm = r.sharedMaterial; if (sm == null || !sm.HasProperty("_BaseColor")) continue;
-                    plantas.Add((r, sm.GetColor("_BaseColor")));
-                }
-            }
-            var mpb = new MaterialPropertyBlock();
-            // fauna: más con el apu sano, menos con el apu dañado
-            if (nivel == 2)
-            {
-                var modelo = Guardianes.Ambiente.Condor.Todos.Count > 0 ? Guardianes.Ambiente.Condor.Todos[0] : null;
-                for (int k = 0; modelo != null && k < 3; k++)
-                {
-                    var c = Instantiate(modelo.gameObject, modelo.transform.position + new Vector3(Random.Range(-60f, 60f), Random.Range(5f, 25f), Random.Range(-60f, 60f)), Quaternion.identity);
-                    var cc = c.GetComponent<Guardianes.Ambiente.Condor>(); if (cc != null) cc.PasarSobre(transform.position + Random.insideUnitSphere * 30f);
-                }
-                foreach (var c in Guardianes.Ambiente.Condor.Todos.ToArray()) c.PasarSobre(transform.position + Vector3.up * 20f);
-            }
-            else if (nivel == 0)
-            {
-                int k = 0;
-                foreach (var v in Guardianes.Ambiente.Vicuna.Todas.ToArray()) if (k++ % 2 == 0) v.gameObject.SetActive(false);
-                k = 0;
-                foreach (var v in Guardianes.Ambiente.Vizcacha.Todas.ToArray()) if (k++ % 2 == 0) v.gameObject.SetActive(false);
-                k = 0;
-                foreach (var c in Guardianes.Ambiente.Condor.Todos.ToArray()) if (k++ > 0) c.gameObject.SetActive(false);
-            }
             // leyenda en pantalla
             var cvL = new GameObject("UI_Consecuencias", typeof(Canvas), typeof(CanvasScaler));
             var cL = cvL.GetComponent<Canvas>(); cL.renderMode = RenderMode.ScreenSpaceOverlay; cL.sortingOrder = 49;
@@ -128,14 +78,10 @@ namespace Guardianes.Recorrido
             var gL = cvL.AddComponent<CanvasGroup>(); gL.alpha = 0f;
             Caja(cvL.transform, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1920, 120), Color.black);
             var franja = Caja(cvL.transform, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(1920, 170), Color.black);
-            string[] frases = {
-                "El agua de la laguna se volvió turbia y bajó la fauna. La basura y el hielo que se pierde dejan huella: el apu necesita más guardianes.",
-                "El apu resiste. El agua sigue corriendo hacia el Shullcas, pero todavía queda trabajo por hacer en el camino.",
-                "El agua corre clara, los cóndores vuelan sobre el nevado y el ichu está verde. Así se ve una montaña cuidada." };
+            string frase = "Llegaste al final de la expedición.";
             if (Guardianes.Integracion.MisionesSecundarias.Completas >= Guardianes.Integracion.MisionesSecundarias.Total)
-                frases[nivel] += " Don Mamerto, Lucía y Julián saben que pueden contar contigo.";
-            Color[] colores = { new Color(1f, 0.55f, 0.45f), new Color(1f, 0.85f, 0.45f), new Color(0.55f, 0.95f, 0.6f) };
-            var tL = Txt(franja, frases[nivel], 30, FontStyle.Normal, colores[nivel], new Vector2(0, 85), new Vector2(1500, 120), TextAnchor.MiddleCenter);
+                frase += " Don Mamerto, Lucía y Julián saben que pueden contar contigo.";
+            var tL = Txt(franja, frase, 30, FontStyle.Normal, new Color(0.95f, 0.92f, 0.84f), new Vector2(0, 85), new Vector2(1500, 120), TextAnchor.MiddleCenter);
             tL.rectTransform.anchorMin = tL.rectTransform.anchorMax = tL.rectTransform.pivot = new Vector2(0.5f, 0f); tL.rectTransform.anchoredPosition = new Vector2(0, 25);
 
             var camara = Camera.main;
@@ -145,11 +91,6 @@ namespace Guardianes.Recorrido
             for (float k = 0f; k < dur; k += Time.deltaTime)
             {
                 float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 3f));
-                if (sol != null) { sol.intensity = Mathf.Lerp(i0, intSol, u); sol.color = Color.Lerp(c0, colSol, u); }
-                RenderSettings.fogDensity = Mathf.Lerp(n0, niebla, u); RenderSettings.fogColor = Color.Lerp(f0, colNiebla, u);
-                RenderSettings.ambientLight = Color.Lerp(a0, nivel == 0 ? a0 * 0.75f : nivel == 2 ? a0 * 1.15f : a0, u);
-                foreach (var a in aguas) a.m.SetColor(a.prop, Color.Lerp(a.de, colAgua, u));
-                if (k < 3.2f) foreach (var pl in plantas) { if (pl.r == null) continue; pl.r.GetPropertyBlock(mpb); mpb.SetColor("_BaseColor", pl.c * Color.Lerp(Color.white, tintePlanta, u)); pl.r.SetPropertyBlock(mpb); }
                 gL.alpha = Mathf.Clamp01(Mathf.Min(k * 1.2f, (dur - k) * 1.5f + 0.4f));
                 if (camara != null)
                 {
@@ -182,14 +123,14 @@ namespace Guardianes.Recorrido
             float indice = IndiceSalud.Instancia != null ? IndiceSalud.Instancia.Valor : -1f;
             string titulo, estado; Color col;
             if (indice < 0f) { titulo = "¡Llegaste al mirador del apu!"; estado = "Recorriste la puna, las laderas y el glaciar del Huaytapallana."; col = new Color(0.55f, 0.85f, 1f); }
-            else if (indice >= 70f) { titulo = "¡El apu respira mejor!"; estado = "Dejaste el camino limpio: el índice de salud terminó en " + indice.ToString("0") + " / 100."; col = new Color(0.45f, 0.9f, 0.5f); }
-            else if (indice >= 40f) { titulo = "El apu resiste"; estado = "El índice de salud terminó en " + indice.ToString("0") + " / 100. Aún quedó basura en el camino."; col = new Color(1f, 0.82f, 0.35f); }
-            else { titulo = "El apu está en peligro"; estado = "El índice de salud terminó en " + indice.ToString("0") + " / 100. La basura y los errores lo dañaron."; col = new Color(1f, 0.45f, 0.35f); }
+            else if (indice >= 70f) { titulo = "Expedición destacada"; estado = "Tu Puntaje de conservación terminó en " + indice.ToString("0") + " / 100. Muy buen desempeño en la expedición."; col = Guardianes.UI.EstiloExpedicion.Ocre; }
+            else if (indice >= 40f) { titulo = "Expedición completada"; estado = "Tu Puntaje de conservación terminó en " + indice.ToString("0") + " / 100. Puedes mejorarlo en otra expedición."; col = Guardianes.UI.EstiloExpedicion.Ocre; }
+            else { titulo = "Expedición por mejorar"; estado = "Tu Puntaje de conservación terminó en " + indice.ToString("0") + " / 100. Los errores de clasificación y los residuos junto a la laguna restaron puntos."; col = Guardianes.UI.EstiloExpedicion.Ocre; }
 
             int colTot = Guardianes.Integracion.Exploracion.TotalColeccion, colEnc = Guardianes.Integracion.Exploracion.EncontradosColeccion;
             int secund = Guardianes.Integracion.MisionesSecundarias.Completas;
             if (indice >= 90f && secund >= Guardianes.Integracion.MisionesSecundarias.Total && colEnc * 10 >= colTot * 7)
-            { titulo = "¡Leyenda del Huaytapallana!"; estado = "Limpiaste, investigaste y ayudaste a toda la montaña. El índice terminó en " + indice.ToString("0") + " / 100."; col = new Color(0.95f, 0.78f, 0.25f); }
+            { titulo = "¡Leyenda del Huaytapallana!"; estado = "Clasificaste, investigaste y completaste todas las misiones. Tu Puntaje de conservación terminó en " + indice.ToString("0") + " / 100."; col = new Color(0.95f, 0.78f, 0.25f); }
             string estadisticas = "Colección " + colEnc + "/" + colTot + "   ·   misiones secundarias " + secund + "/" + Guardianes.Integracion.MisionesSecundarias.Total +
                                   "   ·   especies fotografiadas " + Guardianes.Integracion.MisionesSecundarias.Fotos + "   ·   mejor racha " + Guardianes.UI.RachaGuardian.Mejor;
             ContinuidadPartida.Totales(out int rec, out int bien, out int mal);

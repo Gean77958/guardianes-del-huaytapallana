@@ -156830,6 +156830,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1938752518}
   - component: {fileID: 1938752519}
+  - component: {fileID: 1938752520}
   m_Layer: 0
   m_Name: SectoresZona
   m_TagString: Untagged
@@ -156871,23 +156872,46 @@ MonoBehaviour:
     - {fileID: 641117717}
     - {fileID: 1045867316}
     especie: 4
-    alCompletar: "Los que\xF1uales de la pampa siguen en pie y el camino de la apacheta
-      est\xE1 limpio."
+    alCompletar: "Tu cuaderno ya tiene la s\xEDntesis de este sector."
+    sintesis: "Los que\xF1uales retienen y filtran el agua de lluvia.\nPor la tala
+      y el sobrepastoreo hoy cubren solo el 0,07 % del Per\xFA."
+    hitosTradicion:
+    - {fileID: 1936063734}
+    - {fileID: 641117717}
+    registroCultural: "Mont\xEDculo de piedras que levantan los caminantes andinos:
+      cada uno deja una piedra al pasar, como ofrenda al apu.\nPara el pueblo huanca
+      el Huaytapallana es un apu protector."
+    sintesisValidada: 0
+    registroCulturalValidado: 0
   - nombre: Laguna y bofedal
     hitos:
     - {fileID: 507649028}
     - {fileID: 1746055073}
     especie: 3
-    alCompletar: 'La orilla y el bofedal quedan sin basura: el agua de deshielo llega
-      limpia a la laguna.'
+    alCompletar: "Tu cuaderno ya tiene la s\xEDntesis de este sector."
+    sintesis: "El bofedal es un humedal de altura que funciona como esponja: guarda
+      el agua (tambi\xE9n la del deshielo) y la suelta en los meses secos.\nAl pie
+      del nevado est\xE1n lagunas como Lasuntay y Chuspicocha. De ellas nace el r\xEDo
+      Shullcas, que lleva agua a Huancayo."
+    hitosTradicion: []
+    registroCultural: 
+    sintesisValidada: 0
+    registroCulturalValidado: 0
   - nombre: Mirador del apu
     hitos:
     - {fileID: 962252472}
     - {fileID: 58973493}
     especie: 1
-    alCompletar: "Las vicu\xF1as pastan tranquilas cerca del mirador: la puna limpia
-      tambi\xE9n es su casa."
+    alCompletar: "Tu cuaderno ya tiene la s\xEDntesis de este sector."
+    sintesis: "Entre 1976 y 2006 el glaciar pas\xF3 de 35,6 km\xB2 a 14,5 km\xB2.\nLa
+      temperatura m\xEDnima anual en Huancayo subi\xF3 de 3,4 \xB0C a 5,2 \xB0C entre
+      1986 y 2016."
+    hitosTradicion: []
+    registroCultural: 
+    sintesisValidada: 0
+    registroCulturalValidado: 0
   recompensa: 5
+  esperaAvisoSintesis: 10
   distanciaObservar: 160
   tiempoObservar: 1.5
   zonaPantalla:
@@ -156896,6 +156920,23 @@ MonoBehaviour:
     y: 0.45
     width: 0.7
     height: 0.52
+--- !u!114 &1938752520
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1938752517}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 388d5c23f83c94447a8e6e85970208a6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Guardianes.Mecanicas.RestauracionSector
+  matizSano: {r: 0.84, g: 1.08, b: 0.82, a: 1}
+  duracion: 1.6
+  velocidadOnda: 70
+  retrasoMax: 1.4
+  esperaAviso: 6.5
 --- !u!1 &1941404160
 GameObject:
   m_ObjectHideFlags: 0
@@ -163501,7 +163542,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2028822611}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d1d95c61aafe3a442a6fdd4a691976bd, type: 3}
   m_Name: 

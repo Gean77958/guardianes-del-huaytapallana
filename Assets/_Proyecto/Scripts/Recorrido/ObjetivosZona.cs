@@ -141,10 +141,10 @@ namespace Guardianes.Recorrido
                 string tecla = mando ? "Y" : "E";
                 o.pista = cargando > 0
                     ? "Llevas " + cargando + (cargando == 1 ? " residuo" : " residuos") + ": deposítalo en el contenedor de su color (" + tecla + ")."
-                    : "Pulsa " + tecla + " junto a la basura para recogerla. Bien clasificada, sube el índice del apu.";
+                    : "Pulsa " + tecla + " junto a la basura para recogerla. Bien clasificada, suma al Puntaje de conservación.";
             }
 
-            // sectores (opcional: cada uno sube el índice)
+            // sectores (opcional: cada uno suma al Puntaje de conservación)
             if (oSectores != null)
             {
                 var sz = SectoresZona.Instancia;
@@ -156,7 +156,7 @@ namespace Guardianes.Recorrido
                     oSectores.pista = s0 != null && !s0.completo
                         ? "Sector " + s0.nombre + ": lugares " + s0.HitosVistos + "/" + s0.HitosTotal + ", residuos " + s0.ResiduosBien + "/" + s0.ResiduosTotal +
                           (s0.especie != EspecieSector.Ninguna ? ", " + SectoresZona.Nombre(s0.especie).ToLowerInvariant() + (s0.especieVista ? " ✓" : "") : "") + "."
-                        : "Cada sector restaurado suma 5 al índice del apu.";
+                        : "Cada sector restaurado suma 5 al Puntaje de conservación.";
                 }
                 else { oSectores.hecho = true; oSectores.texto = "Restaura los sectores"; }
             }

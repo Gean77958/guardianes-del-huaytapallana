@@ -107,8 +107,8 @@ namespace Guardianes.Recorrido
             {
                 ayudaMando = Mando.Conectado;
                 tControles.text = ayudaMando
-                    ? "Stick izq. moverse  ·  L3/LT correr  ·  A saltar  ·  Stick der. mirar  ·  Y recoger  ·  X hablar  ·  Start pausa"
-                    : "WASD moverse  ·  Shift correr  ·  Espacio saltar  ·  Mouse mirar  ·  Rueda acercar  ·  Esc soltar cursor";
+                    ? "Stick izq. moverse · L3/LT correr · A saltar · Stick der. mirar · Y recoger · X hablar · Start pausa · Mantén RT: HUD completo"
+                    : "WASD moverse  ·  Shift correr  ·  Espacio saltar  ·  Mouse mirar  ·  Rueda acercar  ·  Esc cursor  ·  Mantén F1: HUD completo";
             }
 
             if (guardian != null)
@@ -126,20 +126,115 @@ namespace Guardianes.Recorrido
             if (!completo && puntos.Length > 0 && vistos >= puntos.Length && Time.time > finTarjeta)
             {
                 completo = true;
-                Aviso(string.IsNullOrEmpty(mensajeFinal) ? "¡RECORRIDO COMPLETO!  Ya sabes por qué hay que cuidar el Huaytapallana." : mensajeFinal, 10f);
+                Mostrar(string.IsNullOrEmpty(mensajeFinal) ? "¡RECORRIDO COMPLETO!  Ya sabes por qué hay que cuidar el Huaytapallana." : mensajeFinal, 10f, PrioImportante);
             }
+            AdministrarAvisos();
             Fundir(gAviso, Time.time < finAviso);
             ActualizarExtras();
         }
 
-        void Aviso(string texto, float seg)
+        // ------------------------------------------------------------------ avisos con prioridad
+        // Hay un solo lugar para avisos (bajo el instrumento de rumbo). Política:
+        //  · Cada aviso trae una prioridad. Uno de mayor prioridad desplaza al actual (que vuelve al frente de la cola con
+        //    el tiempo que le quedaba); uno igual o menor espera su turno; los ambientales se descartan si hay algo en pantalla.
+        //  · La duración de un aviso cuenta desde que SE MUESTRA, no mientras espera.
+        //  · Mientras GestorHUD está en modo diálogo (diálogo, cuaderno o ventana de misión) los avisos no se ven: el que
+        //    está en pantalla congela su tiempo y no sale ninguno nuevo de la cola; al cerrar, siguen con su duración.
+        //  · Los importantes NO caducan en la cola; los normales caducan a los 12 s (evita mensajes viejos).
+        //  · Cola de 6; si se llena se sacrifica primero el normal más antiguo. Los importantes pueden pasar de 6 hasta 10
+        //    y solo si la cola es toda de importantes y está en 10 se descarta el más antiguo (con un aviso en consola).
+        //  · La misma frase no se apila (ni en la cola ni respecto a la que está en pantalla).
+        //  · La cola pertenece a esta instancia: al cambiar de escena se reinicia (los avisos de la zona anterior no aplican).
+        //  · Con Time.timeScale = 0 (pausa) Time.time y Time.deltaTime no avanzan: nada caduca ni se congela dos veces.
+        public const int PrioAmbiente = 0, PrioNormal = 1, PrioImportante = 2;
+        const int CapacidadCola = 6, CapacidadMaxima = 10;
+        const float VigenciaNormal = 12f;
+        struct AvisoPendiente { public string texto; public float seg, caduca; public int prioridad; }
+        readonly List<AvisoPendiente> colaAvisos = new List<AvisoPendiente>();
+        int prioridadActual = PrioNormal;
+
+        static bool EnModoDialogo => Guardianes.UI.GestorHUD.Instancia != null && Guardianes.UI.GestorHUD.Instancia.ModoDialogo;
+        static float Caduca(int prioridad) => prioridad >= PrioImportante ? float.PositiveInfinity : Time.time + VigenciaNormal;
+
+        void Aviso(string texto, float seg) { Mostrar(texto, seg, PrioNormal); }
+
+        void Mostrar(string texto, float seg, int prioridad)
         {
-            if (tAviso.text != texto || Time.time > finAviso) Guardianes.Audio.GestorAudio.Sfx("aviso", 0.45f, 0f);
-            tAviso.text = texto; finAviso = Time.time + seg;
+            bool ocupado = Time.time < finAviso && !string.IsNullOrEmpty(tAviso.text);
+            if (ocupado && tAviso.text == texto)
+            {   // la misma frase no se apila: se renueva (y sube de prioridad si llega con más)
+                finAviso = Mathf.Max(finAviso, Time.time + seg);
+                prioridadActual = Mathf.Max(prioridadActual, prioridad);
+                return;
+            }
+            if (ocupado && prioridad <= prioridadActual)
+            {
+                if (prioridad == PrioAmbiente) return;   // lo ambiental nunca espera: si no cabe ahora, se pierde
+                Encolar(texto, seg, prioridad, false);
+                return;
+            }
+            if (ocupado && prioridadActual >= PrioNormal)
+                Encolar(tAviso.text, Mathf.Max(2f, finAviso - Time.time), prioridadActual, true);   // el desplazado vuelve a salir
+            Presentar(texto, seg, prioridad);
         }
 
-        /// <summary>Muestra un aviso arriba al centro (lo usan otros sistemas, p. ej. SalidaZona).</summary>
-        public void MostrarAviso(string texto, float seg = 5f) { if (tAviso != null) Aviso(texto, seg); }
+        void Presentar(string texto, float seg, int prioridad)
+        {
+            colaAvisos.RemoveAll(x => x.texto == texto);   // si la misma frase esperaba en la cola, ya no hace falta
+            Guardianes.Audio.GestorAudio.Sfx("aviso", 0.45f, 0f);
+            tAviso.text = texto; finAviso = Time.time + seg; prioridadActual = prioridad;
+        }
+
+        void Encolar(string texto, float seg, int prioridad, bool alFrente)
+        {
+            for (int i = 0; i < colaAvisos.Count; i++)
+            {
+                if (colaAvisos[i].texto != texto) continue;
+                if (colaAvisos[i].prioridad < prioridad)
+                {   // la misma frase con más prioridad: se promueve (y deja de caducar si pasa a importante)
+                    var a = colaAvisos[i]; a.prioridad = prioridad; a.caduca = Caduca(prioridad); colaAvisos[i] = a;
+                }
+                return;
+            }
+            if (!HacerSitio(prioridad)) return;
+            var p = new AvisoPendiente { texto = texto, seg = seg, prioridad = prioridad, caduca = Caduca(prioridad) };
+            if (alFrente) colaAvisos.Insert(0, p); else colaAvisos.Add(p);
+        }
+
+        /// Deja un hueco en la cola para un aviso de esa prioridad. Falso: el aviso nuevo se descarta (solo puede ser normal).
+        bool HacerSitio(int prioridad)
+        {
+            if (colaAvisos.Count < CapacidadCola) return true;
+            for (int i = 0; i < colaAvisos.Count; i++)   // primero se sacrifica el normal más antiguo
+                if (colaAvisos[i].prioridad < PrioImportante) { colaAvisos.RemoveAt(i); return true; }
+            if (prioridad < PrioImportante) return false;   // cola de importantes: el normal nuevo espera mejor suerte
+            if (colaAvisos.Count < CapacidadMaxima) return true;
+            Debug.LogWarning("[RecorridoHUD] Cola de avisos importantes llena (" + CapacidadMaxima + "): se descarta el más antiguo: " + colaAvisos[0].texto);
+            colaAvisos.RemoveAt(0);
+            return true;
+        }
+
+        /// Congela el aviso en pantalla mientras no se ve y, al terminar el actual, saca el siguiente: primero los de mayor
+        /// prioridad y, entre iguales, el más antiguo. Se ejecuta una vez por Update.
+        void AdministrarAvisos()
+        {
+            bool dialogo = EnModoDialogo;
+            if (dialogo && Time.time < finAviso) finAviso += Time.deltaTime;   // no se ve: no corre su tiempo
+            for (int i = colaAvisos.Count - 1; i >= 0; i--)
+                if (Time.time > colaAvisos[i].caduca) colaAvisos.RemoveAt(i);   // solo los normales (los importantes no caducan)
+            if (dialogo || colaAvisos.Count == 0 || Time.time < finAviso) return;
+            int mejor = 0;
+            for (int i = 1; i < colaAvisos.Count; i++) if (colaAvisos[i].prioridad > colaAvisos[mejor].prioridad) mejor = i;
+            var a = colaAvisos[mejor]; colaAvisos.RemoveAt(mejor);
+            Presentar(a.texto, a.seg, a.prioridad);
+        }
+
+        /// <summary>
+        /// Muestra un aviso arriba al centro (lo usan otros sistemas, p. ej. SalidaZona). La prioridad decide qué pasa si
+        /// ya hay otro en pantalla: PrioImportante (síntesis registrada, sector restaurado, misiones) desplaza y no se
+        /// pierde; PrioNormal espera su turno; PrioAmbiente (eventos de ambiente) se descarta si hay algo en pantalla.
+        /// </summary>
+        public void MostrarAviso(string texto, float seg = 5f, int prioridad = PrioNormal) { if (tAviso != null) Mostrar(texto, seg, prioridad); }
 
         public int Vistos => vistos;
         public int Total => puntos != null ? puntos.Length : 0;
@@ -252,16 +347,18 @@ namespace Guardianes.Recorrido
             rn.anchorMin = Vector2.zero; rn.anchorMax = Vector2.one; rn.offsetMin = rn.offsetMax = Vector2.zero;
             negro = n.GetComponent<Image>(); negro.color = Color.black;
 
-            // pausa
-            var pp = Panel(raiz, "Pausa", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640, 610), new Color(0.04f, 0.05f, 0.08f, 0.94f));
-            pp.gameObject.AddComponent<Guardianes.UI.AparecerUI>().desde = new Vector2(0, -40);
-            panelPausa = pp.gameObject;
-            Texto(pp, "PAUSA", 60, FontStyle.Bold, new Color(0.95f, 0.75f, 0.2f), TextAnchor.UpperCenter, new Vector2(0, -36), new Vector2(640, 80));
-            Boton(pp, "CONTINUAR", new Vector2(140, -150), new Color(0.95f, 0.75f, 0.2f), () => Pausar(false));
-            Boton(pp, "MENÚ PRINCIPAL", new Vector2(140, -250), new Color(0.75f, 0.88f, 1f), () => { Time.timeScale = 1f; SceneManager.LoadScene(0); });
-            Boton(pp, "AJUSTES", new Vector2(140, -350), new Color(0.75f, 0.88f, 1f), () => Guardianes.UI.PanelAjustes.Abrir());
-            Boton(pp, "SALIR", new Vector2(140, -450), new Color(0.8f, 0.8f, 0.82f), () => Application.Quit());
-            Texto(pp, "Esc también continúa", 18, FontStyle.Italic, new Color(1, 1, 1, 0.5f), TextAnchor.UpperCenter, new Vector2(0, -555), new Vector2(640, 30));
+            // pausa: presentación de mapa de expedición (Guardianes.UI.PausaExpedicion). Mismas acciones que antes
+            // (Continuar, Menú principal, Ajustes, Salir) y Cuaderno, que abre la bitácora/cuaderno existente como la tecla J.
+            panelPausa = Guardianes.UI.PausaExpedicion.Construir(raiz, SceneManager.GetActiveScene().name,
+                () => Pausar(false),
+                () => { Pausar(false); Guardianes.UI.Bitacora.AbrirDesdePausa(); },
+                () => { Time.timeScale = 1f; SceneManager.LoadScene(0); },
+                () => Guardianes.UI.PanelAjustes.Abrir(() =>
+                {
+                    var b = panelPausa != null ? panelPausa.GetComponentInChildren<Button>() : null;
+                    if (b != null && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(b.gameObject);
+                }),
+                () => Application.Quit());
             panelPausa.SetActive(false);
         }
 
@@ -331,7 +428,7 @@ namespace Guardianes.Recorrido
             // controles (abajo centro, al inicio)
             var ct = Panel(raiz, "Controles", new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(1000, 50), new Color(0, 0, 0, 0.45f));
             gControles = ct.gameObject.AddComponent<CanvasGroup>();
-            tControles = Texto(ct, "WASD moverse  ·  Shift correr  ·  Espacio saltar  ·  Mouse mirar  ·  Rueda acercar  ·  Esc soltar cursor",
+            tControles = Texto(ct, "WASD moverse  ·  Shift correr  ·  Espacio saltar  ·  Mouse mirar  ·  Rueda acercar  ·  Esc cursor  ·  Mantén F1: HUD completo",
                 20, FontStyle.Normal, Color.white, TextAnchor.MiddleCenter, new Vector2(10, 0), new Vector2(980, 50));
         }
 

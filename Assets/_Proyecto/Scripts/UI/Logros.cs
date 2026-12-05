@@ -25,7 +25,7 @@ namespace Guardianes.UI
             new Logro { id = "clasificador", nombre = "Buen clasificador",   descripcion = "Depositaste 10 residuos en su contenedor sin equivocarte ni una vez." },
             new Logro { id = "aliento",      nombre = "Paso de altura",      descripcion = "Cruzaste una zona entera sin quedarte sin aliento." },
             new Logro { id = "reto",         nombre = "Sabes del ODS",       descripcion = "Respondiste bien todas las preguntas del Reto ODS de las tres zonas." },
-            new Logro { id = "apu",          nombre = "El apu respira",      descripcion = "Terminaste el juego con el índice de salud en 80 o más." },
+            new Logro { id = "apu",          nombre = "El apu respira",      descripcion = "Terminaste el juego con un Puntaje de conservación de 80 o más." },
             new Logro { id = "experto",      nombre = "Guardián experto",    descripcion = "Terminaste el juego en dificultad Experto." },
             new Logro { id = "explorador",   nombre = "Explorador del apu",  descripcion = "Encontraste todos los hallazgos y el mirador de una zona." },
             new Logro { id = "sectores",     nombre = "Restaurador",         descripcion = "Restauraste todos los sectores de una zona." },

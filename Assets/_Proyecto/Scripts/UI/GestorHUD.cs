@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -33,8 +33,15 @@ namespace Guardianes.UI
     /// letra. Los sistemas siguen escribiendo en sus textos y CanvasGroups como siempre.
     ///
     /// Distribución (referencia 1920×1080, margen seguro de 32 px, todo anclado a su esquina o borde):
-    ///   arriba izq.  la expedición en una línea sin caja (zona · altitud); debajo, el estado del ecosistema (salud) y
-    ///                su motivo; luego la parada (Puna) o la lista de la misión (Laderas, un momento tras cada avance o F1)
+    ///   HUD NORMAL (mínimo): la cinta de brújula con el destino en ámbar y, un momento, el nombre del objetivo; el
+    ///                Puntaje de conservación al empezar y tras cada cambio; avisos y fichas cuando ocurre algo; todo lo
+    ///                demás se recoge. HUD COMPLETO: mientras se mantiene F1 (teclado) o RT (mando), ambos en Entrada.Ayuda,
+    ///                aparecen además la zona, el puntaje, los metros al objetivo de la misión, el minimapa (aunque M lo
+    ///                haya soltado), LUGARES · ESPECIES, la lista de la misión,
+    ///                la checklist de la zona, el panel del sector y los controles; al soltar F1 vuelve al mínimo.
+    ///   arriba izq.  la expedición en una línea sin caja (zona · altitud, solo al empezar o con F1); debajo, el
+    ///                Puntaje de conservación y su motivo; luego la parada (Puna) o la lista de la misión (Laderas, un
+    ///                momento tras cada avance o F1)
     ///   arriba centro el instrumento de rumbo: cinta de brújula que gira con la cámara, el destino marcado en ella
     ///                (o una flecha en el borde si queda fuera de la vista) y la tarea con su icono y distancia
     ///                (fusiona «PRÓXIMO LUGAR» y el objetivo de la misión); los avisos, justo debajo
@@ -55,6 +62,15 @@ namespace Guardianes.UI
         public const float Margen = 32f;
         public const int TGrande = 30, TMedio = 22, TPequeno = 16;
         public const float SegundosControles = 20f, SegundosListaMision = 7f;
+        /// <summary>HUD normal: cuánto se ve el nombre del objetivo bajo la brújula tras cambiar, el puntaje tras variar y
+        /// la línea de zona al entrar.</summary>
+        public const float SegundosNombreObjetivo = 10f, SegundosPuntaje = 7f, SegundosZona = 12f;
+        /// <summary>Alto del instrumento de rumbo con solo la cinta (sin nombre del objetivo).</summary>
+        public const float AltoCinta = 46f;
+        /// <summary>El avance de la misión («2 / 3» y su barra) bajo el nombre del objetivo repetía la lista de la misión: no se dibuja.</summary>
+        const bool ProgresoMisionEnRumbo = false;
+        /// <summary>Se mantiene F1: HUD completo.</summary>
+        public bool HudCompleto { get; private set; }
 
         public static GestorHUD Instancia { get; private set; }
         /// <summary>Hay un diálogo o una ventana de misión abierta (modo «solo diálogo»).</summary>
@@ -78,6 +94,7 @@ namespace Guardianes.UI
         CanvasGroup gObjetivo, gProgreso;
         IEstadoHUD estado; float proximaBusqueda, finLista; int versionVista = int.MinValue;
         Text tBrujula; RectTransform flechaBrujula; CanvasGroup gBrujula; CanvasGroup gControlesInterno;
+        float finNombre, finPuntaje, nombreAlfa = 1f, zonaAlfa = 1f; int decimasPuntaje = int.MinValue;
 
         // ------------------------------------------------------------------ arranque
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -115,10 +132,12 @@ namespace Guardianes.UI
                 Buscar();
                 AjustarTextos();
                 if (estado == null || (estado as Object) == null) estado = BuscarEstado();
+                else if (!(estado is MisionDeshielo) && MisionDeshielo.Instancia != null) estado = MisionDeshielo.Instancia;   // la misión conserva su panel de progreso
             }
 
             bool f1 = F1();
-            ModoDialogo = DialogoAbierto() || (estado != null && (estado as Object) != null && estado.VentanaAbierta);
+            HudCompleto = f1;
+            ModoDialogo = DialogoAbierto() || CuadernoExpedicion.AbiertoAhora || (estado != null && (estado as Object) != null && estado.VentanaAbierta);
             bool d = ModoDialogo;
             bool hayMision = estado != null && (estado as Object) != null;
             if (hayMision && estado.Version != versionVista)
@@ -129,9 +148,20 @@ namespace Guardianes.UI
 
             // reemplazados por paneles propios: siempre ocultos
             Meta("zona", 0f); Meta("brujula", 0f); Meta("contador", 0f); Meta("especiesContador", 0f);
-            // modo diálogo: solo el diálogo y la salud atenuada
-            Meta("salud", d ? 0.4f : 1f);
-            foreach (var k in new[] { "motivo", "aviso", "tarjeta", "mensaje", "aliento", "minimapa", "especiesTarjeta", "misionToast", "visor" })
+            // el Puntaje de conservación se ve al empezar y unos segundos tras cada variación (o con F1); modo diálogo: atenuado
+            var puntaje = IndiceSalud.Instancia;
+            if (puntaje != null)
+            {
+                int dec = Mathf.FloorToInt(puntaje.Valor * 10f);
+                if (dec != decimasPuntaje) { if (decimasPuntaje != int.MinValue) finPuntaje = Time.unscaledTime + SegundosPuntaje; decimasPuntaje = dec; }
+            }
+            bool verPuntaje = f1 || Time.timeSinceLevelLoad < SegundosPuntaje + 3f || Time.unscaledTime < finPuntaje;
+            // Fase UI: en el HUD normal el puntaje queda siempre a la vista en un tono neutro (más presente unos segundos tras
+            // cada variación); con el cuaderno o un diálogo abiertos se oculta para no asomar por encima de ellos.
+            Meta("salud", d ? 0f : (verPuntaje ? 1f : 0.8f));
+            // el minimapa decide su propia visibilidad (MiniMapa.Visible: fijado con M o F1/RT mantenido): aquí solo se oculta en modo diálogo
+            Meta("minimapa", !d && MiniMapa.Instancia != null && MiniMapa.Instancia.Visible ? 1f : 0f);
+            foreach (var k in new[] { "motivo", "aviso", "tarjeta", "mensaje", "aliento", "especiesTarjeta", "misionToast", "visor" })
                 Meta(k, d ? 0f : 1f);
             Meta("carga", !d && Cargando() ? 1f : 0f);
             bool controles = !d && (Time.timeSinceLevelLoad < SegundosControles || f1);
@@ -145,7 +175,11 @@ namespace Guardianes.UI
             Meta("sector", !d && (Time.unscaledTime < finSector || f1) ? 1f : 0f);
             string firma = FirmaObjetivos();
             if (firma != firmaObjetivos) { firmaObjetivos = firma; finObjetivos = Time.unscaledTime + SegundosObjetivos; }
-            Meta("objetivosLista", !d && (Time.unscaledTime < finObjetivos || Time.timeSinceLevelLoad < 18f || f1) ? 1f : 0f);
+            // Fase UI: el HUD normal ya no muestra la checklist completa; solo el objetivo actual en una línea
+            // (IdentidadExpedicion). La checklist completa queda para el HUD completo (F1 / RT). La firma y su temporizador
+            // se conservan: un cambio en la checklist resalta el objetivo actual unos segundos más.
+            Meta("objetivosLista", !d && f1 ? 1f : 0f);
+            Meta("objetivoActual", !d && !f1 ? (Time.unscaledTime < finObjetivos ? 1f : 0.82f) : 0f);
 
             // al abrir un diálogo lo demás se oculta al instante (el diálogo entra deslizándose y no debe cruzarse con
             // nada); el resto de cambios se funden suavemente
@@ -154,8 +188,9 @@ namespace Guardianes.UI
             foreach (var x in g.Values)
                 if (x.envoltura != null) x.envoltura.alpha = Hacia(x.envoltura.alpha, x.meta);
             if (gObjetivo != null) gObjetivo.alpha = Hacia(gObjetivo.alpha, d ? 0f : 1f);
-            if (tZona != null && gObjetivo != null) tZona.canvasRenderer.SetAlpha(gObjetivo.alpha);   // la línea de zona se recoge con el rumbo
-            if (gProgreso != null) gProgreso.alpha = Hacia(gProgreso.alpha, d ? 0f : 1f);
+            if (tZona != null && gObjetivo != null) tZona.canvasRenderer.SetAlpha(gObjetivo.alpha * zonaAlfa);   // la línea de zona se recoge con el rumbo
+            if (gProgreso != null) gProgreso.alpha = Hacia(gProgreso.alpha, !d && f1 ? 1f : 0f);   // LUGARES · ESPECIES: solo HUD completo
+            zonaAlfa = Mathf.MoveTowards(zonaAlfa, f1 || Time.timeSinceLevelLoad < SegundosZona ? 1f : 0f, Time.unscaledDeltaTime / 0.5f);
 
             OcultarNumerosFlotantes();
             ApilarAvisosDeTecla();
@@ -189,18 +224,30 @@ namespace Guardianes.UI
             return sb.ToString();
         }
 
-        /// Columna izquierda bajo el objetivo: lista de la misión, su aviso, checklist de la zona y panel del sector.
+        /// Un panel entra en la pila cuando su opacidad supera 0,05 y sale cuando baja de 0,01; entre ambos conserva su
+        /// estado, así que el espacio no se reserva y libera a saltos mientras se funde.
+        const float UmbralEntra = 0.05f, UmbralSale = 0.01f;
+        readonly HashSet<string> columnaVisible = new HashSet<string>();
+
+        /// Columna izquierda bajo la línea de zona: puntaje y su motivo, lista de la misión, su aviso, checklist de la zona
+        /// y panel del sector. Solo ocupan sitio los visibles, así que ya no quedan huecos ni el motivo pisa a la lista.
         void ApilarColumnaIzquierda()
         {
-            float y = Margen + (pObjetivo != null ? pObjetivo.sizeDelta.y : 112f) + 12f;
-            foreach (var k in new[] { "misionPanel", "misionToast", "objetivosLista", "sector" })
+            float y = Margen + 30f;
+            foreach (var k in new[] { "salud", "motivo", "objetivoActual", "misionPanel", "misionToast", "objetivosLista", "sector" })
             {
                 if (!g.TryGetValue(k, out var x) || x.panel == null) continue;
                 var r = x.panel;
                 var cgp = r.GetComponent<CanvasGroup>();
                 float interna = cgp != null ? cgp.alpha : 1f;
                 float externa = x.envoltura != null ? Mathf.Max(x.envoltura.alpha, x.meta) : 1f;
-                if (interna * externa <= 0.05f || !r.gameObject.activeSelf) continue;
+                float alfa = interna * externa;
+                bool visible = columnaVisible.Contains(k);
+                if (!r.gameObject.activeSelf) visible = false;
+                else if (!visible && alfa > UmbralEntra) visible = true;
+                else if (visible && alfa < UmbralSale) visible = false;
+                if (visible) columnaVisible.Add(k); else columnaVisible.Remove(k);
+                if (!visible) continue;
                 r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
                 r.anchoredPosition = new Vector2(Margen, -y);
                 y += r.sizeDelta.y + 10f;
@@ -274,6 +321,7 @@ namespace Guardianes.UI
                 foreach (var t in Textos(r)) ((RectTransform)t.transform).sizeDelta = new Vector2(920f, 46f);
                 gControlesInterno = r.GetComponent<CanvasGroup>();
                 Tamanos(r, TPequeno);
+                foreach (var t in Textos(r)) t.horizontalOverflow = HorizontalWrapMode.Overflow;   // una sola línea (antes partía «completo»)
             });
             Tomar("tarjeta", Hijo("Canvas_Recorrido", "Tarjeta"), r =>
             {
@@ -315,6 +363,7 @@ namespace Guardianes.UI
             // (integracion) el panel del sector se apila en ApilarColumnaIzquierda (su tamaño lo pone HUDSectores) y la
             // indicación «Mantén E · Observar cóndor» es «observar», apilada con las indicaciones de tecla
             Tomar("sector", Hijo("Canvas_Sectores", "Panel_Sector"), r => Tamanos(r, 0));
+            Tomar("objetivoActual", Hijo("UI_Identidad", "ObjetivoActual"), null);
             Tomar("observar", Hijo("Canvas_Sectores", "Panel_Observar"), null);
             // hallazgos opcionales: tarjeta a la derecha (bajo la tarjeta de especie) e indicación apilada abajo
             Tomar("indicacionHallazgo", Hijo("Canvas_Hallazgos", "Indicacion"), null);
@@ -540,23 +589,28 @@ namespace Guardianes.UI
         {
             if (tObjetivo == null) return;
             string obj = null, tipo = null; float rel = float.NaN; int distancia = -1; bool cerca = false;
-            if (hayMision && !string.IsNullOrEmpty(estado.Objetivo))
+            var fuente = FuenteObjetivo();   // una sola orientación a la vez: la misión si tiene objetivo; si no, el rumbo
+            if (fuente != null && !string.IsNullOrEmpty(fuente.Objetivo))
             {
-                obj = estado.Objetivo;
-                if (estado is RumboExpedicion rumbo) { tipo = rumbo.Tipo; cerca = rumbo.Cerca; }
-                if (estado.TieneDestino && RecorridoHUD.Jugador != null)
+                obj = fuente.Objetivo;
+                var rumbo = fuente as RumboExpedicion;
+                if (rumbo != null) { tipo = rumbo.Tipo; cerca = rumbo.Cerca; }
+                if (fuente.TieneDestino && RecorridoHUD.Jugador != null)
                 {
-                    var dir = estado.Destino - RecorridoHUD.Jugador.position; dir.y = 0f;
+                    var dir = fuente.Destino - RecorridoHUD.Jugador.position; dir.y = 0f;
                     var cam = Camera.main != null ? Camera.main.transform : RecorridoHUD.Jugador;
                     var f = cam.forward; f.y = 0f; if (f.sqrMagnitude < 1e-4f) f = Vector3.forward;
                     rel = Vector3.SignedAngle(f, dir, Vector3.up);
-                    distancia = Mathf.RoundToInt(dir.magnitude);
+                    if (rumbo == null && HudCompleto) distancia = Mathf.RoundToInt(dir.magnitude);   // el rumbo orienta con la brújula; los metros de la misión solo con F1
                 }
             }
             else if (tBrujula != null && gBrujula != null && gBrujula.alpha > 0.05f && !string.IsNullOrEmpty(tBrujula.text))
             {
                 // sin misión: el «PRÓXIMO LUGAR · 40 m» de RecorridoHUD (su flecha ya trae el ángulo respecto a la cámara)
-                obj = tBrujula.text.Replace("PRÓXIMO LUGAR", "Próximo lugar").Replace("  ·  ", " · ");
+                // «PRÓXIMO LUGAR  ·  40 m»: el nombre solo; los metros, con F1
+                var partes = tBrujula.text.Replace("PRÓXIMO LUGAR", "Próximo lugar").Split(new[] { "  ·  " }, System.StringSplitOptions.None);
+                obj = partes[0].Trim();
+                if (HudCompleto && partes.Length > 1 && int.TryParse(partes[1].Replace("m", "").Trim(), out int metros)) distancia = metros;
                 tipo = "Lugar";
                 if (flechaBrujula != null) rel = -Mathf.DeltaAngle(0f, flechaBrujula.localEulerAngles.z);
             }
@@ -565,6 +619,7 @@ namespace Guardianes.UI
             // el texto y el icono se rehacen solo cuando cambian (no en cada frame)
             if (obj != objetivoVisto || distancia != distanciaVista)
             {
+                if (obj != objetivoVisto) finNombre = Time.unscaledTime + SegundosNombreObjetivo;   // el nombre se ve un tiempo limitado
                 if (obj != objetivoVisto && objetivoVisto != null) entradaObjetivo = 0f;   // tarea nueva: entra con un fundido
                 objetivoVisto = obj; distanciaVista = distancia;
                 tObjetivo.text = distancia >= 0 ? obj + "   ·   " + distancia + " m" : obj;
@@ -575,15 +630,16 @@ namespace Guardianes.UI
 
             entradaObjetivo = Mathf.MoveTowards(entradaObjetivo, 1f, Time.unscaledDeltaTime / 0.35f);
             float e = 1f - Mathf.Pow(1f - entradaObjetivo, 3f);
-            gLinea.alpha = e;
+            nombreAlfa = Mathf.MoveTowards(nombreAlfa, HudCompleto || Time.unscaledTime < finNombre ? 1f : 0f, Time.unscaledDeltaTime / 0.4f);
+            gLinea.alpha = e * nombreAlfa;
             lineaObjetivo.anchoredPosition = new Vector2(0f, -YLinea - 8f * (1f - e));
             ActualizarCinta(rel, cerca);
 
-            string prog = hayMision ? estado.Progreso : "";
+            string prog = hayMision && ProgresoMisionEnRumbo ? estado.Progreso : "";
             if (tMision.text != prog) tMision.text = prog;
             bool conMision = !string.IsNullOrEmpty(prog);
             barraMision.gameObject.SetActive(conMision);
-            float alto = conMision ? AltoRumbo + 30f : AltoRumbo;   // sin misión el instrumento no deja hueco
+            float alto = Mathf.Lerp(AltoCinta, AltoRumbo, nombreAlfa) + (conMision ? 30f : 0f);   // sin nombre ni misión, solo la cinta
             pObjetivo.sizeDelta = new Vector2(AnchoRumbo, alto);
             // los avisos, justo debajo del instrumento
             if (g.TryGetValue("aviso", out var av) && av.panel != null) av.panel.anchoredPosition = new Vector2(0f, -(Margen + alto + 6f));
@@ -626,10 +682,35 @@ namespace Guardianes.UI
 
         static bool Cargando() => RecolectorResiduos.Instancia != null && RecolectorResiduos.Instancia.Carga.Count > 0;
 
+        /// <summary>
+        /// La misión del deshielo está en curso y tiene un objetivo que mostrar. Con el código real de la misión eso es
+        /// «Etapa.Investigando o Etapa.Conclusion»: SinEmpezar y Completa devuelven un objetivo vacío. La misión no tiene
+        /// estados de pausa ni cierre; sus ventanas abiertas se tratan aparte (VentanaAbierta).
+        /// </summary>
+        public static bool MisionManda
+        {
+            get
+            {
+                var m = MisionDeshielo.Instancia;
+                return m != null && m.isActiveAndEnabled && !string.IsNullOrEmpty(m.Objetivo);
+            }
+        }
+
+        /// Quién orienta ahora: la misión mientras tenga objetivo; después, el rumbo de expedición; si no, otro estado o nadie.
+        IEstadoHUD FuenteObjetivo()
+        {
+            if (MisionManda) return MisionDeshielo.Instancia;
+            var r = RumboExpedicion.Instancia;
+            if (r != null && r.isActiveAndEnabled) return r;
+            if (estado != null && (estado as Object) != null && !(estado is MisionDeshielo)) return estado;
+            return null;
+        }
+
         static float proximoEscaneoEstado;
         static IEstadoHUD BuscarEstado()
         {
             if (MisionDeshielo.Instancia != null) return MisionDeshielo.Instancia;
+            if (RumboExpedicion.Instancia != null) return RumboExpedicion.Instancia;
             if (Time.unscaledTime < proximoEscaneoEstado) return null;
             proximoEscaneoEstado = Time.unscaledTime + 5f;   // recorrer todos los componentes es caro: rara vez
             foreach (var m in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)) if (m is IEstadoHUD e) return e;

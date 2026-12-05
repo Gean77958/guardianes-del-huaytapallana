@@ -12,7 +12,12 @@ namespace Guardianes.UI
     /// <summary>
     /// Minimapa circular (arriba a la derecha, debajo del contador): cámara cenital que sigue al Guardián
     /// con el norte arriba, flecha del jugador, lugares por descubrir (dorado), guía (blanco) y portal (celeste).
-    /// Los que están lejos se pegan al borde. M lo muestra u oculta.
+    /// Los que están lejos se pegan al borde.
+    ///
+    /// Visibilidad (única fuente de verdad: <see cref="Visible"/>): M fija o suelta el minimapa en el HUD normal
+    /// (preferencia «minimapa_visible»; sin preferencia guardada arranca suelto) y mantener F1 / RT (Entrada.Ayuda) lo muestra
+    /// mientras se mantiene, sin tocar esa preferencia. La cámara cenital solo está habilitada mientras el mapa se ve (o se
+    /// funde); el RenderTexture se crea una vez y no se libera al ocultarlo.
     /// </summary>
     public class MiniMapa : MonoBehaviour
     {
@@ -20,7 +25,14 @@ namespace Guardianes.UI
         public float tamano = 250f;        // píxeles en la referencia 1920x1080
         const string PREF = "minimapa_visible";
 
+        public static MiniMapa Instancia { get; private set; }
+        /// <summary>El jugador lo dejó fijado con M (preferencia «minimapa_visible»).</summary>
+        public bool Fijado { get; private set; }
+        /// <summary>Debe verse ahora: fijado con M, o F1/RT mantenido. GestorHUD lo lee para su envoltorio.</summary>
+        public bool Visible => Fijado || Guardianes.Jugador.Entrada.Ayuda;
+
         Camera cam; RenderTexture rt;
+        bool activa; int activadaEn;
         RectTransform marco, flecha;
         CanvasGroup grupo;
         readonly List<(Transform objetivo, RectTransform icono, PuntoInfo punto)> iconos = new List<(Transform, RectTransform, PuntoInfo)>();
@@ -29,6 +41,7 @@ namespace Guardianes.UI
 
         void Start()
         {
+            Instancia = this;
             rt = new RenderTexture(384, 384, 16) { name = "RT_Minimapa" };
             var go = new GameObject("Camara_Minimapa");
             go.transform.SetParent(transform, false);
@@ -40,11 +53,11 @@ namespace Guardianes.UI
             var datos = cam.GetUniversalAdditionalCameraData();
             if (datos != null) { datos.renderShadows = false; datos.renderPostProcessing = false; datos.antialiasing = AntialiasingMode.None; }
             Construir();
-            grupo.alpha = PlayerPrefs.GetInt(PREF, 1) == 1 ? 1f : 0f;
-            cam.enabled = grupo.alpha > 0f;
+            Fijado = PlayerPrefs.GetInt(PREF, 0) == 1;   // sin preferencia guardada: suelto (HUD mínimo); la guardada se respeta
+            grupo.alpha = 0f; cam.enabled = false; activa = false;   // LateUpdate lo activa (y lo funde) cuando toca
         }
 
-        void OnDestroy() { if (rt != null) rt.Release(); }
+        void OnDestroy() { if (Instancia == this) Instancia = null; if (rt != null) rt.Release(); }
 
         static Sprite Circulo()
         {
@@ -128,14 +141,27 @@ namespace Guardianes.UI
 
         void LateUpdate()
         {
+            if (cam == null) return;
             if (Guardianes.Jugador.Entrada.Mapa && !PanelAjustes.EstaAbierto)
             {
-                bool ver = grupo.alpha < 0.5f;
-                PlayerPrefs.SetInt(PREF, ver ? 1 : 0);
-                grupo.alpha = ver ? 1f : 0f; cam.enabled = ver;
+                Fijado = !Fijado;
+                PlayerPrefs.SetInt(PREF, Fijado ? 1 : 0);
             }
             var j = RecorridoHUD.Jugador;
-            if (j == null || grupo.alpha < 0.5f) return;
+            bool mostrar = Visible && j != null;
+            if (mostrar && !activa)
+            {
+                // al mostrarlo: la cámara primero se coloca sobre el jugador y se habilita; la imagen empieza a fundirse
+                // en el fotograma siguiente, cuando el RenderTexture ya tiene una imagen actual (no la antigua)
+                cam.transform.SetPositionAndRotation(j.position + Vector3.up * 400f, Quaternion.Euler(90f, 0f, 0f));
+                proximaBusqueda = 0f; cam.enabled = true; activa = true; activadaEn = Time.frameCount;
+            }
+            if (activa && Time.frameCount > activadaEn)
+            {
+                grupo.alpha = Mathf.MoveTowards(grupo.alpha, mostrar ? 1f : 0f, Time.unscaledDeltaTime * 5f);
+                if (!mostrar && grupo.alpha <= 0.001f) { grupo.alpha = 0f; cam.enabled = false; activa = false; }   // oculto: la cámara deja de renderizar
+            }
+            if (!activa || j == null) return;
             if (Time.unscaledTime >= proximaBusqueda) { proximaBusqueda = Time.unscaledTime + 3f; BuscarObjetivos(); }
 
             cam.transform.SetPositionAndRotation(j.position + Vector3.up * 400f, Quaternion.Euler(90f, 0f, 0f));

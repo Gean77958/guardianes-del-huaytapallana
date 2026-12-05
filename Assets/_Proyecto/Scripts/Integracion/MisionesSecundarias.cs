@@ -347,7 +347,7 @@ namespace Guardianes.Integracion
             else if (fase == Fase.Activa && !nueva && fotosMision < FotosMeta) { /* repetida: no suma */ }
             RecorridoHUD.Instancia?.MostrarAviso(nueva ? "Foto: " + vista + ". Nueva especie en tu registro (" + Fotos + ")." : "Foto: " + vista + ". Ya la tenías registrada.", 3.5f);
             if (nueva) { Rangos.Sumar(8); PartidaGuardada.Marcar(); }
-            if (fase == Fase.Activa && fotosMision >= FotosMeta) { fase = Fase.ListaParaEntregar; RecorridoHUD.Instancia?.MostrarAviso("¡Tienes " + FotosMeta + " especies! Vuelve con Lucía.", 4f); }
+            if (fase == Fase.Activa && fotosMision >= FotosMeta) { fase = Fase.ListaParaEntregar; RecorridoHUD.Instancia?.MostrarAviso("¡Tienes " + FotosMeta + " especies! Vuelve con Lucía.", 4f, Guardianes.Recorrido.RecorridoHUD.PrioImportante); }
         }
 
         void Completar()

@@ -13,6 +13,47 @@ namespace Guardianes.UI
     /// </summary>
     public static class EstiloExpedicion
     {
+        // ------------------------------------------------------------------ escenas que admiten los sistemas de expedici贸n
+        /// <summary>Sistemas de expedici贸n que una escena puede admitir, cada uno por separado.</summary>
+        [System.Flags]
+        public enum Capacidad
+        {
+            Ninguna = 0,
+            /// <summary>Cuaderno de expedici贸n (tecla J).</summary>
+            Cuaderno = 1,
+            /// <summary>Rumbo de expedici贸n (siguiente paso de la zona en el HUD).</summary>
+            Rumbo = 2,
+            /// <summary>Indicador 芦Puntaje de conservaci贸n禄 retocado (PulsoHuaytapallana). Necesita el panel de HUDMecanicas y GestorHUD.</summary>
+            Indicador = 4,
+        }
+
+        /// <summary>
+        /// Qu茅 admite cada escena. Es la 脷NICA tabla: para habilitar otro sistema o otra escena se cambia aqu铆, no en cada
+        /// script. Nombre exacto de la escena (no por prefijo), porque las zonas se habilitan de una en una; el cuaderno
+        /// y el rumbo se habilitan por separado (Laderas y Glaciar ya tienen rumbo pero todav铆a no cuaderno). Las dem谩s
+        /// piezas de la expedici贸n (acabado, pulso, restauraci贸n) conservan por ahora su propia constante y pasar谩n a esta
+        /// tabla en su etapa.
+        /// </summary>
+        static readonly (string escena, Capacidad capacidades)[] CapacidadesPorEscena =
+        {
+            ("Carlos_ArtTest", Capacidad.Cuaderno | Capacidad.Rumbo | Capacidad.Indicador),
+            ("Zona1_Puna",     Capacidad.Cuaderno | Capacidad.Rumbo | Capacidad.Indicador),
+            ("Zona2_Laderas",  Capacidad.Rumbo | Capacidad.Indicador),
+            ("Zona3_Glaciar",  Capacidad.Rumbo | Capacidad.Indicador),
+            ("Zona1_Puna_ArtSlice_QA", Capacidad.Cuaderno | Capacidad.Rumbo | Capacidad.Indicador),   // copia QA de Zona1_Puna
+        };
+
+        /// <summary>La escena con ese nombre admite esa capacidad.</summary>
+        public static bool Admite(string escena, Capacidad capacidad)
+        {
+            if (string.IsNullOrEmpty(escena) || capacidad == Capacidad.Ninguna) return false;
+            foreach (var c in CapacidadesPorEscena) if (c.escena == escena) return (c.capacidades & capacidad) == capacidad;
+            return false;
+        }
+
+        /// <summary>La escena con ese nombre admite el cuaderno de expedici贸n (se conserva el nombre de la etapa 1).</summary>
+        public static bool EscenaAdmiteExpedicion(string escena) => Admite(escena, Capacidad.Cuaderno);
+
         // ------------------------------------------------------------------ paleta
         public static readonly Color Tierra = new Color(0.14f, 0.11f, 0.07f, 0.80f);       // fondo de paneles
         public static readonly Color Crema = new Color(0.95f, 0.92f, 0.84f);               // texto sobre tierra
@@ -26,6 +67,99 @@ namespace Guardianes.UI
         public static readonly Color Filete = new Color(0.95f, 0.92f, 0.84f, 0.22f);
 
         public static string Hex(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
+
+        // ------------------------------------------------------------------ identidad del diario de campo (fase UI)
+        // Paleta: carb髇, marr髇 cuero, ocre, marfil y verde musgo apagado. Los recursos son PNG reales en
+        // Assets/_Proyecto/UI/Resources/Expedicion (papel, cuero, costura, sello, pesta馻, marco de foto, cinta, l韓ea, marcador).
+        public static readonly Color Carbon = new Color(0.10f, 0.09f, 0.08f);
+        public static readonly Color CueroMarron = new Color(0.36f, 0.23f, 0.14f);
+        public static readonly Color Marfil = new Color(0.94f, 0.91f, 0.83f);
+        public static readonly Color Musgo = new Color(0.40f, 0.47f, 0.31f);
+        public static readonly Color TintaSuave = new Color(0.17f, 0.14f, 0.10f, 0.62f);
+
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> recursos = new System.Collections.Generic.Dictionary<string, Sprite>();
+        /// <summary>Sprite de UI de la expedici髇 por nombre (Papel, Cuero, Costura, Sello, Pestana, MarcoFoto, Cinta, Linea, Marcador).</summary>
+        public static Sprite Recurso(string nombre)
+        {
+            if (recursos.TryGetValue(nombre, out var s) && s != null) return s;
+            s = Resources.Load<Sprite>("Expedicion/" + nombre);
+            recursos[nombre] = s; return s;
+        }
+        /// <summary>Fotograf韆 real de la especie (tomada en el juego) o null si no existe.</summary>
+        public static Sprite FotoEspecie(string id) => string.IsNullOrEmpty(id) ? null : Recurso("Especies/" + id);
+
+        /// <summary>Superficie de papel marfil con textura (repetida, no estirada).</summary>
+        public static void Papel(Image im, float alfa = 1f)
+        {
+            if (im == null) return;
+            var s = Recurso("Papel"); if (s == null) { Placa(im, CremaPapel, false); return; }
+            im.sprite = s; im.type = Image.Type.Tiled; im.pixelsPerUnitMultiplier = 1f; im.color = new Color(1f, 1f, 1f, alfa);
+        }
+        /// <summary>Superficie de cuero (repetida) con costura opcional a 14 px del borde.</summary>
+        public static void Cuero(Image im, bool costura = true)
+        {
+            if (im == null) return;
+            var s = Recurso("Cuero"); if (s == null) { Placa(im, Tierra); return; }
+            im.sprite = s; im.type = Image.Type.Tiled; im.pixelsPerUnitMultiplier = 1f; im.color = Color.white;
+            if (!costura || im.transform.Find("Costura") != null || Recurso("Costura") == null) return;
+            var rt = (RectTransform)im.transform;
+            foreach (var lado in new[] { 0, 1, 2, 3 })
+            {
+                var go = new GameObject("Costura", typeof(RectTransform), typeof(Image));
+                var r = (RectTransform)go.transform; r.SetParent(rt, false);
+                bool h = lado < 2;
+                r.anchorMin = h ? new Vector2(0f, lado == 0 ? 1f : 0f) : new Vector2(lado == 2 ? 0f : 1f, 0f);
+                r.anchorMax = h ? new Vector2(1f, lado == 0 ? 1f : 0f) : new Vector2(lado == 2 ? 0f : 1f, 1f);
+                r.pivot = new Vector2(0.5f, 0.5f);
+                r.sizeDelta = h ? new Vector2(-28f, 8f) : new Vector2(8f, -28f);
+                r.anchoredPosition = h ? new Vector2(0f, lado == 0 ? -14f : 14f) : new Vector2(lado == 2 ? 14f : -14f, 0f);
+                if (!h) r.localRotation = Quaternion.Euler(0, 0, 90f);
+                if (!h) { r.sizeDelta = new Vector2(rt.rect.height - 28f, 8f); r.anchorMin = r.anchorMax = new Vector2(lado == 2 ? 0f : 1f, 0.5f); }
+                var im2 = go.GetComponent<Image>(); im2.sprite = Recurso("Costura"); im2.type = Image.Type.Tiled; im2.raycastTarget = false; im2.color = new Color(1f, 1f, 1f, 0.75f);
+            }
+        }
+        /// <summary>Sello de tinta con texto (girado). Devuelve la ra韟 para animarlo.</summary>
+        public static RectTransform SelloTexto(Transform padre, string texto, Color tinta, float tam, float giro)
+        {
+            var go = new GameObject("Sello_" + texto, typeof(RectTransform), typeof(Image));
+            var r = (RectTransform)go.transform; r.SetParent(padre, false); r.sizeDelta = new Vector2(tam, tam); r.localRotation = Quaternion.Euler(0, 0, giro);
+            var im = go.GetComponent<Image>(); im.sprite = Recurso("Sello"); im.color = tinta; im.raycastTarget = false; im.preserveAspect = true;
+            var gt = new GameObject("Texto", typeof(RectTransform), typeof(Text));
+            var rtx = (RectTransform)gt.transform; rtx.SetParent(r, false); rtx.anchorMin = Vector2.zero; rtx.anchorMax = Vector2.one; rtx.offsetMin = rtx.offsetMax = Vector2.zero;
+            var t = gt.GetComponent<Text>(); t.font = GestorFuente.Fuente(true); t.fontSize = Mathf.RoundToInt(tam * 0.13f); t.text = texto; t.color = tinta;
+            t.alignment = TextAnchor.MiddleCenter; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.raycastTarget = false;
+            return r;
+        }
+        /// <summary>L韓ea de tinta trazada a mano (separador).</summary>
+        public static Image LineaTinta(Transform padre, Vector2 pos, float ancho, Color c)
+        {
+            var go = new GameObject("Linea", typeof(RectTransform), typeof(Image));
+            var r = (RectTransform)go.transform; r.SetParent(padre, false); r.anchorMin = r.anchorMax = new Vector2(0f, 1f); r.pivot = new Vector2(0f, 0.5f);
+            r.anchoredPosition = pos; r.sizeDelta = new Vector2(ancho, 6f);
+            var im = go.GetComponent<Image>(); im.sprite = Recurso("Linea"); im.color = c; im.raycastTarget = false;
+            return im;
+        }
+        /// <summary>Fotograf韆 en marco blanco con cinta, ligeramente girada. Sin foto: hueco en tinta tenue.</summary>
+        public static RectTransform Fotografia(Transform padre, Sprite foto, Vector2 pos, Vector2 tam, float giro, bool cinta = true)
+        {
+            var go = new GameObject("Fotografia", typeof(RectTransform), typeof(Image));
+            var r = (RectTransform)go.transform; r.SetParent(padre, false); r.anchorMin = r.anchorMax = new Vector2(0f, 1f); r.pivot = new Vector2(0.5f, 0.5f);
+            r.anchoredPosition = pos; r.sizeDelta = tam; r.localRotation = Quaternion.Euler(0, 0, giro);
+            var marco = go.GetComponent<Image>(); marco.sprite = Recurso("MarcoFoto"); marco.type = Image.Type.Sliced; marco.raycastTarget = false;
+            var gf = new GameObject("Foto", typeof(RectTransform), typeof(Image));
+            var rf = (RectTransform)gf.transform; rf.SetParent(r, false); rf.anchorMin = Vector2.zero; rf.anchorMax = Vector2.one; rf.offsetMin = new Vector2(19f, 19f); rf.offsetMax = new Vector2(-19f, -19f);
+            var imf = gf.GetComponent<Image>(); imf.raycastTarget = false;
+            if (foto != null) { imf.sprite = foto; imf.preserveAspect = false; imf.color = Color.white; }
+            else imf.color = new Color(Tinta.r, Tinta.g, Tinta.b, 0.10f);
+            if (cinta && Recurso("Cinta") != null)
+            {
+                var gc = new GameObject("Cinta", typeof(RectTransform), typeof(Image));
+                var rc = (RectTransform)gc.transform; rc.SetParent(r, false); rc.anchorMin = rc.anchorMax = new Vector2(0.5f, 1f);
+                rc.anchoredPosition = new Vector2(0f, -6f); rc.sizeDelta = new Vector2(tam.x * 0.42f, 22f); rc.localRotation = Quaternion.Euler(0, 0, -giro * 1.5f + 3f);
+                var ic = gc.GetComponent<Image>(); ic.sprite = Recurso("Cinta"); ic.raycastTarget = false;
+            }
+            return r;
+        }
 
         // ------------------------------------------------------------------ placa
         static Sprite relleno, borde;
@@ -223,3 +357,4 @@ namespace Guardianes.UI
         }
     }
 }
+

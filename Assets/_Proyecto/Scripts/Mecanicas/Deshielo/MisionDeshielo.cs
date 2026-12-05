@@ -43,7 +43,7 @@ namespace Guardianes.Mecanicas
         public float radioGuia = 4.5f;
         public Rect zonaPantalla = new Rect(0.2f, 0.2f, 0.6f, 0.7f);
 
-        [Header("Índice de salud (solo al final, una vez)")]
+        [Header("Puntaje de conservación (solo al final, una vez)")]
         public float recompensaInformada = 4f;
         public float recompensaReconsiderada = 2f;
 
@@ -416,7 +416,7 @@ namespace Guardianes.Mecanicas
                 Guardianes.Audio.GestorAudio.Sfx("hito_descubierto", 0.9f, 0f);
                 if (RecorridoHUD.Instancia != null)
                     RecorridoHUD.Instancia.MostrarAviso("¡Investigación completa! " + (guia != null ? guia.nombre : "La guía") +
-                                                        " te espera junto a la laguna, sobre el arroyo: preséntale tus conclusiones.", 7f);
+                                                        " te espera junto a la laguna, sobre el arroyo: preséntale tus conclusiones.", 7f, RecorridoHUD.PrioImportante);
                 return;
             }
             if (!string.IsNullOrEmpty(siguiente) && RecorridoHUD.Instancia != null) RecorridoHUD.Instancia.MostrarAviso(siguiente, 4f);
@@ -572,10 +572,10 @@ namespace Guardianes.Mecanicas
                          "•  Preguntas acertadas a la primera: " + AciertosPrimera + " de " + (muestras.Length + 1) + "\n" +
                          "•  Vizcachas: " + (Sustos == 0 ? "las observaste sin asustar a ninguna. Así se mira la fauna." : Huidas() + ". La próxima vez, camina despacio y obsérvalas de lejos.") + "\n" +
                          "•  Decisión: " + (informada ? "informada a la primera." : "la reconsideraste con tus pruebas: también es de científicos.") + "\n" +
-                         "•  Salud del apu: +" + puntos.ToString("0") + "  ·  Tiempo: " + minutos + " min",
+                         "•  Puntaje de conservación: +" + puntos.ToString("0") + "  ·  Tiempo: " + minutos + " min",
                 alElegir = _ =>
                 {
-                    if (RecorridoHUD.Instancia != null) RecorridoHUD.Instancia.MostrarAviso("Misión completa: El secreto del deshielo. Tus hallazgos están en la bitácora (J).", 6f);
+                    if (RecorridoHUD.Instancia != null) RecorridoHUD.Instancia.MostrarAviso("Misión completa: El secreto del deshielo. Tus hallazgos están en la bitácora (J).", 6f, RecorridoHUD.PrioImportante);
                 }
             });
             ocupado = false;

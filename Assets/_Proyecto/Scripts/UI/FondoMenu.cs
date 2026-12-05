@@ -13,7 +13,7 @@ namespace Guardianes.UI
     public class FondoMenu : MonoBehaviour
     {
         public int ancho = 960, alto = 540;
-        public int copos = 70;
+        public int copos = 28;
 
         RawImage img;
         readonly List<RectTransform> nieve = new List<RectTransform>();
@@ -24,7 +24,8 @@ namespace Guardianes.UI
         {
             img = GetComponent<RawImage>();
             // imagen pre-renderizada (1920x1080); si falta, se pinta en baja resolución para no congelar el menú
-            var pre = Resources.Load<Texture2D>("Fondos/FondoMenu");
+            var pre = Resources.Load<Texture2D>("Fondos/Menu");   // panorámica capturada en el juego (Puna, con el Guardián)
+            if (pre == null) pre = Resources.Load<Texture2D>("Fondos/FondoMenu");
             img.texture = pre != null ? pre : Pintar(480, 270);
             area = (RectTransform)transform;
             var tex = new Texture2D(8, 8, TextureFormat.RGBA32, false);
@@ -54,7 +55,7 @@ namespace Guardianes.UI
         {
             float t = Time.unscaledTime;
             // acercamiento lento de ida y vuelta (40 s)
-            float z = 0.93f - 0.05f * (0.5f - 0.5f * Mathf.Cos(t * 2f * Mathf.PI / 40f));
+            float z = 0.985f - 0.035f * (0.5f - 0.5f * Mathf.Cos(t * 2f * Mathf.PI / 40f));
             float px = 0.5f * (1f - z) + 0.012f * Mathf.Sin(t * 0.11f);
             img.uvRect = new Rect(px, (1f - z) * 0.35f, z, z);
 

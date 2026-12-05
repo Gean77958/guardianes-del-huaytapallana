@@ -1,12 +1,14 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Guardianes.Jugador;
 using Guardianes.Recorrido;
 using Guardianes.UI;
 
 namespace Guardianes.Mecanicas
 {
     /// <summary>
-    /// «Rumbo de expedición» (prototipo, solo en Carlos_ArtTest).
+    /// «Rumbo de expedición». Se crea en las escenas que EstiloExpedicion.Admite(…, Capacidad.Rumbo) (Carlos_ArtTest,
+    /// Zona1_Puna, Zona2_Laderas y Zona3_Glaciar) que tengan sectores.
     /// Le dice al HUD cuál es el siguiente paso de la misión por sectores y hacia dónde queda. No crea paneles ni
     /// brújulas: implementa <see cref="IEstadoHUD"/>, la misma vía que usa la misión de Laderas, y el
     /// <see cref="GestorHUD"/> ya dibuja el objetivo con su flecha y la distancia en metros (arriba a la izquierda).
@@ -16,9 +18,15 @@ namespace Guardianes.Mecanicas
     /// al caminar. Lo hecho en otras paradas sigue contando (SectoresZona no cambia); solo la guía es lineal.
     /// Orden de los pasos dentro de la parada activa:
     ///   1. el lugar sin descubrir más cercano (su gema destaca a menos de 120 m: ver «señal»);
+    ///   Sector con síntesis (modalidad A, <see cref="Sector.TieneSintesis"/>): con los lugares descubiertos, abrir el cuaderno
+    ///   y registrar la síntesis, si es válida y la escena tiene cuaderno; si no, «datos por revisar» (nunca una tarea
+    ///   que no se pueda hacer). Residuos y fauna son opcionales y NO se guían.
+    ///   Sector sin síntesis (modalidad B, requisitos históricos):
     ///   2. el residuo de la parada en el suelo más cercano, si cabe en la mochila;
     ///   3. con la mochila llena, o sin residuos de la parada en el suelo y con carga, el acopio más cercano;
     ///   4. la especie de la parada (el ejemplar válido más cercano; el cóndor se busca en el cielo, sin destino).
+    /// Prioridad con la misión de Laderas: mientras la misión tiene un objetivo, el rumbo calla (GestorHUD.MisionManda);
+    /// al terminarla (Etapa.Completa no tiene objetivo) el rumbo vuelve. Solo se muestra una orientación a la vez.
     /// Si el Guardián está fuera de la parada activa, el objetivo dice «Ve a …» y la flecha apunta a esa misma tarea;
     /// sin avisos ni penalización. Al completarla, pasa a la siguiente parada.
     /// El destino se mantiene hasta resolverse, salvo que aparezca otro del mismo tipo a menos del 60 % de la distancia
@@ -31,7 +39,10 @@ namespace Guardianes.Mecanicas
     /// </summary>
     public class RumboExpedicion : MonoBehaviour, IEstadoHUD
     {
+        /// <summary>Obsoleta: ya no decide dónde se crea el rumbo (ver <see cref="EstiloExpedicion.Admite"/>). Se conserva por compatibilidad.</summary>
         public const string Escena = "Carlos_ArtTest";
+
+        public static RumboExpedicion Instancia { get; private set; }
 
         [Tooltip("Segundos entre recálculos del objetivo.")]
         public float intervalo = 0.25f;
@@ -52,7 +63,7 @@ namespace Guardianes.Mecanicas
         [Tooltip("Cuánto aumenta el brillo de la gema en el pulso (0 = sin pulso).")]
         public float pulsoSenal = 0.6f;
 
-        enum Paso { Ninguno, Lugar, Residuo, Acopio, Especie, Condor }
+        enum Paso { Ninguno, Lugar, Residuo, Acopio, Especie, Condor, Sintesis, Bloqueado }
 
         SectoresZona zona;
         Paso paso;
@@ -61,7 +72,8 @@ namespace Guardianes.Mecanicas
         bool cerca;
         bool fuera, fueraCalculado;   // el Guardián está fuera de la parada activa (se decide en Calcular)
         string objetivo = "";
-        float proximo;
+        float proximo, proximaBusquedaCuaderno;
+        CuadernoExpedicion cuaderno;
         int version;
 
         // ------------------------------------------------------------------ IEstadoHUD (lo lee GestorHUD cada frame)
@@ -83,8 +95,9 @@ namespace Guardianes.Mecanicas
         {
             get
             {
-                if (paso == Paso.Ninguno) return "";
+                if (paso == Paso.Ninguno || paso == Paso.Bloqueado) return "";
                 if (fuera) return "Parada";
+                if (paso == Paso.Sintesis) return "Lugar";
                 return paso == Paso.Especie || paso == Paso.Condor ? "Observar" : paso.ToString();
             }
         }
@@ -94,7 +107,7 @@ namespace Guardianes.Mecanicas
         /// <summary>Paso y destino actuales (para pruebas y diagnóstico).</summary>
         public string Diagnostico => paso + (destino != null ? " → " + destino.name : "") + (cerca ? " (cerca)" : "") + (fuera ? " (fuera de la parada)" : "");
 
-        // ------------------------------------------------------------------ arranque (solo Carlos_ArtTest)
+        // ------------------------------------------------------------------ arranque (escenas con Capacidad.Rumbo)
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Registrar()
         {
@@ -103,13 +116,25 @@ namespace Guardianes.Mecanicas
         }
         static bool registrado;
 
-        static void Agregar()
+        static void Agregar() => Asegurar(SectoresZona.Instancia);
+
+        /// <summary>
+        /// Crea el rumbo junto a los sectores si la escena lo admite. Lo llama también SectoresZona al arrancar: las zonas
+        /// oficiales arman sus sectores al cargar y el orden respecto de este registro no está garantizado.
+        /// </summary>
+        public static void Asegurar(SectoresZona z)
         {
-            if (SceneManager.GetActiveScene().name != Escena) return;
-            var z = SectoresZona.Instancia;
-            if (z == null || z.GetComponent<RumboExpedicion>() != null) return;
+            if (z == null || !EstiloExpedicion.Admite(SceneManager.GetActiveScene().name, EstiloExpedicion.Capacidad.Rumbo)) return;
+            if (z.GetComponent<RumboExpedicion>() != null) return;
             z.gameObject.AddComponent<RumboExpedicion>();
         }
+
+        void Awake()
+        {
+            if (Instancia == null) Instancia = this;
+        }
+
+        void OnDestroy() { if (Instancia == this) Instancia = null; }
 
         void Start()
         {
@@ -132,6 +157,9 @@ namespace Guardianes.Mecanicas
         // ------------------------------------------------------------------ cálculo
         void Calcular(Vector3 p)
         {
+            // la misión de Laderas manda mientras tenga objetivo: aquí no queda ni destino ni señal en el hito
+            if (GestorHUD.MisionManda) { fueraCalculado = false; Fijar(Paso.Ninguno, null, null, p); return; }
+
             // la parada activa es fija (primer sector sin completar en orden); no depende de dónde se camine
             var s = zona.ParadaActiva;
             if (s == null) { fueraCalculado = false; Fijar(Paso.Ninguno, null, null, p); return; }
@@ -150,6 +178,17 @@ namespace Guardianes.Mecanicas
                     foreach (var h in s.hitos)
                         if (h != null && !h.descubierto) Considerar(h.transform, Paso.Lugar, p, ref mejor, ref tipo, ref dm);
                 if (mejor != null) { Fijar(Paso.Lugar, ConHisteresis(s, Paso.Lugar, mejor, dm, p), s, p); return; }
+            }
+
+            // sector con síntesis (modalidad A): con los lugares descubiertos solo falta registrar la síntesis; los
+            // residuos y la fauna son opcionales y no se guían (SectoresZona: Listo = HitosOk && síntesis registrada)
+            if (s.TieneSintesis)
+            {
+                fueraCalculado = false;   // el cuaderno se abre desde cualquier punto: no hay que volver a la parada
+                if (s.SintesisRegistrada) { Fijar(Paso.Ninguno, null, null, p); return; }   // a la espera de que se complete
+                // síntesis inválida o sin cuaderno: no se presenta como algo que se pueda registrar (SectoresZona ya lo avisa en consola)
+                Fijar(s.SintesisValida(out _) && HayCuaderno() ? Paso.Sintesis : Paso.Bloqueado, null, s, p);
+                return;
             }
 
             // 2. residuos del sector en el suelo (el más cercano, con histéresis) si cabe alguno más en la mochila
@@ -179,6 +218,18 @@ namespace Guardianes.Mecanicas
 
             // a la espera de que SectoresZona dé el sector por completo (ocurre en su siguiente Update)
             Fijar(Paso.Ninguno, null, null, p);
+        }
+
+        /// La escena admite el cuaderno y lo tiene creado (sin él no se manda al jugador a abrirlo).
+        bool HayCuaderno()
+        {
+            if (!EstiloExpedicion.Admite(SceneManager.GetActiveScene().name, EstiloExpedicion.Capacidad.Cuaderno)) return false;
+            if (cuaderno == null && Time.unscaledTime >= proximaBusquedaCuaderno)
+            {
+                proximaBusquedaCuaderno = Time.unscaledTime + 2f;
+                cuaderno = FindFirstObjectByType<CuadernoExpedicion>();
+            }
+            return cuaderno != null;
         }
 
         /// El destino actual sigue mientras sea válido y del mismo tipo, salvo que el nuevo esté claramente más cerca.
@@ -307,6 +358,8 @@ namespace Guardianes.Mecanicas
                     return cerca ? SectoresZona.Nombre(s.especie) + " cerca: acércate a observar"
                                  : "Observa: " + SectoresZona.Nombre(s.especie).ToLowerInvariant();
                 case Paso.Condor: return "Busca el cóndor planeando en el cielo";
+                case Paso.Sintesis: return "Abre el cuaderno" + (Mando.Conectado ? "" : " (J)") + " y registra la síntesis";
+                case Paso.Bloqueado: return "Esta parada tiene datos por revisar";
                 default: return "";
             }
         }

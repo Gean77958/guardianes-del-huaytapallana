@@ -9,7 +9,7 @@ namespace Guardianes.Mecanicas
 {
     /// <summary>
     /// HUD de las mecánicas, armado por código y aparte de RecorridoHUD (que no se toca):
-    /// barra "Salud del Huaytapallana" (arriba al centro) con el último motivo, carga del Guardián
+    /// barra "Puntaje de conservación" (arriba al centro) con el último motivo, carga del Guardián
     /// (abajo a la derecha), indicación de la tecla E, mensaje de cada depósito y panel de KPIs (Tab).
     /// </summary>
     public class HUDMecanicas : MonoBehaviour
@@ -55,9 +55,10 @@ namespace Guardianes.Mecanicas
         // ------------------------------------------------------------------ eventos
         void AlMotivo(float cambio, string motivo)
         {
+            // el indicador del puntaje ya muestra «+3» junto al valor: aquí solo el motivo (si el indicador no está, la cifra sigue)
             string signo = cambio >= 0f ? "+" : "−";
-            tMotivo.text = signo + Mathf.Abs(cambio).ToString("0.#") + "  ·  " + motivo;
-            tMotivo.color = cambio >= 0f ? new Color(0.65f, 1f, 0.6f) : new Color(1f, 0.62f, 0.5f);
+            tMotivo.text = Guardianes.UI.PulsoHuaytapallana.MuestraVariacion ? motivo : signo + Mathf.Abs(cambio).ToString("0.#") + "  ·  " + motivo;
+            tMotivo.color = Guardianes.UI.EstiloExpedicion.Crema;   // el signo ya dice si sube o baja: sin verde ni rojo
             finMotivo = Time.time + duracionMotivo;
         }
 
@@ -98,7 +99,7 @@ namespace Guardianes.Mecanicas
                 float t = indice.Normalizado;
                 mostrado = mostrado < 0f ? t : Mathf.MoveTowards(mostrado, t, Time.deltaTime * 0.5f);
                 barra.fillAmount = mostrado;
-                barra.color = Color.HSVToRGB(Mathf.Lerp(0f, 0.33f, mostrado), 0.78f, 0.92f); // rojo → amarillo → verde
+                barra.color = Guardianes.UI.EstiloExpedicion.Ocre; // neutra y constante: el puntaje no es un estado del ecosistema
                 // truncado a un decimal (no redondeado): «70» solo aparece si el índice llega a 70, igual que el
                 // umbral de la segunda estrella en FinalJuego (índice ≥ 70); con 69,96 se ve «69,9»
                 tValor.text = (Mathf.Floor(indice.Valor * 10f) / 10f).ToString("0.#") + " / 100";
@@ -138,7 +139,7 @@ namespace Guardianes.Mecanicas
                 }
                 sb.Append('\n');
             }
-            if (i != null) sb.Append("Índice de salud:   ").Append(Mathf.RoundToInt(k.IndiceInicial)).Append(" → ").Append(Mathf.RoundToInt(i.Valor));
+            if (i != null) sb.Append("Puntaje de conservación:   ").Append(Mathf.RoundToInt(k.IndiceInicial)).Append(" → ").Append(Mathf.RoundToInt(i.Valor));
             return sb.ToString();
         }
 
@@ -161,7 +162,7 @@ namespace Guardianes.Mecanicas
 
             // salud (arriba al centro; RecorridoHUD usa las esquinas y su aviso empieza en y = −150)
             var s = Panel(raiz, "Salud", new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(620, 84), new Color(0, 0, 0, 0.45f));
-            Texto(s, "SALUD DEL HUAYTAPALLANA", 22, FontStyle.Bold, Color.white, TextAnchor.UpperLeft, new Vector2(20, -8), new Vector2(420, 30));
+            Texto(s, "PUNTAJE DE CONSERVACIÓN", 22, FontStyle.Bold, Color.white, TextAnchor.UpperLeft, new Vector2(20, -8), new Vector2(420, 30));
             tValor = Texto(s, "", 22, FontStyle.Bold, Color.white, TextAnchor.UpperRight, new Vector2(420, -8), new Vector2(180, 30));
             Barra(s, new Vector2(20, 16), new Vector2(580, 22), new Color(1, 1, 1, 0.15f));
             barra = Barra(s, new Vector2(20, 16), new Vector2(580, 22), Color.white);
