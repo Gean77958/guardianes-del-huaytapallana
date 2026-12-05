@@ -20,7 +20,8 @@ Videojuego 3D en Unity sobre el retroceso glaciar del nevado Huaytapallana (Huan
 
 - **GDD (Figma):** https://www.figma.com/board/lKB2WIJBXjNRSHtjMzERI4/GDD---Guardianes-del-Huaytapallana
 - **Tablero Trello:** https://trello.com/b/0HnpdzAJ/guardianes-del-huaytapallana-desarrollo-del-videojuego-3d
-- **Trailer:**https://drive.google.com/file/d/18wEdmvVa34qsGqmCDBrMpaP6DqKSue2M/view 
+- **JUEGO FINAL:**https://play.unity.com/api/v1/games/game/26a7fa1f-6fd0-41a2-aaee-8ec1befe4b2b/build/latest/frame
+- **TRAILER**:**https://drive.google.com/file/d/18wEdmvVa34qsGqmCDBrMpaP6DqKSue2M/view 
 
 ## Estado del juego
 
