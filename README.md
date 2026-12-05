@@ -19,8 +19,8 @@ Videojuego 3D en Unity sobre el retroceso glaciar del nevado Huaytapallana (Huan
 ## Enlaces del proyecto
 
 - **GDD (Figma):** https://www.figma.com/board/lKB2WIJBXjNRSHtjMzERI4/GDD---Guardianes-del-Huaytapallana
-- **Tablero Trello:** [pegar enlace]
-- **Build jugable:** [pegar enlace al final]
+- **Tablero Trello:** https://trello.com/b/0HnpdzAJ/guardianes-del-huaytapallana-desarrollo-del-videojuego-3d
+- **Build jugable:**
 
 ## Estado del juego
 
@@ -29,7 +29,7 @@ Flujo jugable: **Menu_Inicio → Zona1_Puna → Zona2_Laderas → Zona3_Glaciar 
 | Parte | Estado | Cómo armarla |
 |---|---|---|
 | Menú de inicio | Listo: Jugar / Cómo jugar / Salir | Guardianes → ★ Armar menú de inicio |
-| Zona 1 – Puna | Lista: ambientación, fauna, 7 hitos, guía Don Mateo, residuos, salida | Guardianes → ★ Armar Zona 1 completa (luego Mecánicas y Personaje de Carlos) |
+| Zona 1 – Puna | Lista: ambientación, fauna, 7 hitos, guía Don Mateo, residuos, salida | Guardianes → ★ Armar Zona 1 completa (luego Mecánicas y Personaje de Gean) |
 | Zona 2 – Laderas | Lista: valle glaciar, laguna, aluvión, falla, líneas del hielo, 7 hitos, guía Rosa | Guardianes → ★ Armar Zona 2 completa |
 | Zona 3 – Glaciar | Lista: hielo, grietas, desprendimientos, nieve, 7 hitos, guía Ana, mirador y final | Guardianes → ★ Armar Zona 3 completa |
 
@@ -55,7 +55,7 @@ Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escena
 
 - **Paneles interpretativos** (Guardianes → Arte → ★ Paneles interpretativos grandes): 6 paneles de 4,4 × 2,6 m con techito de madera, franja del color de la zona, título grande, explicación y fuente, en tipografía Inter y legibles de lejos. Uno de bienvenida al inicio de cada zona (qué es el lugar y qué hay que hacer) y los de los datos: dónde llegaba el hielo en 1976 y 2006 (INGEMMET), el frente del glaciar hoy (INAIGEM) y el área cerrada desde 2025 (Ordenanza Regional 418-2025-GRJ/CR).
 
-- **Zona 1 con el arte de Carlos**: terreno estilizado de su prueba (paja, puna verde, tierra ocre, sendero), macizo glaciar low-poly del Huaytapallana, cordillera mejorada, su sol, cielo y post-procesado (Guardianes → Arte → ★ Llevar arte de Carlos a Zona 1).
+- **Zona 1 con el arte de Gean**: terreno estilizado de su prueba (paja, puna verde, tierra ocre, sendero), macizo glaciar low-poly del Huaytapallana, cordillera mejorada, su sol, cielo y post-procesado (Guardianes → Arte → ★ Llevar arte de Carlos a Zona 1).
 
 - **Zona 2 – Laderas, diseño 3D propio** (★ Diseño 3D propio – Zona 2 Laderas): laguna glaciar turquesa con oleaje animado y espuma en la orilla real del terreno; arroyos de deshielo que bajan del frente del glaciar a la laguna y el desagüe por el cauce del aluvión (el agua corre); bloques erráticos que dejó el hielo; gaviotas andinas volando sobre la laguna; pajonal y grava pintados; roca con vetas y liquen; cielo de la tarde.
 
@@ -71,7 +71,7 @@ Todo funciona solo al dar Play: **no hay que ejecutar menús ni tocar las escena
 
 - **Fauna en Laderas y Glaciar**: vicuñas en la parte baja de la Zona 2, **vizcachas** (*Lagidium peruanum*) sobre las rocas del canchal y la morrena (se paran alertas y **silban** al acercarte, y saltan a esconderse entre las piedras) y cóndores planeando en las zonas 2 y 3. Menú: Guardianes → Ambientación → ★ Fauna de Laderas y Glaciar.
 
-- **Flora andina integrada** (arte de Carlos en las zonas reales): queñuales (*Polylepis*) con el modelo nuevo en la Puna y bosquecillos en las laderas bajas de la Zona 2; matas de ichu (*Jarava ichu*) detalladas junto al sendero en ambas zonas. Menú: Guardianes → Ambientación → ★ Flora andina de Carlos en la escena actual.
+- **Flora andina integrada** (arte de Gean en las zonas reales): queñuales (*Polylepis*) con el modelo nuevo en la Puna y bosquecillos en las laderas bajas de la Zona 2; matas de ichu (*Jarava ichu*) detalladas junto al sendero en ambas zonas. Menú: Guardianes → Ambientación → ★ Flora andina de Carlos en la escena actual.
 
 - **Reto ODS** al final de cada zona: preguntas sobre los datos verificados del recorrido, vinculadas a las metas 6.6, 12.5, 13.1, 13.3 y 15.4 de la Agenda 2030, con explicación y fuente.
 
@@ -117,10 +117,10 @@ Solo el dueño edita su escena. Si necesitas algo en la escena del otro, avisa p
 
 | Escena | Dueño |
 |---|---|
-| Menu_Inicio | [definir] |
-| Zona1_Puna | [definir] |
-| Zona2_Laderas | [definir] |
-| Zona3_Glaciar | [definir] |
+| Menu_Inicio | gean |
+| Zona1_Puna | [gean |
+| Zona2_Laderas | jhovani |
+| Zona3_Glaciar | [jhovanni |
 
 ## Reglas de trabajo
 
