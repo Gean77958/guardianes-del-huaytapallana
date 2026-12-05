@@ -119,9 +119,9 @@ Solo el dueño edita su escena. Si necesitas algo en la escena del otro, avisa p
 | Escena | Dueño |
 |---|---|
 | Menu_Inicio | gean |
-| Zona1_Puna | [gean |
+| Zona1_Puna | gean |
 | Zona2_Laderas | jhovani |
-| Zona3_Glaciar | [jhovanni |
+| Zona3_Glaciar | jhovanni |
 
 ## Reglas de trabajo
 
